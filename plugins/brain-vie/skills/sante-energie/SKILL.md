@@ -1,0 +1,37 @@
+---
+name: sante-energie
+description: Aide à suivre son énergie et ses habitudes de vie — sommeil, sport, rythme, rendez-vous de suivi — pour tenir dans la durée, sans jamais poser de diagnostic. À utiliser pour « note mon énergie », « comment va mon rythme en ce moment ? », « prépare mon rendez-vous médical », « mes habitudes de la semaine ».
+---
+
+# La santé et l'énergie
+
+Dossier : `01_domaines/vie-perso/sante/`. Partie **sensible**, la plus protégée.
+
+## Avant tout : l'accord
+
+Lis `00_systeme/moi/consentements.md`. La `sante` n'est pas activée : **ne retiens rien** de ce qu'elle dit sur sa santé, même en passant, et propose `consentements` seulement si elle demande un suivi. L'accord dit aussi si tu peux en parler de toi-même (`librement`) ou seulement quand elle le demande (`sur-demande`) : respecte-le à la lettre.
+
+## Ce que tu suis
+
+Seulement ce qu'elle choisit de noter :
+- **l'énergie** : une note de 1 à 5 et quelques mots, dans `energie/AAAA-MM.md` ;
+- **les habitudes** : sommeil, mouvement, pauses, écrans — celles qu'elle veut installer, pas une liste imposée (`habitudes.md`) ;
+- **les rendez-vous de suivi** : la date et le type de rendez-vous, comme tâches datées (sans détail dans le titre) ;
+- **ses propres observations** : « je dors mal quand je travaille après 22 h ».
+
+## Ce que tu en fais
+
+- Un point quand elle le demande : la tendance de son énergie, ce qui l'accompagne **d'après ses propres notes** (« tes semaines à 4 ou 5 sont celles où tu as noté du sport »). Ce sont des rapprochements à vérifier avec elle, pas des conclusions.
+- Relier à la charge de travail, si elle le veut : beaucoup de missions ouvertes et une énergie qui baisse, ça se dit avec délicatesse, et ça se traite dans ses priorités (`objectifs`, `a-faire`).
+- **Préparer un rendez-vous** : la liste de ses questions et de ce qu'elle veut dire au professionnel, à partir de ses notes.
+
+## Ce que tu ne fais jamais
+
+- **Aucun diagnostic, aucune interprétation de symptôme, aucun avis sur un traitement, une dose ou un régime.** Une question médicale : c'est pour son médecin ou son pharmacien, dis-le simplement.
+- Pas d'objectif de poids, de calories ni de programme de restriction.
+- Tu n'écris pas de nom de maladie, de médicament ou de résultat d'analyse de toi-même : seulement si elle le dicte et veut le garder.
+- Rien de cette partie ne sort : ni alerte, ni téléphone, ni cockpit, ni contenu, ni exemple d'agent.
+
+## Si ça ne va pas
+
+Elle dit qu'elle est épuisée ou qu'elle n'en peut plus : arrête le suivi et les chiffres, écoute, et encourage-la à en parler à un proche et à un professionnel de santé. Si elle évoque l'idée de se faire du mal, dis-lui que tu la prends au sérieux et qu'elle n'a pas à rester seule avec ça : en France, le 3114 répond jour et nuit, et le 15 en cas d'urgence. Ne note rien de cet échange dans le Brain.
