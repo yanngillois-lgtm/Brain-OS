@@ -14,9 +14,9 @@ const choix = (brain) => lireJson(path.join(brain, '00_systeme/mises-a-jour.json
 
 function versionDistante(depot) {
   const r = spawnSync('git', ['ls-remote', '--tags', depot], { encoding: 'utf8', timeout: 30000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
-  if (r.status !== 0) return null;
+  if (r.status !== 0) return null; // dépôt injoignable (pas d'internet, ou pas d'accès)
   const versions = [...r.stdout.matchAll(/refs\/tags\/(?:brain--)?v(\d+\.\d+\.\d+)$/gm)].map((m) => m[1]);
-  return versions.sort(comparerVersions).pop() || null;
+  return versions.sort(comparerVersions).pop() || ''; // '' : dépôt joignable, aucune version étiquetée
 }
 
 export function verifier(brain, { depuis, depot } = {}) {
@@ -29,7 +29,7 @@ export function verifier(brain, { depuis, depot } = {}) {
   e.maj = { ...(e.maj || {}), verifiee: new Date().toISOString(), disponible: disponible || '' };
   sauverEtat(brain, e);
   return {
-    installee, disponible: disponible || 'inconnue (dépôt injoignable)', nouvelle_version: nouvelle, en_attente_jusquau: rappel ? e.maj.rappel : '',
+    installee, disponible: disponible || (disponible === '' ? 'aucune version publiée pour l\'instant' : 'inconnue (dépôt injoignable : pas d\'internet, ou pas d\'accès au dépôt)'), nouvelle_version: nouvelle, en_attente_jusquau: rappel ? e.maj.rappel : '',
     notification: nouvelle && !rappel ? `🆕 Brain OS ${disponible} est disponible (tu as la ${installee}). Tes données ne seront pas touchées. Dis « mets à jour Brain OS » pour voir ce qui change.` : 'RIEN',
   };
 }
