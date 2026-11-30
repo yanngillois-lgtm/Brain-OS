@@ -21,11 +21,13 @@ let e=''; process.stdin.on('data',d=>e+=d); process.stdin.on('end',()=>{
   process.stdout.write(JSON.stringify({is_error:false,result:'Fait.\\nNOTIFICATION: '+(e.includes('pouls')?'RIEN':'Trois priorités aujourd\\'hui.'),total_cost_usd:0.02,session_id:'s1'}));
 });`);
 fs.chmodSync(FAUX, 0o755);
+// Sous Windows, un script ne se lance pas tout seul : on passe par node.
+const CLAUDE = process.platform === 'win32' ? `node "${FAUX}"` : FAUX;
 
 function brain(args, { dans = BRAIN, env = {}, entree } = {}) {
   const r = spawnSync(process.execPath, [MOTEUR, ...args], {
     cwd: fs.existsSync(dans) ? dans : TMP, encoding: 'utf8', input: entree,
-    env: { ...process.env, BRAIN_OS_PRIVE: PRIVE, BRAIN_OS_CLAUDE: FAUX, BRAIN_OS_AUTOMATIQUE: '', ...env },
+    env: { ...process.env, BRAIN_OS_PRIVE: PRIVE, BRAIN_OS_CLAUDE: CLAUDE, BRAIN_OS_AUTOMATIQUE: '', ...env },
   });
   let json = null;
   try { json = JSON.parse(r.stdout); } catch { /* texte */ }
@@ -237,7 +239,7 @@ test('l\'interface : fermée sans code, fermée aux autres hôtes, et elle ne se
   const { spawn } = await import('node:child_process');
   const port = 4300 + Math.floor(Math.random() * 400);
   const serveur = spawn(process.execPath, [path.join(BRAIN, '00_systeme/moteur/brain.mjs'), 'interface', '--port', String(port), '--sans-ouvrir'], {
-    cwd: BRAIN, env: { ...process.env, BRAIN_OS_PRIVE: PRIVE, BRAIN_OS_CLAUDE: FAUX, BRAIN_OS_AUTOMATIQUE: '' },
+    cwd: BRAIN, env: { ...process.env, BRAIN_OS_PRIVE: PRIVE, BRAIN_OS_CLAUDE: CLAUDE, BRAIN_OS_AUTOMATIQUE: '' },
   });
   try {
     const code = await new Promise((ok, ko) => {

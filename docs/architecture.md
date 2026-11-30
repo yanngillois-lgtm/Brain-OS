@@ -1,0 +1,142 @@
+# L'architecture de Brain OS
+
+## Deux choses distinctes
+
+| | Où | Qui le modifie |
+| --- | --- | --- |
+| **Le kit** (ce dépôt) : les skills et le moteur | installé par Claude Code, comme un logiciel | l'auteur, par les mises à jour |
+| **Le Brain** : le dossier de la personne | `Documents/Brain OS` sur son ordinateur | la personne et son assistant |
+
+Une mise à jour ne remplace que le moteur (`00_systeme/moteur/`). Le reste du Brain appartient à la personne.
+
+## Les quatre niveaux
+
+```
+domaine  ›  casquette  ›  agent  ›  mission
+```
+
+- **Domaine** : une entreprise, la vie perso, ou les finances et le patrimoine. `01_domaines/entreprise-<nom>/`
+- **Casquette** : un rôle durable (marketing, ventes, finances). Elle porte les méthodes, pas les faits. `casquettes/<id>/role.md`
+- **Agent** : un exécutant créé par l'assistant à la demande, rangé sous sa casquette. `casquettes/<id>/agents/<nom>/`
+- **Mission** : un travail daté confié à un agent. `agents/<nom>/missions/<date-titre>/`
+
+Et à côté :
+- **Département** : ce qui est *vrai* dans l'entreprise (offres, clients, chiffres). Les casquettes y lisent leurs faits. `departements/<id>/`
+- **Projet** : ce qui a un début et une fin. `projets/<nom>/`
+
+## Le dossier d'un agent
+
+```
+agents/veilleur/
+├── agent.md        son rôle, ses limites, ses outils, son format de sortie
+├── contexte.md     ce qu'il doit lire avant de travailler
+├── memoire.md      ce qu'il apprend
+├── exemples.md     la liste de ses exemples réussis (10 au plus)
+└── missions/
+    └── 2026-12-01-veille-concurrents/
+        ├── mission.md           la demande, le résultat attendu
+        ├── travail/             ce qu'il produit
+        └── exemple-reussi.md    créé quand la personne dit « garde ça en exemple »
+```
+
+L'exemple vit **dans la mission** : il montre la demande et le résultat qui a plu, ensemble. `.claude/agents/<nom>.md` est un simple renvoi vers ce dossier, pour que Claude Code puisse lancer l'agent.
+
+## Trouver sans tout lire
+
+- `05_registre/` : un annuaire généré par le moteur (`domaines.md`, `casquettes.md`, `agents.md`, `skills.md`, `outils.md`). L'assistant y lit une ligne par agent — son rôle, ses déclencheurs, son chemin — avant d'ouvrir quoi que ce soit.
+- `_index.md` dans chaque dossier : à quoi il sert, ce qu'on y met, ce qu'on n'y met pas.
+- `00_systeme/routage.md` : « telle demande → telle casquette ».
+
+## Le squelette complet
+
+```
+Mon Brain/
+├── AGENTS.md  CLAUDE.md          le mode d'emploi lu par l'assistant à chaque session
+├── .claude/settings.json         ce que l'assistant n'a pas le droit de lire (clés, secrets)
+├── 00_systeme/
+│   ├── brain.json                réglages (prénom, assistant, budget, consentements)
+│   ├── orchestrateur.md  routage.md  conventions.md  personnalite.md
+│   ├── moi/                      le profil du dirigeant
+│   │   ├── identite · vision · objectifs · competences · gouts · problematiques · memoire
+│   │   ├── ma-voix/              son écriture (corrigée ou gardée telle quelle), sa voix off 🔐
+│   │   ├── consentements.md
+│   │   └── introspection/ 🔐     ikigai, valeurs, croyances, blocages, check-up, astro
+│   ├── routines/                 une routine = un fichier
+│   ├── outils/                   les outils connectés, et le pas-à-pas de ce qui reste à faire à la main
+│   └── moteur/                   le moteur (remplacé par les mises à jour)
+├── 01_domaines/
+│   ├── entreprise-<nom>/         domaine.md, memoire.md, decisions.md, ecosysteme.md, charte/,
+│   │                             departements/, casquettes/, projets/
+│   ├── vie-perso/ 🔐
+│   └── finances-patrimoine/ 🔐
+├── 02_partage/
+│   ├── donnees/                  les tableaux (.jsonl) : idees, contenus, taches, clients…
+│   ├── vues/                     les vues du cockpit
+│   ├── reseau/                   personnes et organisations
+│   ├── connaissances/            méthodes, notes, apprentissage
+│   ├── mediatheque/              images, vidéos, sons, par entreprise et par projet
+│   ├── applis/                   le registre des applis
+│   └── ecosysteme/               la vue d'ensemble de toutes les entreprises
+├── 03_skills/                    les savoir-faire propres à la personne
+├── 04_espace-de-travail/         boite-de-reception/, journal/, brief.md, notifications.md
+├── 05_registre/                  l'annuaire généré
+├── archives/                     rien n'est supprimé : tout s'archive
+└── sauvegardes/sensibles.coffre  les parties 🔐, chiffrées
+```
+
+🔐 = partie sensible : créée seulement avec l'accord de la personne, jamais envoyée en clair.
+
+## Les tableaux
+
+Un tableau est un fichier `02_partage/donnees/<nom>.jsonl` : une ligne JSON par élément. C'est lisible, ça se sauvegarde bien, et ça ne demande aucun logiciel.
+
+| Tableau | Sert à |
+| --- | --- |
+| `idees` | toutes les idées, rattachées à une entreprise et un projet. Une idée qui revient n'est pas recopiée : son `signal` monte. |
+| `contenus` | la banque d'idées de contenu (organique et publicité) |
+| `taches` | la liste unique des choses à faire |
+| `executions` | chaque passage d'une routine, avec son coût |
+| `valeur` | le temps et l'argent gagnés, quand c'est mesuré |
+| `clients`, `opportunites`, `ventes`… | pack ERP |
+
+## Le moteur
+
+Node 20+, aucune dépendance. Il fait tout ce qui doit être exact et répétable ; les skills disent à l'assistant quand l'appeler.
+
+```
+node 00_systeme/moteur/brain.mjs aide
+```
+
+| Famille | Commandes |
+| --- | --- |
+| Créer | `installer`, `domaine creer`, `casquette creer`, `projet creer`, `agent creer`, `mission creer`, `exemple garder` |
+| Ranger | `registre`, `index`, `donnees ajouter/lister/modifier/retirer`, `journal session`, `outils regler` |
+| Protéger | `consentement`, `coffre cle/sceller/ouvrir`, `sauvegarde creer/tester/restaurer`, `secrets`, `synchroniser` |
+| Vérifier | `check`, `diagnostic`, `budget`, `valeur` |
+| Automatiser | `routines lister/lancer/tic/planifier/creer/regler`, `notifier`, `telegram …` |
+| Faire évoluer | `maj verifier/nouveautes/appliquer/revenir/reporter`, `desinstaller …` |
+| Voir | `interface` |
+
+### Les routines
+
+Une seule tâche planifiée par l'ordinateur (toutes les 15 minutes) lance `routines tic`, qui regarde quelles routines sont dues. Une routine est un fichier de `00_systeme/routines/` :
+
+```
+quand: chaque-jour 07:30 | toutes-les 30min 08:00-20:00 | chaque-semaine lundi 08:00 |
+       chaque-mois 1 09:00 | chaque-trimestre 1 09:00 | chaque-annee 01-02 09:00 | a-la-demande
+```
+
+Une routine `moteur:` lance une commande du moteur, sans IA (sauvegarde, check rapide). Les autres lancent l'assistant avec des droits limités (`reglages/routine.json`) et un plafond de dépense. Une routine manquée (ordinateur éteint) est rattrapée une fois au démarrage.
+
+### L'interface
+
+`brain interface` ouvre une page sur `127.0.0.1` : le brief, les priorités, les idées, les tâches, les vues, l'équipe, les routines, les outils, et la voix. Depuis cette page, l'assistant lit le Brain et range une idée ou une tâche — rien d'autre (`reglages/voix.json`).
+
+## Les liens entre skills
+
+- La **fin de session** (`journal`) nourrit les tâches, les idées, la mémoire et la rétrospective.
+- Les **idées** ressortent quand la personne ouvre le projet concerné, et dans le brief du lundi.
+- Le **check** signale ; le **nettoyage** range ; le **registre** se régénère après chaque création.
+- Un travail qui plaît devient un **exemple réussi** de l'agent, qui le relit avant sa prochaine mission.
+- La **charte** d'une entreprise sert à tout ce qui se voit : visuels, vidéos, vues, interface.
+- Chaque routine passe par le **garde-budget**, et chaque alerte par les heures calmes.
