@@ -26,14 +26,15 @@ const local = path.join(brain, '00_systeme/moteur/brain.mjs');
 for (const f of fs.readdirSync(path.join(brain, '00_systeme/routines'))) if (f !== '_index.md') moteur(local, 'routines', 'regler', f.replace(/\.md$/, ''), '--actif', 'non');
 
 const p = moteur(local, 'routines', 'planifier', '--installer');
-process.stdout.write(`planifier → ${JSON.stringify(p.json && p.json.resultats)}\n`);
+process.stdout.write(`planifier → ${(p.json && p.json.resultats || []).map((x) => `${x.commande.split(' ')[0]} ${x.ok ? 'ok' : `ÉCHEC ${x.erreur}`}`).join(' · ')}\n`);
+if (p.json && p.json.avis && p.json.avis.length) echec(`réglage facultatif non appliqué : ${p.json.avis.join(' ')}`);
 if (!p.json || !p.json.installe) echec(`la planification a échoué : ${p.sortie}`);
 
 let vu = '';
 if (process.platform === 'win32') vu = spawnSync('schtasks', ['/Query', '/TN', 'BrainOS-routines', '/V', '/FO', 'LIST'], { encoding: 'utf8' }).stdout;
 else if (process.platform === 'darwin') vu = spawnSync('launchctl', ['list'], { encoding: 'utf8' }).stdout.split('\n').filter((l) => l.includes('os.brain.routines')).join('\n');
 else vu = spawnSync('crontab', ['-l'], { encoding: 'utf8' }).stdout;
-process.stdout.write(`le système connaît la tâche :\n${vu.trim().split('\n').slice(0, 12).join('\n')}\n`);
+process.stdout.write(`le système connaît la tâche :\n${vu.trim().split('\n').filter((l) => /TaskName|Task To Run|Power Management|os\.brain|brain-os/.test(l)).join('\n')}\n`);
 if (!/BrainOS-routines|os\.brain\.routines|brain-os/.test(vu)) echec('le système ne connaît pas la tâche');
 
 // Déclencher une fois, pour vérifier que la tâche lance vraiment le moteur (le battement s'écrit dans etat.json).

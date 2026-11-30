@@ -243,6 +243,9 @@ export function planifier(brain, { installer = false, retirer = false } = {}) {
       ecrire(vbs, `Set s = CreateObject("WScript.Shell")\r\ns.Run """${node}"" ""${moteur}"" routines tic --brain ""${brain}""", 0, False\r\n`, { ecraser: true });
       fichiers.push(vbs);
       commandes.push(['schtasks', ['/Create', '/F', '/TN', 'BrainOS-routines', '/SC', 'MINUTE', '/MO', '15', '/TR', `wscript.exe "${vbs}"`]]);
+      // Par défaut, Windows ne lance pas une tâche planifiée sur batterie : on l'autorise, et on rattrape un passage manqué.
+      commandes.push(['powershell', ['-NoProfile', '-NonInteractive', '-Command',
+        "Set-ScheduledTask -TaskName 'BrainOS-routines' -Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 30)) | Out-Null"], undefined, true]);
     } else commandes.push(['schtasks', ['/Delete', '/F', '/TN', 'BrainOS-routines']]);
   } else if (process.platform === 'darwin') {
     const plist = path.join(os.homedir(), 'Library/LaunchAgents/os.brain.routines.plist');
@@ -260,11 +263,11 @@ export function planifier(brain, { installer = false, retirer = false } = {}) {
   }
   const resultats = [];
   if (installer || retirer) {
-    for (const [cmd, args, entree] of commandes) {
+    for (const [cmd, args, entree, facultatif] of commandes) {
       const r = spawnSync(cmd, args, { encoding: 'utf8', input: entree });
-      resultats.push({ commande: `${cmd} ${args.join(' ')}`, ok: r.status === 0, erreur: (r.stderr || (r.error && r.error.message) || '').trim() });
+      resultats.push({ commande: `${cmd} ${args.join(' ')}`, ok: r.status === 0, erreur: (r.stderr || (r.error && r.error.message) || '').trim(), ...(facultatif ? { facultatif: true } : {}) });
     }
-    if (installer && resultats.every((r) => r.ok)) {
+    if (installer && resultats.every((r) => r.ok || r.facultatif)) {
       // On part de maintenant : aucune routine ne rattrape le passé au premier tic.
       const e = etat(brain); e.routines = e.routines || {};
       for (const r of listerRoutines(brain)) if (!e.routines[r.nom]) e.routines[r.nom] = { dernier: new Date().toISOString(), dernier_statut: 'jamais lancée' };
@@ -273,5 +276,6 @@ export function planifier(brain, { installer = false, retirer = false } = {}) {
     }
     if (retirer) { const e = etat(brain); delete e.planification; sauverEtat(brain, e); }
   }
-  return { systeme: process.platform, fichiers, commandes: commandes.map(([c, a2]) => `${c} ${a2.join(' ')}`), resultats, installe: (installer || retirer) && resultats.every((r) => r.ok) };
+  return { systeme: process.platform, fichiers, commandes: commandes.map(([c, a2]) => `${c} ${a2.join(' ')}`), resultats, installe: (installer || retirer) && resultats.every((r) => r.ok || r.facultatif),
+    avis: resultats.filter((r) => r.facultatif && !r.ok).map(() => 'Sur batterie, Windows peut retarder les routines : le réglage n\'a pas pu être changé automatiquement.') };
 }
