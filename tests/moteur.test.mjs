@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MOTEUR = path.join(RACINE, 'plugins/brain/moteur/brain.mjs');
@@ -165,7 +165,7 @@ test('synchroniser : les parties sensibles ne partent jamais en clair, un secret
 });
 
 test('routines : échéances, tic, rattrapage une seule fois, notification seulement si utile', async () => {
-  const { derniereEcheance, tic } = await import(path.join(RACINE, 'plugins/brain/moteur/lib/routines.mjs'));
+  const { derniereEcheance, tic } = await import(pathToFileURL(path.join(RACINE, 'plugins/brain/moteur/lib/routines.mjs')).href);
   const lundi = new Date(2026, 10, 30, 10, 0); // lundi 30 novembre 2026, 10h
   assert.equal(derniereEcheance('chaque-jour 07:30', lundi).getHours(), 7);
   assert.equal(derniereEcheance('chaque-jour 18:00', lundi).getDate(), 29, 'pas encore 18h : la dernière échéance est hier');
