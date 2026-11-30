@@ -76,6 +76,8 @@ export function installer(cible, profil = {}) {
   depuisModele(brain, 'AGENTS.md', 'racine/agents-md.md', v, cree);
   depuisModele(brain, 'CLAUDE.md', 'racine/claude-md.txt', v, cree);
   depuisModele(brain, '.gitignore', 'racine/gitignore', v, cree);
+  // Les droits de l'assistant dans ce dossier : jamais d'accès à la clé du coffre, aux clés SSH ni aux fichiers de secrets.
+  depuisModele(brain, '.claude/settings.json', 'racine/claude-settings.json', v, cree);
   for (const f of ['orchestrateur.md', 'routage.md', 'conventions.md', 'personnalite.md']) {
     depuisModele(brain, `00_systeme/${f}`, `systeme/${f}`, v, cree);
   }

@@ -233,6 +233,39 @@ test('outils, journal, diagnostic anonyme', () => {
   assert.doesNotMatch(d.sortie, /Léa|Coaching|Nantes/, 'le diagnostic ne doit contenir aucun nom');
 });
 
+test('l\'interface : fermée sans code, fermée aux autres hôtes, et elle ne sert que le Brain', async () => {
+  const { spawn } = await import('node:child_process');
+  const port = 4300 + Math.floor(Math.random() * 400);
+  const serveur = spawn(process.execPath, [path.join(BRAIN, '00_systeme/moteur/brain.mjs'), 'interface', '--port', String(port), '--sans-ouvrir'], {
+    cwd: BRAIN, env: { ...process.env, BRAIN_OS_PRIVE: PRIVE, BRAIN_OS_CLAUDE: FAUX, BRAIN_OS_AUTOMATIQUE: '' },
+  });
+  try {
+    const code = await new Promise((ok, ko) => {
+      let s = ''; const t = setTimeout(() => ko(new Error(`l'interface n'a pas démarré : ${s}`)), 8000);
+      serveur.stdout.on('data', (d) => { s += d; const m = /code=([a-f0-9]+)/.exec(s); if (m) { clearTimeout(t); ok(m[1]); } });
+      serveur.stderr.on('data', (d) => { s += d; });
+    });
+    const base = `http://127.0.0.1:${port}`;
+    const page = await fetch(`${base}/`);
+    assert.equal(page.status, 200);
+    assert.match(page.headers.get('content-security-policy'), /default-src 'none'/);
+    assert.equal((await fetch(`${base}/api/etat`)).status, 401, 'sans code : refusé');
+    assert.equal((await fetch(`${base}/api/etat`, { headers: { 'x-brain-code': 'faux' } })).status, 401, 'mauvais code : refusé');
+    assert.equal((await fetch(`${base}/api/etat`, { headers: { 'x-brain-code': code, origin: 'https://ailleurs.example' } })).status, 403, 'autre origine : refusée');
+    assert.equal((await fetch(`${base}/00_systeme/brain.json`)).status, 404, 'aucun fichier du Brain n\'est servi directement');
+    const etat = await (await fetch(`${base}/api/etat`, { headers: { 'x-brain-code': code } })).json();
+    assert.equal(etat.prenom, 'Léa');
+    assert.ok(etat.budget && etat.compteurs);
+    const refus = await fetch(`${base}/api/table?nom=../../00_systeme/brain`, { headers: { 'x-brain-code': code } });
+    assert.equal(refus.status, 400, 'un nom de tableau ne sort pas du dossier des données');
+    const ajout = await (await fetch(`${base}/api/table/ajouter`, { method: 'POST', headers: { 'x-brain-code': code, 'content-type': 'application/json' }, body: JSON.stringify({ table: 'idees', ligne: { titre: 'Idée venue de l\'interface', statut: 'nouvelle' } }) })).json();
+    assert.equal(ajout.ajoutees.length, 1);
+    const reponse = await (await fetch(`${base}/api/demande`, { method: 'POST', headers: { 'x-brain-code': code, 'content-type': 'application/json' }, body: JSON.stringify({ texte: 'Où j\'en suis ?' }) })).json();
+    assert.match(reponse.texte, /Fait/);
+    assert.equal(reponse.session, 's1');
+  } finally { serveur.kill(); }
+});
+
 test('désinstaller : les quatre verrous tiennent', () => {
   assert.equal(brain(['desinstaller', 'demander', '--mode', '3', '--phrase', 'oui'], {}).code, 1, 'sans la phrase exacte, refus');
   assert.equal(brain(['desinstaller', 'demander', '--mode', '3', '--phrase', 'J\'EFFACE TOUT MON BRAIN'], { env: { BRAIN_OS_AUTOMATIQUE: '1' } }).code, 1, 'jamais par une routine');

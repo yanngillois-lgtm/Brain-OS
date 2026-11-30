@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(~/.brain-os/**)",
+      "Read(~/.ssh/**)",
+      "Read(**/.env*)",
+      "Edit(~/.brain-os/**)",
+      "Edit(~/.ssh/**)"
+    ]
+  }
+}

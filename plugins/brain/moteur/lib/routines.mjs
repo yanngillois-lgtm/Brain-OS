@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { config, dateLocale, heureLocale, dossierPrive, ecrire, enTete, avecEnTete, erreur, etat, existe, lire, sauverEtat, slug } from './base.mjs';
 import { ajouter as ajouterLigne, budget } from './donnees.mjs';
 import { envoyerTelegram, telegramConfigure } from './telegram.mjs';
@@ -107,19 +107,42 @@ export function notifier(brain, titre, texte, canaux = ['fichier']) {
 function binaireClaude() { return process.env.BRAIN_OS_CLAUDE || 'claude'; }
 
 // Lance l'assistant sans personne devant l'écran. Les droits viennent d'un fichier de réglages du moteur.
-export function lancerClaude(brain, demande, { reglages = 'routine', budgetMax, reprendre } = {}) {
+function argsClaude({ reglages = 'routine', budgetMax, reprendre } = {}) {
   const args = ['-p', '--output-format', 'json', '--permission-mode', 'dontAsk', '--settings', `00_systeme/moteur/reglages/${reglages}.json`];
   if (budgetMax) args.push('--max-budget-usd', String(budgetMax));
   if (reprendre) args.push('--resume', reprendre);
-  const r = spawnSync(binaireClaude(), args, {
+  return args;
+}
+function lireReponse(statut, sortie, erreurs) {
+  let j = null;
+  try { j = JSON.parse(sortie); } catch { /* sortie non JSON */ }
+  if (!j) return { ok: statut === 0, texte: (sortie || '').trim(), erreur: (erreurs || '').trim(), cout: 0 };
+  return { ok: !j.is_error && statut === 0, texte: String(j.result || ''), erreur: j.is_error ? String(j.result || '') : '', cout: Number(j.total_cost_usd) || 0, session: j.session_id || '' };
+}
+export function lancerClaude(brain, demande, options = {}) {
+  const r = spawnSync(binaireClaude(), argsClaude(options), {
     cwd: brain, input: demande, encoding: 'utf8', shell: process.platform === 'win32', timeout: 15 * 60 * 1000,
     env: { ...process.env, BRAIN_OS_AUTOMATIQUE: '1' }, maxBuffer: 20 * 1024 * 1024,
   });
   if (r.error) return { ok: false, texte: '', erreur: `Impossible de lancer Claude Code : ${r.error.message}`, cout: 0 };
-  let j = null;
-  try { j = JSON.parse(r.stdout); } catch { /* sortie non JSON */ }
-  if (!j) return { ok: r.status === 0, texte: (r.stdout || '').trim(), erreur: (r.stderr || '').trim(), cout: 0 };
-  return { ok: !j.is_error && r.status === 0, texte: String(j.result || ''), erreur: j.is_error ? String(j.result || '') : '', cout: Number(j.total_cost_usd) || 0, session: j.session_id || '' };
+  return lireReponse(r.status, r.stdout, r.stderr);
+}
+// La même chose sans bloquer : pour l'interface, qui doit rester disponible pendant que l'assistant réfléchit.
+export function lancerClaudeAsync(brain, demande, options = {}) {
+  return new Promise((resoudre) => {
+    let sortie = ''; let erreurs = ''; let fini = false;
+    const terminer = (x) => { if (!fini) { fini = true; resoudre(x); } };
+    const enfant = spawn(binaireClaude(), argsClaude(options), {
+      cwd: brain, shell: process.platform === 'win32', env: { ...process.env, BRAIN_OS_AUTOMATIQUE: '1' },
+    });
+    const minuteur = setTimeout(() => { enfant.kill(); terminer({ ok: false, texte: '', erreur: 'La réponse a pris trop de temps.', cout: 0 }); }, options.delai || 5 * 60 * 1000);
+    enfant.stdout.on('data', (d) => { sortie += d; });
+    enfant.stderr.on('data', (d) => { erreurs += d; });
+    enfant.on('error', (e) => { clearTimeout(minuteur); terminer({ ok: false, texte: '', erreur: `Impossible de lancer Claude Code : ${e.message}`, cout: 0 }); });
+    enfant.on('close', (statut) => { clearTimeout(minuteur); terminer(lireReponse(statut, sortie, erreurs)); });
+    enfant.stdin.on('error', () => {});
+    enfant.stdin.end(demande);
+  });
 }
 
 const CONSIGNE = (nom) => `Tu es lancé par la routine « ${nom} » de ce Brain. C'est une exécution automatique : personne ne regarde.

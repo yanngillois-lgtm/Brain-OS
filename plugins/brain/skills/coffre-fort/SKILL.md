@@ -11,7 +11,7 @@ description: Sécurise le Brain — chiffrement du disque, clé du coffre et kit
 
 - **Chiffrement du disque.** Sans lui, quelqu'un qui vole l'ordinateur lit tout. Vérifie : Windows `manage-bde -status C:` (ou Paramètres › Confidentialité et sécurité › Chiffrement de l'appareil) ; Mac `fdesetup status`. S'il est désactivé, écris le pas-à-pas pour l'activer : c'est elle qui le fait, et elle doit garder sa clé de récupération Windows ou Mac en lieu sûr.
 - **Session avec mot de passe** et verrouillage automatique.
-- **Les droits de l'assistant.** Vérifie que `.claude/settings.json` du Brain interdit de lire `~/.ssh`, `~/.brain-os` et les fichiers `.env`. Sinon, propose de l'ajouter (`permissions.deny`).
+- **Les droits de l'assistant.** L'installation crée `.claude/settings.json` dans le Brain : il interdit de lire `~/.ssh`, `~/.brain-os` et les fichiers `.env`. Vérifie qu'il est toujours là et que ces lignes n'ont pas été retirées (`permissions.deny`) ; sinon, propose de les remettre.
 
 ## 2. Protéger les données
 

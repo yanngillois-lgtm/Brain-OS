@@ -20,7 +20,17 @@ Donne-lui le prénom de son assistant. Propose de le lancer au démarrage de l'o
 
 ## Ce qu'elle y trouve
 
-Le brief du jour, les notifications, ses priorités, ses idées, ses agents, ses routines, ses outils, et un bouton micro pour te parler. Les couleurs viennent de `00_systeme/interface.json` : reprends celles de sa charte (`01_domaines/<domaine>/charte/`) si elle en a une.
+Le brief du jour, les notifications, ses priorités, ses idées, ses agents, ses routines, ses outils, et un bouton micro pour te parler. Il y a aussi ses vues, son équipe (casquettes et agents) et ses applis.
+
+## Les couleurs
+
+Par défaut, l'interface a les couleurs de Brain OS. Pour mettre celles de sa marque, écris `00_systeme/interface.json` à partir de sa charte (`01_domaines/<domaine>/charte/tokens.json`) :
+
+```json
+{ "couleurs": { "debut": "#f97316", "milieu": "#ec4899", "fin": "#9333ea", "fond": "#020617", "fond2": "#14112b", "fond3": "#170a31", "texte": "#f8fafc" } }
+```
+
+`debut`, `milieu`, `fin` forment le dégradé des boutons et du rond ; `fond`, `fond2`, `fond3` le fond de la page. Des couleurs en `#rrggbb` seulement. Garde un fond sombre et un texte clair, ou l'inverse : vérifie que le texte reste lisible, puis recharge la page.
 
 ## La voix
 
@@ -31,9 +41,7 @@ Le brief du jour, les notifications, ses priorités, ses idées, ses agents, ses
 **La voix 100 % locale (option) :**
 - écoute : Whisper (`whisper.cpp`) ; réponse : Piper, avec une voix française.
 - C'est plusieurs centaines de Mo à télécharger et un peu lent sur un vieil ordinateur : dis-le avant.
-- Installe-les avec son accord en suivant leur documentation officielle, puis écris leurs chemins dans `~/.brain-os/voix.json` : `{"whisper": {"commande": "…", "modele": "…"}, "piper": {"commande": "…", "modele": "…"}}`. L'interface les utilise dès qu'ils sont là.
-
-**Une voix plus naturelle (option payante)** : un service de synthèse vocale. La clé se colle dans l'onglet Réglages de l'interface, jamais dans la conversation.
+- Installe-les avec son accord en suivant leur documentation officielle, puis écris leurs chemins dans `~/.brain-os/voix.json` : `{"whisper": {"commande": "…", "modele": "…"}, "piper": {"commande": "…", "modele": "…"}}`. L'interface les utilise dès qu'ils sont là. Par défaut elle lance `<piper> --model <modele> --output_file <sortie>` (le texte arrive sur l'entrée) et `<whisper> -m <modele> -f <fichier> -l fr -nt -np` ; si sa version attend autre chose, ajoute `"arguments": ["…", "{modele}", "{fichier}", "{sortie}"]`. Cette partie est récente : teste avec elle (onglet Réglages, « Essayer la voix ») avant de dire que c'est prêt.
 
 ## À l'oral, lecture seule
 

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Mon assistant</title>
+  <link rel="icon" href="/icone.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="app" class="app">
+    <aside class="barre" id="barre" aria-label="Navigation"></aside>
+    <main class="scene" id="scene" tabindex="-1">
+      <p class="attente">Un instant…</p>
+    </main>
+  </div>
+  <div class="bulle-etat" id="bulle" role="status" aria-live="polite" hidden></div>
+  <noscript>Cette page a besoin de JavaScript pour afficher ton Brain.</noscript>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -8,7 +8,7 @@ import {
 } from './base.mjs';
 import { regenererRegistre } from './registre.mjs';
 
-const DEPOT = 'https://github.com/yanngillois-lgtm/brain-os';
+const DEPOT = 'https://github.com/yanngillois-lgtm/Brain-OS';
 const moteurDuBrain = (brain) => path.join(brain, '00_systeme/moteur');
 const choix = (brain) => lireJson(path.join(brain, '00_systeme/mises-a-jour.json'), { historique: [], elements: {}, versions_ignorees: [] });
 

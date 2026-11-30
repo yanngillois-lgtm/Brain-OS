@@ -4,7 +4,6 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
 import { ErreurBrain, erreur, lireArgs, lireValeur, trouverBrain, versionMoteur, DOSSIER_MOTEUR, config, etat, parcourir, existe } from './lib/base.mjs';
 
 const AIDE = `Brain OS ${versionMoteur()} — le moteur
@@ -135,7 +134,7 @@ async function principal() {
     }
     case 'budget': {
       const b = (await D()).budget(brain);
-      if (routine) return notification(b.alerte ? `Budget IA : ${b.alerte} (${b.depense} € sur ${b.plafond} €).` : 'RIEN');
+      if (routine) return notification(b.alerte ? `Budget IA : ${b.alerte} (${b.depense} $ sur ${b.plafond} $).` : 'RIEN');
       return dire(b);
     }
     case 'valeur': return dire((await D()).valeur(brain, opt.periode !== true ? opt.periode : undefined));
@@ -223,9 +222,8 @@ async function principal() {
       });
     }
     case 'interface': {
-      const serveur = path.join(DOSSIER_MOTEUR, 'interface/serveur.mjs');
-      const enfant = spawn(process.execPath, [serveur, '--brain', brain, '--port', String(opt.port && opt.port !== true ? opt.port : 4173)], { stdio: 'inherit' });
-      await new Promise((ok) => enfant.on('exit', ok));
+      // Le serveur tourne dans ce même programme : fermer la fenêtre (ou Ctrl+C) l'arrête vraiment.
+      await import('./interface/serveur.mjs');
       return undefined;
     }
     default: erreur(`Commande inconnue : ${cmd}\n\n${AIDE}`);

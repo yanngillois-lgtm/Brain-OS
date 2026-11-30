@@ -77,4 +77,4 @@ Ne pousse jamais. « Plus tard » est une très bonne réponse.
 
 Modèles de projet : `lancer-offre`, `site-internet`, `aimant-prospects`, `formation-en-ligne`, `systeme-contenu`, `accueil-client`, `automatisation`, `vierge`.
 Casquettes : `ceo`, `marketing`, `ventes`, `produit`, `finances`, `operations`, `strategie`, `contenu`, `copywriter`, `communaute`, `relation-client`, `assistant-direction`, `pedagogie`, `tech-ia`, `juridique`.
-`budget_mensuel` est le plafond de dépense d'IA des routines, en euros : demande-le, 20 par défaut.
+`budget_mensuel` est le plafond de dépense d'IA des routines, en dollars (la monnaie dans laquelle l'usage de l'IA est compté) : demande-le, 20 par défaut.

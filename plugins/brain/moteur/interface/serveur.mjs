@@ -1,0 +1,315 @@
+#!/usr/bin/env node
+// Brain OS — l'interface locale : le cockpit et la voix de l'assistant, dans le navigateur.
+//
+// Sécurité, par construction :
+// - le serveur n'écoute que sur 127.0.0.1 : il est invisible depuis le réseau et depuis internet ;
+// - chaque appel aux données demande le code d'accès tiré au hasard à chaque démarrage ;
+// - l'en-tête Host est vérifié (contre les attaques par changement d'adresse DNS), l'origine aussi ;
+// - depuis l'interface, l'assistant lit le Brain et range une idée ou une tâche, rien de plus (reglages/voix.json) ;
+// - les parties sensibles du Brain ne sont jamais servies ici ;
+// - aucune ressource n'est chargée depuis internet (police et scripts embarqués).
+import http from 'node:http';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import {
+  ErreurBrain, config, dateLocale, dossierPrive, enTete, etat, existe, heureLocale, lire, lireArgs, lireJson, slug, trouverBrain, versionMoteur,
+} from '../lib/base.mjs';
+import { ajouter, budget, lister, modifier, tables } from '../lib/donnees.mjs';
+import { listerAgents, listerCasquettes, listerDomaines, listerOutils, listerProjets } from '../lib/registre.mjs';
+import { lancerClaudeAsync, listerRoutines } from '../lib/routines.mjs';
+import { associer, enregistrerJeton, envoyerTelegram, telegramConfigure, telegramExiste } from '../lib/telegram.mjs';
+
+const ICI = path.dirname(fileURLToPath(import.meta.url));
+const PUBLIC = path.join(ICI, 'public');
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
+const FICHIERS = new Set(['/index.html', '/style.css', '/app.js', '/icone.svg', '/polices/plus-jakarta-sans.woff2']);
+const COULEUR = /^#[0-9a-fA-F]{6}$/;
+
+const { opt } = lireArgs(process.argv.slice(2));
+const brain = trouverBrain(opt.brain !== true ? opt.brain : undefined);
+const port = Number(opt.port) || 4173;
+const code = crypto.randomBytes(24).toString('hex');
+const hotes = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
+const origines = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+
+const ENTETES = {
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'no-referrer',
+  'Cache-Control': 'no-store',
+  'Permissions-Policy': 'microphone=(self), camera=(), geolocation=()',
+};
+
+function repondre(res, statut, corps, type = 'application/json; charset=utf-8') {
+  const donnees = Buffer.isBuffer(corps) ? corps : Buffer.from(typeof corps === 'string' ? corps : JSON.stringify(corps));
+  res.writeHead(statut, { ...ENTETES, 'Content-Type': type, 'Content-Length': donnees.length });
+  res.end(donnees);
+}
+const refuser = (res, statut, message) => repondre(res, statut, { erreur: message });
+
+function memeCode(recu) {
+  const a = Buffer.from(String(recu || '')); const b = Buffer.from(code);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+function lireCorps(req, limite) {
+  return new Promise((ok, ko) => {
+    const morceaux = []; let taille = 0;
+    req.on('data', (d) => { taille += d.length; if (taille > limite) { ko(new ErreurBrain('Envoi trop volumineux.')); req.destroy(); } else morceaux.push(d); });
+    req.on('end', () => ok(Buffer.concat(morceaux)));
+    req.on('error', ko);
+  });
+}
+async function lireJsonCorps(req) {
+  if (!String(req.headers['content-type'] || '').startsWith('application/json')) throw new ErreurBrain('Le corps doit être du JSON.');
+  const brut = await lireCorps(req, 1024 * 1024);
+  try { return JSON.parse(brut.toString('utf8') || '{}'); } catch { throw new ErreurBrain('JSON invalide.'); }
+}
+
+// ---------- Ce que l'interface affiche ----------
+
+function theme() {
+  const t = lireJson(path.join(brain, '00_systeme/interface.json'), {}) || {};
+  const c = t.couleurs || {};
+  const couleurs = {};
+  for (const k of ['debut', 'milieu', 'fin', 'fond', 'fond2', 'fond3', 'texte']) if (COULEUR.test(c[k] || '')) couleurs[k] = c[k];
+  return { couleurs };
+}
+function notifications() {
+  const f = path.join(brain, '04_espace-de-travail/notifications.md');
+  if (!existe(f)) return [];
+  const liste = [];
+  for (const l of lire(f).split(/\r?\n/)) {
+    const m = /^- (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) · \*\*(.+?)\*\* — (.*)$/.exec(l);
+    if (m) liste.push({ date: m[1], heure: m[2], titre: m[3], texte: m[4] });
+    if (liste.length >= 20) break;
+  }
+  return liste;
+}
+function brief() {
+  const f = path.join(brain, '04_espace-de-travail/brief.md');
+  if (!existe(f)) return null;
+  return { texte: enTete(lire(f)).corps.trim().slice(0, 6000), date: dateLocale(fs.statSync(f).mtime) };
+}
+function voixLocale() {
+  const v = lireJson(path.join(dossierPrive(), 'voix.json'), {}) || {};
+  return { ecoute: Boolean(v.whisper && v.whisper.commande && v.whisper.modele), parole: Boolean(v.piper && v.piper.commande && v.piper.modele), reglages: v };
+}
+function ordrePriorite(t) { return ({ haute: 0, moyenne: 1, basse: 2 })[t.priorite] ?? 1; }
+
+function etatGeneral() {
+  const c = config(brain); const e = etat(brain);
+  const taches = lister(brain, 'taches', ['statut=ouvert']);
+  const aujourdhui = dateLocale();
+  const v = voixLocale();
+  return {
+    version: versionMoteur(), assistant: c.assistant || 'Jarvis', prenom: c.prenom || '', date: aujourdhui,
+    theme: theme(), budget: budget(brain), notifications: notifications(), brief: brief(),
+    compteurs: {
+      idees: lister(brain, 'idees', ['statut=nouvelle']).length,
+      taches: taches.length,
+      en_retard: taches.filter((t) => t.echeance && t.echeance < aujourdhui).length,
+      contenus: lister(brain, 'contenus', ['statut=idee']).length,
+      agents: listerAgents(brain).filter((a) => a.statut !== 'archive').length,
+      routines: listerRoutines(brain).filter((r) => r.actif && r.quand !== 'a-la-demande').length,
+    },
+    priorites: taches.sort((a, b) => ordrePriorite(a) - ordrePriorite(b) || String(a.echeance || '9').localeCompare(String(b.echeance || '9'))).slice(0, 6),
+    sauvegarde: { derniere: (e.sauvegarde && e.sauvegarde.derniere) || '', test: (e.sauvegarde && e.sauvegarde.test) || null },
+    mise_a_jour: (e.maj && e.maj.disponible && e.maj.disponible !== versionMoteur()) ? e.maj.disponible : '',
+    telegram: { jeton: telegramExiste(), associe: telegramConfigure() },
+    voix: { ecoute_locale: v.ecoute, parole_locale: v.parole },
+  };
+}
+
+function lireVues() {
+  const d = path.join(brain, '02_partage/vues');
+  if (!existe(d)) return [];
+  return fs.readdirSync(d).filter((f) => f.endsWith('.json')).sort().map((f) => {
+    const v = lireJson(path.join(d, f), null);
+    return v && v.tableau ? { ...v, nom: slug(v.nom || f.replace(/\.json$/, '')) } : null;
+  }).filter(Boolean);
+}
+function calculerVue(v) {
+  let lignes = lister(brain, v.tableau, Array.isArray(v.filtres) ? v.filtres.map(String) : []);
+  if (typeof v.tri === 'string' && v.tri) {
+    const desc = v.tri.startsWith('-'); const k = v.tri.replace(/^-/, '');
+    lignes = [...lignes].sort((a, b) => {
+      const x = a[k]; const y = b[k];
+      const r = (typeof x === 'number' && typeof y === 'number') ? x - y : String(x ?? '').localeCompare(String(y ?? ''), 'fr', { numeric: true });
+      return desc ? -r : r;
+    });
+  }
+  const chiffres = (Array.isArray(v.chiffres) ? v.chiffres : []).map((c) => {
+    const valeurs = lignes.map((l) => Number(l[c.champ])).filter(Number.isFinite);
+    const somme = valeurs.reduce((s, x) => s + x, 0);
+    const valeur = c.calcul === 'somme' ? somme : c.calcul === 'moyenne' ? (valeurs.length ? somme / valeurs.length : 0) : lignes.length;
+    return { titre: String(c.titre || ''), valeur: Math.round(valeur * 100) / 100, unite: String(c.unite || '') };
+  });
+  return { vue: v, lignes, chiffres };
+}
+function lireApplis() {
+  const d = path.join(brain, '02_partage/applis');
+  if (!existe(d)) return [];
+  return fs.readdirSync(d).filter((f) => f.endsWith('.md') && f !== '_index.md').sort().map((f) => {
+    const { donnees } = enTete(lire(path.join(d, f)));
+    const lien = (u) => (/^https:\/\/[^\s"'<>]+$/.test(String(u || '')) ? String(u) : '');
+    return {
+      nom: donnees.nom || f.replace(/\.md$/, ''), titre: donnees.titre || donnees.nom || f, plateforme: donnees.plateforme || '',
+      domaine: donnees.domaine || '', statut: donnees.statut || '', adresse: lien(donnees.adresse), cout_mensuel: Number(donnees.cout_mensuel) || 0, maj: donnees.maj || '',
+    };
+  });
+}
+
+// ---------- Parler à l'assistant ----------
+
+const CONSIGNE = `Message du dirigeant, envoyé depuis son interface locale. Il est souvent dicté à la voix : tolère les fautes de transcription.
+Réponds en quelques phrases courtes, faites pour être lues à voix haute : pas de tableau, pas de titre, pas de lien, pas de liste longue.
+Tu peux lire le Brain, et ranger une idée ou une tâche avec le moteur. Tu ne modifies rien d'autre, tu n'envoies rien, tu ne paies rien et tu ne supprimes rien : si la demande l'exige, dis-lui de la faire dans Claude Code.
+N'aborde aucune partie sensible (santé, vie perso, finances, patrimoine, introspection) depuis cette interface.
+
+Message : `;
+let occupe = false;
+async function demander(texte, session) {
+  if (occupe) throw new ErreurBrain('Je réponds déjà à une demande. Attends la fin, puis redemande.');
+  const b = budget(brain);
+  if (b.bloque) throw new ErreurBrain('Le budget IA du mois est atteint. Relève le plafond avec ton assistant dans Claude Code, ou attends le mois prochain.');
+  occupe = true;
+  try {
+    const x = await lancerClaudeAsync(brain, CONSIGNE + texte, { reglages: 'voix', budgetMax: 0.5, reprendre: /^[\w-]{8,64}$/.test(session || '') ? session : undefined });
+    if (x.cout) ajouter(brain, 'executions', { routine: 'interface', statut: x.ok ? 'ok' : 'echec', cout: Number(x.cout.toFixed(4)), heure: heureLocale() });
+    if (!x.ok) throw new ErreurBrain(x.erreur ? `Je n'ai pas réussi à répondre : ${x.erreur.slice(0, 300)}` : 'Je n\'ai pas réussi à répondre. Vérifie que Claude Code est installé et connecté.');
+    return { texte: x.texte || 'C\'est fait.', session: x.session || '' };
+  } finally { occupe = false; }
+}
+
+// ---------- La voix locale (option) : Piper pour parler, Whisper pour écouter ----------
+
+function executer(commande, args, entree) {
+  return new Promise((ok, ko) => {
+    const enfant = spawn(commande, args, { shell: false });
+    let sortie = ''; let erreurs = '';
+    const minuteur = setTimeout(() => { enfant.kill(); ko(new ErreurBrain('L\'outil de voix a mis trop de temps.')); }, 120000);
+    enfant.stdout.on('data', (d) => { sortie += d; });
+    enfant.stderr.on('data', (d) => { erreurs += d; });
+    enfant.on('error', (e) => { clearTimeout(minuteur); ko(new ErreurBrain(`Impossible de lancer l'outil de voix : ${e.message}`)); });
+    enfant.on('close', (statut) => { clearTimeout(minuteur); if (statut === 0) ok(sortie); else ko(new ErreurBrain(`L'outil de voix a échoué : ${erreurs.slice(0, 200)}`)); });
+    enfant.stdin.on('error', () => {});
+    enfant.stdin.end(entree || '');
+  });
+}
+const remplacer = (args, valeurs) => args.map((a) => String(a).replace(/\{(\w+)\}/g, (_, k) => valeurs[k] ?? ''));
+async function dire(texte) {
+  const { reglages: v, parole } = voixLocale();
+  if (!parole) throw new ErreurBrain('La voix locale n\'est pas installée.');
+  const sortie = path.join(os.tmpdir(), `brain-voix-${crypto.randomBytes(6).toString('hex')}.wav`);
+  try {
+    const args = remplacer(Array.isArray(v.piper.arguments) ? v.piper.arguments : ['--model', '{modele}', '--output_file', '{sortie}'], { modele: v.piper.modele, sortie });
+    await executer(v.piper.commande, args, String(texte).slice(0, 4000));
+    return fs.readFileSync(sortie);
+  } finally { fs.rmSync(sortie, { force: true }); }
+}
+async function ecouter(son) {
+  const { reglages: v, ecoute } = voixLocale();
+  if (!ecoute) throw new ErreurBrain('L\'écoute locale n\'est pas installée.');
+  if (son.length < 44 || son.subarray(0, 4).toString('latin1') !== 'RIFF') throw new ErreurBrain('Le son reçu n\'est pas un fichier WAV.');
+  const fichier = path.join(os.tmpdir(), `brain-ecoute-${crypto.randomBytes(6).toString('hex')}.wav`);
+  try {
+    fs.writeFileSync(fichier, son, { mode: 0o600 });
+    const args = remplacer(Array.isArray(v.whisper.arguments) ? v.whisper.arguments : ['-m', '{modele}', '-f', '{fichier}', '-l', 'fr', '-nt', '-np'], { modele: v.whisper.modele, fichier });
+    return (await executer(v.whisper.commande, args)).replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
+  } finally { fs.rmSync(fichier, { force: true }); }
+}
+
+// ---------- Les routes ----------
+
+const TABLE = /^[a-z0-9-]{1,40}$/;
+async function api(req, res, url) {
+  const chemin = url.pathname;
+  if (req.method === 'GET') {
+    if (chemin === '/api/etat') return repondre(res, 200, etatGeneral());
+    if (chemin === '/api/tables') return repondre(res, 200, tables(brain));
+    if (chemin === '/api/table') {
+      const nom = url.searchParams.get('nom') || '';
+      if (!TABLE.test(nom)) throw new ErreurBrain('Nom de tableau invalide.');
+      return repondre(res, 200, lister(brain, nom, url.searchParams.getAll('filtre')));
+    }
+    if (chemin === '/api/registre') {
+      return repondre(res, 200, {
+        domaines: listerDomaines(brain), casquettes: listerCasquettes(brain), agents: listerAgents(brain),
+        projets: listerProjets(brain), outils: listerOutils(brain),
+        routines: listerRoutines(brain).map(({ demande, ...r }) => ({ ...r, resume: demande.slice(0, 160) })),
+      });
+    }
+    if (chemin === '/api/vues') return repondre(res, 200, lireVues().map((v) => ({ nom: v.nom, titre: v.titre || v.nom, icone: v.icone || '', type: v.type || 'tableau', tableau: v.tableau })));
+    if (chemin === '/api/vue') {
+      const v = lireVues().find((x) => x.nom === slug(url.searchParams.get('nom') || ''));
+      if (!v) throw new ErreurBrain('Vue introuvable.');
+      return repondre(res, 200, calculerVue(v));
+    }
+    if (chemin === '/api/applis') return repondre(res, 200, lireApplis());
+    return refuser(res, 404, 'Adresse inconnue.');
+  }
+  if (req.method !== 'POST') return refuser(res, 405, 'Méthode refusée.');
+
+  if (chemin === '/api/voix/ecouter') {
+    const son = await lireCorps(req, 20 * 1024 * 1024);
+    return repondre(res, 200, { texte: await ecouter(son) });
+  }
+  const corps = await lireJsonCorps(req);
+  if (chemin === '/api/demande') {
+    const texte = String(corps.texte || '').trim();
+    if (!texte) throw new ErreurBrain('Le message est vide.');
+    return repondre(res, 200, await demander(texte.slice(0, 4000), corps.session));
+  }
+  if (chemin === '/api/table/ajouter') {
+    if (!TABLE.test(corps.table || '') || !corps.ligne || typeof corps.ligne !== 'object' || Array.isArray(corps.ligne)) throw new ErreurBrain('Demande invalide.');
+    return repondre(res, 200, ajouter(brain, corps.table, corps.ligne));
+  }
+  if (chemin === '/api/table/modifier') {
+    if (!TABLE.test(corps.table || '') || typeof corps.id !== 'string' || !corps.changement || typeof corps.changement !== 'object') throw new ErreurBrain('Demande invalide.');
+    return repondre(res, 200, modifier(brain, corps.table, corps.id, corps.changement));
+  }
+  if (chemin === '/api/voix/dire') return repondre(res, 200, await dire(corps.texte || ''), 'audio/wav');
+  if (chemin === '/api/reglages/telegram') return repondre(res, 200, enregistrerJeton(String(corps.jeton || '')));
+  if (chemin === '/api/reglages/telegram/associer') return repondre(res, 200, await associer());
+  if (chemin === '/api/reglages/telegram/tester') return repondre(res, 200, await envoyerTelegram('Test : ton assistant est bien relié à ton téléphone.'));
+  return refuser(res, 404, 'Adresse inconnue.');
+}
+
+const serveur = http.createServer(async (req, res) => {
+  try {
+    if (!hotes.has(String(req.headers.host || ''))) return refuser(res, 403, 'Hôte refusé.');
+    const url = new URL(req.url, `http://127.0.0.1:${port}`);
+    if (url.pathname.startsWith('/api/')) {
+      if (req.headers.origin && !origines.has(req.headers.origin)) return refuser(res, 403, 'Origine refusée.');
+      if (!memeCode(req.headers['x-brain-code'])) return refuser(res, 401, 'Code d\'accès manquant ou périmé. Rouvre le lien affiché au lancement de l\'interface.');
+      return await api(req, res, url);
+    }
+    if (req.method !== 'GET') return refuser(res, 405, 'Méthode refusée.');
+    const chemin = url.pathname === '/' ? '/index.html' : url.pathname;
+    if (!FICHIERS.has(chemin)) return refuser(res, 404, 'Page inconnue.');
+    return repondre(res, 200, fs.readFileSync(path.join(PUBLIC, chemin)), TYPES[path.extname(chemin)] || 'application/octet-stream');
+  } catch (e) {
+    if (e instanceof ErreurBrain) return refuser(res, 400, e.message);
+    process.stderr.write(`Erreur de l'interface : ${e.stack || e}\n`);
+    return refuser(res, 500, 'Erreur inattendue de l\'interface.');
+  }
+});
+
+serveur.on('error', (e) => {
+  process.stderr.write(e.code === 'EADDRINUSE'
+    ? `✗ Le port ${port} est déjà pris : l'interface tourne peut-être déjà. Sinon relance avec --port ${port + 1}.\n`
+    : `✗ L'interface n'a pas pu démarrer : ${e.message}\n`);
+  process.exit(1);
+});
+serveur.listen(port, '127.0.0.1', () => {
+  const adresse = `http://127.0.0.1:${port}/?code=${code}`;
+  process.stdout.write(`\n  ${config(brain).assistant || 'Ton assistant'} t'attend ici :\n\n    ${adresse}\n\n  Cette page n'est visible que depuis cet ordinateur.\n  Garde cette fenêtre ouverte ; Ctrl+C pour arrêter l'interface.\n\n`);
+  if (opt['sans-ouvrir'] || process.env.BRAIN_OS_AUTOMATIQUE) return;
+  const [commande, args] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', adresse]] : process.platform === 'darwin' ? ['open', [adresse]] : ['xdg-open', [adresse]];
+  try { spawn(commande, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref(); } catch { /* le lien est affiché, cela suffit */ }
+});

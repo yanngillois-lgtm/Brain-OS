@@ -1,7 +1,8 @@
 // Brain OS — le canal Telegram : recevoir les alertes et parler à son assistant depuis son téléphone.
 // Le jeton du bot reste dans le dossier privé de la machine, jamais dans le Brain ni dans la conversation.
 import path from 'node:path';
-import { dossierPrive, ecrireJson, erreur, existe, lireJson } from './base.mjs';
+import { dossierPrive, ecrireJson, erreur, existe, heureLocale, lireJson } from './base.mjs';
+import { ajouter } from './donnees.mjs';
 
 function fichier() { return path.join(dossierPrive(), 'telegram.json'); }
 function reglages() { return lireJson(fichier(), null); }
@@ -62,6 +63,7 @@ export async function ecouter(brain, lancerClaude, { unTour = false } = {}) {
         + `Message : ${m.text}`;
       const x = lancerClaude(brain, demande, { reglages: 'telephone', budgetMax: 0.5, reprendre: session || undefined });
       session = x.session || session;
+      if (x.cout) ajouter(brain, 'executions', { routine: 'telephone', statut: x.ok ? 'ok' : 'echec', cout: Number(x.cout.toFixed(4)), heure: heureLocale() });
       await envoyerTelegram(x.ok ? (x.texte || 'C\'est fait.') : `Je n'ai pas réussi : ${x.erreur.slice(0, 300)}`);
     }
     if (unTour) return { traites: maj.length };

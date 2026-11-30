@@ -15,7 +15,7 @@ Ce compteur ne voit que ce que le moteur lance (routines, téléphone, interface
 
 ## Régler
 
-- Le plafond du mois : `budget_mensuel` dans `00_systeme/brain.json`, en euros. `0` = pas de plafond (déconseillé).
+- Le plafond du mois : `budget_mensuel` dans `00_systeme/brain.json`, **en dollars** (c'est la monnaie dans laquelle l'usage de l'IA est compté). `0` = pas de plafond (déconseillé).
 - Le coût maximum d'une routine : `brain routines regler <nom> --budget 0.20`.
 
 ## Ce qui se passe tout seul

@@ -23,3 +23,6 @@ node_modules/
 /00_systeme/moi/introspection
 /00_systeme/moi/fonctionnement.md
 /00_systeme/moi/ma-voix/voix-off
+
+# Réglages locaux de Claude Code (propres à cette machine)
+.claude/settings.local.json
