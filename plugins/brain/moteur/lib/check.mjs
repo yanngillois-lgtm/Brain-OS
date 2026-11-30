@@ -152,6 +152,10 @@ export function check(brain, { rapide = false } = {}) {
     if (o.etat === 'expire') noter('orange', 'outils', `La connexion à ${o.nom} a expiré`, '00_systeme/outils/README.md', 'Relancer la connexion avec « connecter-outil ».');
     if (o.etat === 'a-finir') noter('vert', 'outils', `${o.nom} reste à finir à la main`, '00_systeme/outils/a-finir.md', 'Suivre le pas-à-pas.');
   }
+  if (e.planification && e.tic) {
+    const jours = Math.floor((Date.now() - new Date(e.tic).getTime()) / 86400000);
+    if (jours >= 3) noter('orange', 'routines', `Les routines n'ont pas tourné depuis ${jours} jours`, '00_systeme/routines', 'Vérifier que l\'ordinateur a été allumé, puis rebrancher les routines : « routines planifier --installer ».');
+  }
   for (const [nom, r] of Object.entries(e.routines || {})) {
     if (r.dernier_statut === 'echec') noter('orange', 'routines', `La routine « ${nom} » a échoué à sa dernière exécution`, `00_systeme/routines/${nom}.md`, 'Relancer la routine et lire son erreur.');
   }

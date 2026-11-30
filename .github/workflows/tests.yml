@@ -12,8 +12,6 @@ jobs:
   moteur:
     name: Moteur (${{ matrix.os }}, Node ${{ matrix.node }})
     runs-on: ${{ matrix.os }}
-    # Linux fait foi. macOS et Windows sont suivis à titre indicatif tant qu'ils n'ont pas été validés sur de vraies machines.
-    continue-on-error: ${{ matrix.os != 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -31,3 +29,5 @@ jobs:
         run: node scripts/verifier.mjs
       - name: Tester le moteur
         run: node --test tests/*.test.mjs
+      - name: Planifier les routines pour de vrai, puis les retirer
+        run: node scripts/essai-planification.mjs

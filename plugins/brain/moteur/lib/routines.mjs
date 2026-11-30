@@ -207,6 +207,8 @@ export function tic(brain, { maintenant = new Date(), lancer = lancerRoutine } =
     }
     if (new Date(dernier).getTime() < echeance.getTime()) lancees.push(lancer(brain, r.nom));
   }
+  // Le battement : la preuve que la planification de l'ordinateur appelle bien le moteur.
+  const f = etat(brain); f.tic = maintenant.toISOString(); sauverEtat(brain, f);
   return { heure: heureLocale(maintenant), lancees };
 }
 
