@@ -1,0 +1,44 @@
+{
+  "name": "brain-os",
+  "description": "Brain OS : le second cerveau et l'assistant personnel du dirigeant, à installer dans un dossier de son ordinateur.",
+  "owner": {
+    "name": "Yann Gillois — yann.assistant.web"
+  },
+  "plugins": [
+    {
+      "name": "brain",
+      "source": "./plugins/brain",
+      "description": "Brain OS — l'essentiel : ton assistant personnel, sa mémoire, tes idées, tes tâches, ses agents, ses routines, la sécurité et la sauvegarde de ton Brain."
+    },
+    {
+      "name": "brain-entreprise",
+      "source": "./plugins/brain-entreprise",
+      "description": "Brain OS — pack Entreprise+ : casquettes, charte graphique, tableau de bord, écosystème IA, notes d'appel, réseau, archivage."
+    },
+    {
+      "name": "brain-erp",
+      "source": "./plugins/brain-erp",
+      "description": "Brain OS — pack ERP : vues du cockpit, clients et ventes, facturation électronique, applis vibe-codées, RGPD des clients."
+    },
+    {
+      "name": "brain-24h",
+      "source": "./plugins/brain-24h",
+      "description": "Brain OS — pack 24 h/24 : ton assistant sur ton téléphone (Telegram, WhatsApp) et sur un serveur."
+    },
+    {
+      "name": "brain-studio",
+      "source": "./plugins/brain-studio",
+      "description": "Brain OS — pack Studio : montage vidéo et médiathèque par entreprise et par projet."
+    },
+    {
+      "name": "brain-vie",
+      "source": "./plugins/brain-vie",
+      "description": "Brain OS — pack Patrimoine & Vie : patrimoine, immobilier, budget, administratif, santé, vie perso, apprentissage, introspection, accès d'urgence."
+    },
+    {
+      "name": "brain-spirit",
+      "source": "./plugins/brain-spirit",
+      "description": "Brain OS — pack Spiritualité : thème natal, révolution solaire et transits, comme outil de réflexion."
+    }
+  ]
+}

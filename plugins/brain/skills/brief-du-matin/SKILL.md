@@ -1,0 +1,30 @@
+---
+name: brief-du-matin
+description: Prépare le brief du jour — les 3 priorités, les échéances, ce qui s'est passé depuis hier, ce qui attend une décision. À utiliser pour « mon brief », « quoi de neuf ce matin ? », « qu'est-ce que j'ai aujourd'hui ? », et par la routine du matin.
+---
+
+# Le brief du matin
+
+`brain` désigne `node 00_systeme/moteur/brain.mjs`.
+
+## Ce que tu rassembles
+
+1. **Les 3 priorités** : `brain donnees lister taches statut=ouvert priorite=haute`. S'il y en a plus de 3, propose lesquelles garder.
+2. **Les échéances** : les tâches dont `echeance` est aujourd'hui, demain, ou dépassée.
+3. **L'agenda** du jour, si un outil d'agenda est connecté (`05_registre/outils.md`). Sinon, n'en parle pas.
+4. **Ce qui s'est passé** : `04_espace-de-travail/notifications.md` (les routines de la nuit) et la partie « Pour reprendre » de la dernière session.
+5. **Ce qui attend sa décision** : les idées `a_confirmer`, les validations demandées par un agent.
+6. **Les chiffres**, seulement si le skill `tableau-de-bord` est installé et un outil de paiement connecté.
+7. **Le lundi** : l'idée la plus mûre du tableau `idees` (signal le plus haut).
+
+## Comment tu le rends
+
+Six à huit lignes courtes, écrites pour être lues à voix haute : pas de tableau, pas de titre. Commence par la date et le plus important. Termine par une proposition : « On commence par … ? ».
+
+Écris-le aussi dans `04_espace-de-travail/brief.md` (il remplace celui d'hier) : l'interface le lit à voix haute au démarrage.
+
+## Règles
+
+- Tu ne parles d'une partie sensible (santé, finances…) que si elle a autorisé son assistant à en parler de lui-même (`00_systeme/moi/consentements.md`).
+- Rien d'inventé : pas d'agenda si aucun outil n'est connecté, pas de chiffre sans source.
+- Un jour sans rien d'urgent, le brief tient en trois lignes.
