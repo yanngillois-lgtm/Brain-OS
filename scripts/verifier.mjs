@@ -10,7 +10,8 @@ import { fileURLToPath } from 'node:url';
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const soucis = []; const avis = [];
 const souci = (ou, quoi) => soucis.push(`✗ ${ou} — ${quoi}`);
-const lire = (f) => fs.readFileSync(path.join(RACINE, f), 'utf8');
+const lire = (f) => fs.readFileSync(path.join(RACINE, f), 'utf8').replace(/\r\n/g, '\n');
+const unix = (...p) => path.join(...p).split(path.sep).join('/');
 const json = (f) => { try { return JSON.parse(lire(f)); } catch (e) { souci(f, `JSON illisible : ${e.message}`); return null; } };
 
 // 1. La marketplace et les plugins
@@ -18,16 +19,16 @@ const marche = json('.claude-plugin/marketplace.json') || { plugins: [] };
 const version = lire('plugins/brain/moteur/VERSION').trim();
 const skills = new Map(); // nom → { plugin, dossier }
 for (const p of marche.plugins) {
-  const dossier = path.join('plugins', p.name);
+  const dossier = unix('plugins', p.name);
   if (p.source !== `./${dossier}`) souci(p.name, `source inattendue : ${p.source}`);
-  const m = json(path.join(dossier, '.claude-plugin/plugin.json'));
+  const m = json(unix(dossier, '.claude-plugin/plugin.json'));
   if (!m) continue;
   if (m.name !== p.name) souci(p.name, `le nom du manifeste (${m.name}) ne correspond pas`);
   if (m.version !== version) souci(p.name, `version ${m.version}, alors que le moteur est en ${version}`);
   const ds = path.join(RACINE, dossier, 'skills');
   if (!fs.existsSync(ds) || !fs.readdirSync(ds).length) { souci(p.name, 'aucun skill'); continue; }
   for (const s of fs.readdirSync(ds)) {
-    const f = path.join(dossier, 'skills', s, 'SKILL.md');
+    const f = unix(dossier, 'skills', s, 'SKILL.md');
     if (!fs.existsSync(path.join(RACINE, f))) { souci(f, 'SKILL.md manquant'); continue; }
     const texte = lire(f);
     const tete = /^---\n([\s\S]*?)\n---\n/.exec(texte);
@@ -64,7 +65,7 @@ const MOTIFS = [/sk-ant-[A-Za-z0-9_-]{20,}/, /ghp_[A-Za-z0-9]{30,}/, /\b\d{8,10}
 (function parcourir(d) {
   for (const e of fs.readdirSync(path.join(RACINE, d), { withFileTypes: true })) {
     if (['.git', 'node_modules', 'vendor', 'polices'].includes(e.name)) continue;
-    const f = path.join(d, e.name);
+    const f = unix(d, e.name);
     if (e.isDirectory()) { parcourir(f); continue; }
     if (!/\.(md|mjs|js|json|txt|html|css|yml)$/.test(e.name)) continue;
     const t = lire(f);

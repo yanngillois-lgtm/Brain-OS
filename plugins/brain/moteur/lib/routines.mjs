@@ -252,7 +252,7 @@ export function planifier(brain, { installer = false, retirer = false } = {}) {
   } else {
     const ligne = `*/15 * * * * "${node}" "${moteur}" routines tic --brain "${brain}" >/dev/null 2>&1 # brain-os`;
     const actuel = spawnSync('crontab', ['-l'], { encoding: 'utf8' });
-    const reste = (actuel.status === 0 ? actuel.stdout : '').split('\n').filter((l) => l.trim() && !l.includes('# brain-os'));
+    const reste = (actuel.status === 0 ? actuel.stdout : '').split(/\r?\n/).filter((l) => l.trim() && !l.includes('# brain-os'));
     const nouveau = (retirer ? reste : [...reste, ligne]).join('\n') + '\n';
     commandes.push(['crontab', ['-'], nouveau]);
   }

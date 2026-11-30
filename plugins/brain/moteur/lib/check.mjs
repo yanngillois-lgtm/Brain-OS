@@ -72,7 +72,7 @@ export function check(brain, { rapide = false } = {}) {
     if (a.exemples > 10) noter('vert', 'agents', `L'agent « ${a.nom} » a ${a.exemples} exemples : au-delà de 10 il se disperse`, a.chemin, 'Proposer de retirer les plus anciens.');
     if (!a.declencheurs) noter('vert', 'agents', `L'agent « ${a.nom} » n'a pas de mots-déclencheurs : il sera plus dur à trouver`, a.chemin, 'Compléter « declencheurs » dans agent.md.');
   }
-  for (const ligne of registre.split('\n').filter((l) => l.startsWith('| ') && !l.startsWith('| Agent') && !l.startsWith('| ---'))) {
+  for (const ligne of registre.split(/\r?\n/).filter((l) => l.startsWith('| ') && !l.startsWith('| Agent') && !l.startsWith('| ---'))) {
     const nom = ligne.split('|')[1].trim();
     if (nom && !agents.some((a) => a.nom === nom)) noter('orange', 'registre', `Le registre cite l'agent « ${nom} » qui n'existe plus`, '05_registre/agents.md', 'Lancer « registre ».');
   }

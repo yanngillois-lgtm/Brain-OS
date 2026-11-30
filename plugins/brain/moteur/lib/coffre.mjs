@@ -246,10 +246,10 @@ export function synchroniser(brain, { message, sansPousser = false } = {}) {
   if (!test.ok) erreur('Ce Brain n\'est pas encore suivi par git. Lance « git init » dans le dossier du Brain.');
   const ajoutees = protegerGit(brain);
   // Si une partie sensible était déjà suivie par git, on la retire du suivi (le fichier reste sur l'ordinateur).
-  const suivis = git(brain, ['ls-files', '--', ...CHEMINS_SENSIBLES]).sortie.split('\n').filter(Boolean);
+  const suivis = git(brain, ['ls-files', '--', ...CHEMINS_SENSIBLES]).sortie.split(/\r?\n/).filter(Boolean);
   if (suivis.length) git(brain, ['rm', '-r', '--cached', '--quiet', '--', ...suivis]);
   const coffre = cleExiste() || fichiersDuBrain(brain, { seulementSensibles: true }).length ? sceller(brain) : { scelle: false };
-  const statut = git(brain, ['status', '--porcelain', '-uall']).sortie.split('\n').filter(Boolean);
+  const statut = git(brain, ['status', '--porcelain', '-uall']).sortie.split(/\r?\n/).filter(Boolean);
   const fichiers = statut.filter((l) => !l.startsWith(' D') && !l.startsWith('D ')).map((l) => l.slice(3).replace(/^"|"$/g, '').split(' -> ').pop());
   const secrets = chercherSecrets(brain, fichiers.filter((f) => existe(path.join(brain, f))));
   if (secrets.length) {
@@ -262,7 +262,7 @@ export function synchroniser(brain, { message, sansPousser = false } = {}) {
   let pousse = 'pas de copie GitHub configurée';
   if (!sansPousser && git(brain, ['remote', 'get-url', 'origin']).ok) {
     const p = git(brain, ['push', '-q', '-u', 'origin', 'HEAD']);
-    pousse = p.ok ? 'envoyé sur GitHub' : `commit fait, mais l'envoi a échoué : ${p.erreur.split('\n').pop()}`;
+    pousse = p.ok ? 'envoyé sur GitHub' : `commit fait, mais l'envoi a échoué : ${p.erreur.split(/\r?\n/).pop()}`;
   }
   const e = etat(brain);
   e.synchronisation = { date: new Date().toISOString(), fichiers: fichiers.length, resultat: pousse };

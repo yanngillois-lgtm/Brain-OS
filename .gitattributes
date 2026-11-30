@@ -1,0 +1,6 @@
+# Les fichiers texte gardent des fins de ligne Unix sur tous les systèmes :
+# le moteur et les skills se lisent pareil sous Windows, macOS et Linux.
+* text=auto eol=lf
+*.woff2 binary
+*.png binary
+*.jpg binary

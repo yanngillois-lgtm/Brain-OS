@@ -116,7 +116,7 @@ export function terminerMission(brain, o) {
   if (o.cout) donnees.cout = o.cout;
   ecrire(f, avecEnTete(donnees, corps + (o.resultat ? `\n## Résultat\n${o.resultat}\n` : '')), { ecraser: true });
   const suivi = path.join(brain, '04_espace-de-travail/missions-en-cours.md');
-  if (existe(suivi)) ecrire(suivi, lire(suivi).split('\n').filter((l) => !l.includes(`\`${dossier}\``)).join('\n'), { ecraser: true });
+  if (existe(suivi)) ecrire(suivi, lire(suivi).split(/\r?\n/).filter((l) => !l.includes(`\`${dossier}\``)).join('\n'), { ecraser: true });
   const agent = trouverAgent(brain, donnees.agent);
   return { mission: dossier, statut: donnees.statut, agent_temporaire: agent ? agent.statut === 'temporaire' : false };
 }
@@ -146,7 +146,7 @@ export function garderExemple(brain, o) {
   }
   const liens = (texte.match(/^- \[/gm) || []);
   const anciens = liens.length > MAX_EXEMPLES
-    ? texte.split('\n').filter((l) => l.startsWith('- [')).slice(MAX_EXEMPLES)
+    ? texte.split(/\r?\n/).filter((l) => l.startsWith('- [')).slice(MAX_EXEMPLES)
     : [];
   regenererRegistre(brain);
   return { exemple: fichier, agent: agent.nom, total: liens.length, maximum: MAX_EXEMPLES, a_retirer: anciens };
