@@ -4,11 +4,14 @@
 
 Dit franchement, pour que personne ne le découvre en route.
 
-### À valider sur de vraies machines
-- **Windows et macOS** : le moteur est testé automatiquement sous Linux. La planification des routines (Planificateur de tâches de Windows, `launchd` sur Mac) et le lancement de Claude Code depuis une routine sont écrits pour ces systèmes mais restent à valider sur une vraie machine de chaque type.
-- **Une installation complète dans Claude Code**, de la première question au premier brief, avec une vraie personne.
+### Ce qui est vérifié automatiquement
+À chaque envoi, sur **Linux, macOS et Windows** (machines de GitHub, Node 20 et 22) : l'installation d'un Brain, les agents et les missions, les tableaux, les consentements, le coffre et la restauration, la synchronisation, les routines, les mises à jour, l'interface, la désinstallation — et la **planification réelle** des routines (cron, `launchd`, Planificateur de tâches de Windows, y compris sur batterie).
+
+### Ce qui reste à valider avec une vraie personne
+- **Une installation complète dans Claude Code**, de la première question au premier brief. Les skills n'ont pas encore été joués de bout en bout par un élève.
+- **L'assistant lancé par une routine** : les options de Claude Code utilisées existent et sont acceptées, mais aucun appel réel n'a été fait depuis le moteur (les tests utilisent un assistant de substitution).
 - **Telegram** en conditions réelles (le code est testé jusqu'à l'appel au service).
-- **La voix locale** (Whisper et Piper) : le branchement existe, il a été testé avec des programmes de substitution, pas avec les vrais outils.
+- **La voix** : la lecture et la dictée du navigateur dépendent du navigateur de chacun ; la voix locale (Whisper, Piper) a été testée avec des programmes de substitution, pas avec les vrais outils.
 
 ### Écarts avec le tableau blanc
 - **Les tableaux sont des fichiers `.jsonl`**, pas une base SQLite : lisibles, sans dépendance, faciles à sauvegarder. SQLite pourra venir si les volumes le demandent.
@@ -22,7 +25,7 @@ Dit franchement, pour que personne ne le découvre en route.
 
 ## Ensuite
 
-1. Valider sous Windows et macOS, corriger ce qui ressort.
+1. Faire installer Brain OS par deux ou trois élèves volontaires, sous Windows et sous Mac, et corriger ce qui ressort.
 2. La partie « système » du Vault Obsidian de l'auteur (processus, frameworks, workflows) : la relier sans doublon avec `connaissances` et `ecosysteme-ia`.
 3. WhatsApp par l'API officielle, branché au moteur.
 4. Les vocaux Telegram, transcrits localement.

@@ -86,6 +86,8 @@ node scripts/verifier.mjs          # manifestes, skills, commandes citées
 node --test tests/*.test.mjs       # le moteur, dans un dossier temporaire
 ```
 
+Ces vérifications tournent toutes seules à chaque envoi, sous Linux, macOS et Windows (onglet *Actions* du dépôt).
+
 ---
 
 © Yann Gillois. Tous droits réservés, sauf les composants tiers listés dans [NOTICES.md](NOTICES.md).
