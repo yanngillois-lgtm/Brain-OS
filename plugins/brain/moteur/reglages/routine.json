@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "Bash(node 00_systeme/moteur/brain.mjs *)",
+      "Skill"
+    ],
+    "deny": [
+      "Read(~/.brain-os/**)",
+      "Read(~/.ssh/**)",
+      "Read(**/.env*)",
+      "Bash(node 00_systeme/moteur/brain.mjs desinstaller *)",
+      "Bash(node 00_systeme/moteur/brain.mjs telegram jeton *)"
+    ]
+  }
+}

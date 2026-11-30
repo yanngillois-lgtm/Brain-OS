@@ -1,0 +1,25 @@
+# Brouillons et fichiers de la machine
+.brouillons/
+.brouillons-maj-*/
+.DS_Store
+Thumbs.db
+node_modules/
+00_systeme/etat.json
+
+# Jamais de secrets dans le Brain
+.env*
+*.key
+*.pem
+
+# Médias lourds : ils se sauvegardent par copie, pas par git
+*.mp4
+*.mov
+*.wav
+*.psd
+
+# Parties sensibles : jamais en clair sur GitHub (elles partent chiffrées dans sauvegardes/sensibles.coffre)
+/01_domaines/vie-perso
+/01_domaines/finances-patrimoine
+/00_systeme/moi/introspection
+/00_systeme/moi/fonctionnement.md
+/00_systeme/moi/ma-voix/voix-off

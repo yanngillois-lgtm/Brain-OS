@@ -46,6 +46,7 @@ export function installer(cible, profil = {}) {
     technique: { debutant: 'Pas technique : aucun jargon, fais les choix techniques toi-même et explique-les en une phrase simple.', bricoleur: 'Bricoleur : connaît les bases, explique chaque choix technique en une ligne.', developpeur: 'Développeur : le détail technique est bienvenu, en restant court.' }[profil.niveau_technique || 'debutant'],
     jamais: (profil.jamais_sans_accord || ['envoyer un message ou un e-mail en son nom', 'publier', 'payer', 'supprimer']).map((x) => `- ${x}`).join('\n'),
     version: versionMoteur(),
+    ecriture: ['garder', 'leger', 'corriger'].includes(profil.ecriture) ? profil.ecriture : 'leger',
   };
 
   // 1. Le moteur, copié dans le Brain : il suit le Brain partout (autre ordinateur, VPS).
@@ -64,7 +65,6 @@ export function installer(cible, profil = {}) {
   sauverConfig(brain, {
     version: versionMoteur(), cree: date, prenom, assistant,
     packs: profil.packs && profil.packs.length ? profil.packs : ['essentiel'],
-    ecriture: profil.ecriture || 'leger',
     budget_mensuel: profil.budget_mensuel ?? 20,
     heures_calmes: profil.heures_calmes || ['21:30', '07:00'],
     domaine_par_defaut: '',
@@ -73,8 +73,8 @@ export function installer(cible, profil = {}) {
   sauverEtat(brain, { routines: {}, sauvegarde: {}, installation: { etape: 2, date } });
 
   // 3. La racine et le système.
-  depuisModele(brain, 'AGENTS.md', 'racine/AGENTS.md', v, cree);
-  depuisModele(brain, 'CLAUDE.md', 'racine/CLAUDE.md', v, cree);
+  depuisModele(brain, 'AGENTS.md', 'racine/agents-md.md', v, cree);
+  depuisModele(brain, 'CLAUDE.md', 'racine/claude-md.txt', v, cree);
   depuisModele(brain, '.gitignore', 'racine/gitignore', v, cree);
   for (const f of ['orchestrateur.md', 'routage.md', 'conventions.md', 'personnalite.md']) {
     depuisModele(brain, `00_systeme/${f}`, `systeme/${f}`, v, cree);

@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Bash(node 00_systeme/moteur/brain.mjs donnees *)",
+      "Bash(node 00_systeme/moteur/brain.mjs journal *)",
+      "Bash(node 00_systeme/moteur/brain.mjs routines lister*)",
+      "Bash(node 00_systeme/moteur/brain.mjs budget*)",
+      "Bash(node 00_systeme/moteur/brain.mjs check --rapide*)",
+      "Skill"
+    ],
+    "deny": [
+      "Read(~/.brain-os/**)",
+      "Read(~/.ssh/**)",
+      "Read(**/.env*)",
+      "Write",
+      "Edit"
+    ]
+  }
+}
