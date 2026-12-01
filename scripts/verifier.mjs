@@ -48,7 +48,7 @@ for (const p of marche.plugins) {
 // 2. Les commandes du moteur citées dans les skills existent
 const aide = spawnSync(process.execPath, [path.join(RACINE, 'plugins/brain/moteur/brain.mjs'), 'aide'], { encoding: 'utf8' }).stdout;
 const connues = new Set([...aide.matchAll(/^ {2}([a-z]+)/gm)].map((m) => m[1]));
-['diagnostic', 'interface', 'version', 'registre', 'index', 'budget', 'valeur', 'synchroniser', 'secrets'].forEach((c) => connues.add(c));
+['diagnostic', 'interface', 'version', 'registre', 'index', 'budget', 'valeur', 'synchroniser', 'secrets', 'garde'].forEach((c) => connues.add(c));
 for (const [nom, s] of skills) {
   for (const m of s.texte.matchAll(/`(?:brain|node (?:MOTEUR|NOUVEAU\/brain\.mjs|00_systeme\/moteur\/brain\.mjs)) ([a-z]+)[^`]*`/g)) {
     if (!connues.has(m[1])) souci(s.fichier, `commande du moteur inconnue : ${m[0]}`);
@@ -72,6 +72,24 @@ const MOTIFS = [/sk-ant-[A-Za-z0-9_-]{20,}/, /ghp_[A-Za-z0-9]{30,}/, /\b\d{8,10}
     if (MOTIFS.some((m) => m.test(t))) souci(f, 'contient ce qui ressemble à un secret');
   }
 })('.');
+
+// 4 bis. Les hooks du plugin : du JSON valide, des événements connus, et le moteur qu'ils appellent existe
+const hooks = json('plugins/brain/hooks/hooks.json');
+if (hooks) {
+  for (const [evenement, groupes] of Object.entries(hooks.hooks || {})) {
+    if (!['PreToolUse', 'PostToolUse', 'PostToolUseFailure'].includes(evenement)) souci('hooks.json', `événement inattendu : ${evenement}`);
+    for (const g of groupes) {
+      try { new RegExp(g.matcher); } catch { souci('hooks.json', `matcher invalide : ${g.matcher}`); }
+      for (const h of g.hooks || []) {
+        const cible = `${h.command || ''} ${(h.args || []).join(' ')}`;
+        if (!cible.includes('${CLAUDE_PLUGIN_ROOT}/moteur/brain.mjs') || !/\bgarde\b/.test(cible)) souci('hooks.json', `un hook n'appelle pas le contrôle du moteur : ${cible}`);
+        // Sans Node, le hook doit se taire : sinon chaque appel d'outil afficherait une erreur, dans tous les projets.
+        if (!/command -v node/.test(cible) || !/\|\| true\s*$/.test(cible)) souci('hooks.json', 'un hook ne se tait pas quand Node est absent');
+      }
+    }
+  }
+  if (!fs.existsSync(path.join(RACINE, 'plugins/brain/moteur/lib/garde.mjs'))) souci('hooks.json', 'le contrôle (lib/garde.mjs) est introuvable');
+}
 
 // 5. Les nouveautés annoncent bien la version en cours
 const nouveautes = json('plugins/brain/moteur/nouveautes.json') || [];

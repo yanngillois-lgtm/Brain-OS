@@ -238,6 +238,14 @@ table.tableau { width: 100%; border-collapse: collapse; }
 .agent { display: flex; gap: 10px; align-items: flex-start; padding-top: 8px; border-top: 1px dashed var(--trait); }
 .agent .rond { width: 9px; height: 9px; border-radius: 50%; background: var(--degrade); margin-top: 7px; flex: none; }
 
+.relances { border-color: color-mix(in srgb, var(--milieu) 38%, transparent); background: linear-gradient(135deg, color-mix(in srgb, var(--debut) 9%, transparent), color-mix(in srgb, var(--fin) 12%, transparent)); }
+.relances .fiche { background: rgba(2, 6, 23, 0.4); }
+.relances .bas { gap: 8px; }
+.relances .bouton { padding: 7px 14px; }
+.brouillon { border-left: 3px solid var(--milieu); padding: 4px 0 4px 14px; margin: 4px 0; }
+.relire { border: 0; background: transparent; color: var(--doux); font-size: 12.5px; font-weight: 700; cursor: pointer; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+.relire:hover { color: var(--texte); }
+
 .lien { color: var(--texte); font-weight: 700; text-decoration: underline; text-decoration-color: var(--milieu); text-underline-offset: 3px; }
 
 /* ---------- Message d'état ---------- */

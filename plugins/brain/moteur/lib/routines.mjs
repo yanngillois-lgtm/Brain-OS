@@ -8,6 +8,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { config, dateLocale, heureLocale, dossierPrive, ecrire, enTete, avecEnTete, erreur, etat, existe, lire, sauverEtat, slug } from './base.mjs';
 import { ajouter as ajouterLigne, budget } from './donnees.mjs';
 import { envoyerTelegram, telegramConfigure } from './telegram.mjs';
+import { signaler as signalerRelances } from './relances.mjs';
 
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const DOSSIER = '00_systeme/routines';
@@ -119,10 +120,12 @@ function lireReponse(statut, sortie, erreurs) {
   if (!j) return { ok: statut === 0, texte: (sortie || '').trim(), erreur: (erreurs || '').trim(), cout: 0 };
   return { ok: !j.is_error && statut === 0, texte: String(j.result || ''), erreur: j.is_error ? String(j.result || '') : '', cout: Number(j.total_cost_usd) || 0, session: j.session_id || '' };
 }
+// D'où vient la demande : le contrôle des actions n'accorde pas la même chose à une routine, à la voix et au téléphone.
+const canalDe = (options) => ({ telephone: 'telephone', voix: 'interface' }[options.reglages] || 'routine');
 export function lancerClaude(brain, demande, options = {}) {
   const r = spawnSync(binaireClaude(), argsClaude(options), {
     cwd: brain, input: demande, encoding: 'utf8', shell: process.platform === 'win32', timeout: 15 * 60 * 1000,
-    env: { ...process.env, BRAIN_OS_AUTOMATIQUE: '1' }, maxBuffer: 20 * 1024 * 1024,
+    env: { ...process.env, BRAIN_OS_AUTOMATIQUE: '1', BRAIN_OS_CANAL: canalDe(options) }, maxBuffer: 20 * 1024 * 1024,
   });
   if (r.error) return { ok: false, texte: '', erreur: `Impossible de lancer Claude Code : ${r.error.message}`, cout: 0 };
   return lireReponse(r.status, r.stdout, r.stderr);
@@ -133,7 +136,7 @@ export function lancerClaudeAsync(brain, demande, options = {}) {
     let sortie = ''; let erreurs = ''; let fini = false;
     const terminer = (x) => { if (!fini) { fini = true; resoudre(x); } };
     const enfant = spawn(binaireClaude(), argsClaude(options), {
-      cwd: brain, shell: process.platform === 'win32', env: { ...process.env, BRAIN_OS_AUTOMATIQUE: '1' },
+      cwd: brain, shell: process.platform === 'win32', env: { ...process.env, BRAIN_OS_AUTOMATIQUE: '1', BRAIN_OS_CANAL: canalDe(options) },
     });
     const minuteur = setTimeout(() => { enfant.kill(); terminer({ ok: false, texte: '', erreur: 'La réponse a pris trop de temps.', cout: 0 }); }, options.delai || 5 * 60 * 1000);
     enfant.stdout.on('data', (d) => { sortie += d; });
@@ -162,7 +165,7 @@ export function lancerRoutine(brain, nom, { force = false } = {}) {
   if (r.moteur) {
     // Une routine sans IA : une commande du moteur (sauvegarde, check rapide, vérification des mises à jour).
     const x = spawnSync(process.execPath, [path.join(brain, '00_systeme/moteur/brain.mjs'), ...r.moteur.split(/\s+/), '--brain', brain, '--routine'], {
-      cwd: brain, encoding: 'utf8', env: { ...process.env, BRAIN_OS_AUTOMATIQUE: '1' },
+      cwd: brain, encoding: 'utf8', env: { ...process.env, BRAIN_OS_AUTOMATIQUE: '1', BRAIN_OS_CANAL: 'routine' },
     });
     const sortie = (x.stdout || '').trim();
     const m = /NOTIFICATION: (.*)$/m.exec(sortie);
@@ -207,9 +210,12 @@ export function tic(brain, { maintenant = new Date(), lancer = lancerRoutine } =
     }
     if (new Date(dernier).getTime() < echeance.getTime()) lancees.push(lancer(brain, r.nom));
   }
+  // Les relances prêtes sont signalées ici, sans IA : une seule fois par affaire, jamais pendant les heures calmes.
+  let relances = [];
+  try { relances = signalerRelances(brain, { maintenant, calme: heuresCalmes(brain, maintenant), notifier: (titre, texte) => notifier(brain, titre, texte, ['fichier', 'telegram']) }).signalees; } catch { /* une relance mal formée ne doit pas arrêter les routines */ }
   // Le battement : la preuve que la planification de l'ordinateur appelle bien le moteur.
   const f = etat(brain); f.tic = maintenant.toISOString(); sauverEtat(brain, f);
-  return { heure: heureLocale(maintenant), lancees };
+  return { heure: heureLocale(maintenant), lancees, relances };
 }
 
 export function reglerRoutine(brain, nom, changements) {

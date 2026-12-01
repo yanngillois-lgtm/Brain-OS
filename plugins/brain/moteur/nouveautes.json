@@ -1,5 +1,46 @@
 [
   {
+    "version": "1.1.0",
+    "date": "2026-12-01",
+    "resume": "Ton assistant devient plus fiable quand tu ne regardes pas : un contrôle vérifie ses actions avant qu'elles partent, et il prépare le travail avant de te déranger.",
+    "elements": [
+      {
+        "id": "controle-des-actions",
+        "type": "securite",
+        "pack": "essentiel",
+        "titre": "Le contrôle des actions : avant d'envoyer, publier, payer ou supprimer dans tes applications, ton accord est demandé par un programme, plus seulement par une consigne. Tu peux lui donner tes règles : « demande-moi toujours avant de… », « tu peux… sans demander ».",
+        "actions": [
+          {
+            "type": "fichier",
+            "modele": "systeme/confiance.md",
+            "vers": "00_systeme/confiance.md"
+          }
+        ]
+      },
+      {
+        "id": "consignes-permanentes",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Les consignes permanentes : « dès qu'une facture d'Ana arrive, transfère-la à la compta ». Ton assistant ne fait seul que ce que tu as nommé, vers la destination que tu as nommée.",
+        "actions": []
+      },
+      {
+        "id": "relances-preparees",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Les relances préparées : ton assistant fait d'abord le travail, puis te pose une seule question courte. Tu réponds « montre », « c'est fait », « rappelle-moi ce soir » ou « pas intéressé ».",
+        "actions": []
+      },
+      {
+        "id": "journal-des-actions",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Le journal des actions : tout ce que ton assistant a fait dans tes applications, avec ce qui l'a autorisé. Une action au résultat incertain n'est jamais relancée toute seule.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.0.0",
     "date": "2026-11-30",
     "resume": "Première version de Brain OS.",

@@ -83,7 +83,7 @@ git push origin main --tags
 
 C'est l'étiquette `vX.Y.Z` que les Brains des élèves repèrent. Sans étiquette, personne n'est prévenu.
 
-> **La version 1.0.0 n'a pas encore son étiquette** : elle n'a pas pu être posée automatiquement. Pose-la une fois : `git tag v1.0.0 && git push origin v1.0.0`, ou sur GitHub › Releases › *Draft a new release* › étiquette `v1.0.0`. Rien ne presse tant qu'il n'existe qu'une version.
+> **Les étiquettes `v1.0.0` et `v1.1.0` restent à poser** : elles n'ont pas pu l'être automatiquement. Pour la version en cours : `git tag v1.1.0 && git push origin v1.1.0`, ou sur GitHub › Releases › *Draft a new release* › étiquette `v1.1.0`. C'est cette étiquette qui prévient les Brains déjà installés qu'une mise à jour existe.
 
 ## Ajouter un skill
 

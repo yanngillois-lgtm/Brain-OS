@@ -1,0 +1,41 @@
+{
+  "description": "Brain OS — le contrôle des actions : avant d'envoyer, publier, payer ou supprimer dans une application, l'assistant passe par les règles de la personne. Sans effet en dehors d'un dossier Brain.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^(mcp__.*|Bash|PowerShell|Edit|Write|MultiEdit|NotebookEdit)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v node >/dev/null 2>&1 && node \"${CLAUDE_PLUGIN_ROOT}/moteur/brain.mjs\" garde || true",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^mcp__.*$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v node >/dev/null 2>&1 && node \"${CLAUDE_PLUGIN_ROOT}/moteur/brain.mjs\" garde || true",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "^mcp__.*$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v node >/dev/null 2>&1 && node \"${CLAUDE_PLUGIN_ROOT}/moteur/brain.mjs\" garde || true",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

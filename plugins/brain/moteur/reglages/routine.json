@@ -14,7 +14,16 @@
       "Read(~/.ssh/**)",
       "Read(**/.env*)",
       "Bash(node 00_systeme/moteur/brain.mjs desinstaller *)",
-      "Bash(node 00_systeme/moteur/brain.mjs telegram jeton *)"
+      "Bash(node 00_systeme/moteur/brain.mjs telegram jeton *)",
+      "Bash(node 00_systeme/moteur/brain.mjs regles ajouter*)",
+      "Bash(node 00_systeme/moteur/brain.mjs regles retirer*)",
+      "Bash(node 00_systeme/moteur/brain.mjs regles lecture*)",
+      "Bash(node 00_systeme/moteur/brain.mjs consignes ajouter*)",
+      "Bash(node 00_systeme/moteur/brain.mjs consignes retirer*)",
+      "Bash(node 00_systeme/moteur/brain.mjs consignes regler*)",
+      "Bash(node 00_systeme/moteur/brain.mjs actions verifier*)",
+      "Edit(/00_systeme/regles.json)",
+      "Edit(/04_espace-de-travail/actions.jsonl)"
     ]
   }
 }

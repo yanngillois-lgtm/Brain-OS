@@ -9,6 +9,12 @@
       "Bash(node 00_systeme/moteur/brain.mjs routines lister*)",
       "Bash(node 00_systeme/moteur/brain.mjs budget*)",
       "Bash(node 00_systeme/moteur/brain.mjs check --rapide*)",
+      "Bash(node 00_systeme/moteur/brain.mjs relances lister*)",
+      "Bash(node 00_systeme/moteur/brain.mjs relances repondre *)",
+      "Bash(node 00_systeme/moteur/brain.mjs relances pause*)",
+      "Bash(node 00_systeme/moteur/brain.mjs relances reprendre*)",
+      "Bash(node 00_systeme/moteur/brain.mjs actions lister*)",
+      "Bash(node 00_systeme/moteur/brain.mjs regles lister*)",
       "Skill"
     ],
     "deny": [

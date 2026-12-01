@@ -32,7 +32,7 @@ Recommande Telegram pour commencer. WhatsApp n'a de sens que si elle refuse Tele
 - **Recevoir** : le brief du matin, le pouls, les alertes des routines arrivent sur son téléphone. Les heures calmes de `00_systeme/brain.json` sont respectées.
 - **Parler** : `brain telegram ecouter` (à laisser tourner) fait répondre l'assistant à ses messages. Sur l'ordinateur, ça marche tant qu'il est allumé ; pour du 24 h sur 24, voir `deployer-vps`.
 
-Depuis le téléphone, l'assistant peut **lire le Brain, répondre, et ranger une idée ou une tâche**. Il ne modifie aucun fichier, n'envoie rien, ne paie rien, ne supprime rien : pour ça, elle valide depuis son ordinateur. C'est voulu : un téléphone se perd.
+Depuis le téléphone, l'assistant peut **lire le Brain, répondre, ranger une idée ou une tâche, et prendre sa réponse à une relance** (« montre », « c'est fait », « rappelle-moi ce soir », « pas intéressé »). Il ne modifie aucun fichier, n'envoie rien, ne paie rien, ne supprime rien, et ne change aucune de ses règles : le contrôle des actions le refuse depuis ce canal, même si une consigne permanente existe. « Envoie-le » se valide donc depuis son ordinateur. C'est voulu : un téléphone se perd.
 
 Chaque message consomme un peu de son budget IA (plafonné par message). Les vocaux ne sont pas encore lus : texte seulement.
 

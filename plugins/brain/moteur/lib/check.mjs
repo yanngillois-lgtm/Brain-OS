@@ -1,6 +1,7 @@
 // Brain OS — le check : la partie mécanique de l'analyse du Brain.
 // Le moteur trouve ce qui se vérifie sans réfléchir (doublons exacts, liens cassés, secrets, rangement).
 // Les incohérences de sens (deux prix différents pour la même offre) sont cherchées par l'assistant, dans le skill « check ».
+import { lireActions } from './garde.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -152,6 +153,11 @@ export function check(brain, { rapide = false } = {}) {
     if (o.etat === 'expire') noter('orange', 'outils', `La connexion à ${o.nom} a expiré`, '00_systeme/outils/README.md', 'Relancer la connexion avec « connecter-outil ».');
     if (o.etat === 'a-finir') noter('vert', 'outils', `${o.nom} reste à finir à la main`, '00_systeme/outils/a-finir.md', 'Suivre le pas-à-pas.');
   }
+  // Les actions dont on ne sait pas si elles sont parties : à vérifier par la personne, jamais à relancer.
+  try {
+    const incertaines = lireActions(brain, { jours: 30 }).filter((x) => x.statut === 'incertain');
+    if (incertaines.length) noter('orange', 'actions', `${incertaines.length} action(s) au résultat incertain${incertaines[0].cible ? ` (dont une vers ${incertaines[0].cible})` : ''}`, '04_espace-de-travail/actions.jsonl', 'Vérifier dans l\'outil si elles sont parties, puis le noter : skill « journal-des-actions ».');
+  } catch { /* journal illisible : le check des fichiers le signalera */ }
   if (e.planification && e.tic) {
     const jours = Math.floor((Date.now() - new Date(e.tic).getTime()) / 86400000);
     if (jours >= 3) noter('orange', 'routines', `Les routines n'ont pas tourné depuis ${jours} jours`, '00_systeme/routines', 'Vérifier que l\'ordinateur a été allumé, puis rebrancher les routines : « routines planifier --installer ».');

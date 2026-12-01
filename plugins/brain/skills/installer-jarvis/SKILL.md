@@ -55,6 +55,7 @@ Utilise le skill `connecter-outil` en mode audit : il demande les outils utilis�
 
 ### 8 · Jarvis vivant
 - Montre les routines installées (`node 00_systeme/moteur/brain.mjs routines lister`) et demande son accord pour les brancher : `routines planifier --installer`. Dis-lui l'heure du brief et qu'elle peut tout régler en parlant.
+- Explique en deux phrases le contrôle des actions : « Avant d'envoyer, publier, payer ou supprimer quoi que ce soit dans tes applications, je te demande. Tu peux me donner des règles quand tu veux : *demande-moi toujours avant de…*, *tu peux… sans demander*. » Ne crée aucune règle à sa place ; si elle en donne une, utilise le skill `mes-regles`.
 - Utilise le skill `interface-vocale` pour lancer l'interface et créer le raccourci sur le bureau.
 
 ### 9 · Le téléphone *(mode complet, pack brain-24h)*

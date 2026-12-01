@@ -115,6 +115,7 @@ node 00_systeme/moteur/brain.mjs aide
 | Vérifier | `check`, `diagnostic`, `budget`, `valeur` |
 | Automatiser | `routines lister/lancer/tic/planifier/creer/regler`, `notifier`, `telegram …` |
 | Faire évoluer | `maj verifier/nouveautes/appliquer/revenir/reporter`, `desinstaller …` |
+| Faire confiance | `regles lister/ajouter/retirer/lecture/tester`, `consignes …`, `actions lister/verifier`, `relances preparer/lister/repondre/pause`, `garde` |
 | Voir | `interface` |
 
 ### Les routines
@@ -127,6 +128,28 @@ quand: chaque-jour 07:30 | toutes-les 30min 08:00-20:00 | chaque-semaine lundi 0
 ```
 
 Une routine `moteur:` lance une commande du moteur, sans IA (sauvegarde, check rapide). Les autres lancent l'assistant avec des droits limités (`reglages/routine.json`) et un plafond de dépense. Une routine manquée (ordinateur éteint) est rattrapée une fois au démarrage.
+
+### Le contrôle des actions (version 1.1)
+
+Le plugin `brain` embarque des hooks (`plugins/brain/hooks/hooks.json`). Avant chaque appel d'outil, Claude Code lance `brain garde` et lui passe l'outil et ses arguments. Le moteur :
+
+1. regarde si l'on est dans un Brain (sinon il ne fait rien) ;
+2. reconnaît le genre d'action au nom de l'outil : `lire`, `brouillon`, `modifier`, `envoyer`, `publier`, `payer`, `supprimer` ;
+3. lit `00_systeme/regles.json` (les règles, les consignes permanentes, les outils que les routines peuvent lire) ;
+4. répond : laisser faire, demander à la personne, ou refuser ;
+5. note l'action dans `04_espace-de-travail/actions.jsonl`, sans son contenu. Après l'appel, un second hook note si elle est partie.
+
+| Contexte | Lire | Brouillon | Modifier | Envoyer, publier, supprimer | Payer |
+| --- | --- | --- | --- | --- | --- |
+| La personne est là | passe | passe | fonctionnement habituel de Claude Code | **demandé**, sauf règle « sans demander » qui nomme l'outil et la destination | **toujours demandé** |
+| Une routine | seulement les outils ouverts aux routines | refusé | refusé | refusé, sauf **consigne permanente** qui nomme l'action et la destination | **jamais** |
+| La voix, le téléphone | le Brain seulement | refusé | refusé | refusé | jamais |
+
+Une règle « toujours demander » l'emporte sur tout le reste. Une même action déjà faite dans les 24 heures n'est pas refaite sans la personne ; si son résultat est inconnu, elle est marquée « incertaine » et doit être vérifiée.
+
+### Les relances préparées (version 1.1)
+
+Le tableau `relances` tient une ligne par **affaire**, repérée par une clé stable. Le pouls (une routine avec IA) prépare le travail et l'enregistre (`relances preparer`). Le battement des routines (`tic`, sans IA) signale chaque affaire **une fois**, hors des heures calmes, puis les rappels demandés. Seule la personne peut la fermer, l'écarter ou la reporter ; une affaire écartée ne revient que si quelque chose change vraiment. Les brouillons sont dans `04_espace-de-travail/preparations/`.
 
 ### L'interface
 

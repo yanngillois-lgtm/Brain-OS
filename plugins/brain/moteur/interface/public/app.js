@@ -14,6 +14,7 @@
     routine: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2',
     outil: 'M9 3v5 M15 3v5 M6 8h12v3a6 6 0 0 1-12 0z M12 17v4',
     reglage: 'M4 6h10 M18 6h2 M4 12h4 M12 12h8 M4 18h12 M16 4v4 M10 10v4 M18 16v4',
+    bouclier: 'M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z M9 12l2 2 4-4',
     envoyer: 'M4 12l16-8-6 16-3-7z',
     coche: 'M4 12l5 5L20 6',
     verrou: 'M6 11h12v9H6z M8 11V8a4 4 0 0 1 8 0v3',
@@ -107,7 +108,7 @@
   const etat = { onglet: 'aujourdhui', general: null, session: '', fil: [], sousIdees: 'idees', vue: '', moisVue: null, registre: null };
   const ONGLETS = [
     ['aujourdhui', 'Aujourd\'hui', 'accueil'], ['parler', 'Parler', 'micro'], ['idees', 'Idées', 'idee'], ['taches', 'Tâches', 'tache'],
-    ['vues', 'Vues', 'vues'], ['equipe', 'Équipe', 'equipe'], ['routines', 'Routines', 'routine'], ['outils', 'Outils', 'outil'], ['reglages', 'Réglages', 'reglage'],
+    ['vues', 'Vues', 'vues'], ['equipe', 'Équipe', 'equipe'], ['routines', 'Routines', 'routine'], ['outils', 'Outils', 'outil'], ['confiance', 'Confiance', 'bouclier'], ['reglages', 'Réglages', 'reglage'],
   ];
   const scene = () => document.getElementById('scene');
 
@@ -145,6 +146,35 @@
     await appel('/api/table/modifier', { table: 'taches', id: t.id, changement: { statut: 'fait' } });
     bulle('Tâche cochée.'); await rafraichir(); await PAGES[etat.onglet]();
   }
+  // Les relances : ce que l'assistant a préparé. La personne répond d'un clic ; envoyer reste une demande à part.
+  function carteRelances(g) {
+    const liste = (g.relances && g.relances.liste) || [];
+    if (!liste.length) return null;
+    const repondre = async (r, reponse, jusqua) => { try { await appel('/api/relance/repondre', { id: r.id, reponse, jusqua }); bulle(reponse === 'reporter' ? 'Je te la rappellerai.' : reponse === 'faite' ? 'Relance fermée.' : reponse === 'ecartee' ? 'Je n\'y reviendrai pas.' : 'C\'est noté.'); await pageAujourdhui(); } catch (e) { bulle(e.message, true); } };
+    return h('section', { class: 'carte relances' }, h('h2', null, `Ce que j'ai préparé pour toi · ${liste.length}`),
+      h('div', { class: 'pile' }, liste.map((r) => {
+        const zone = h('div', { class: 'brouillon', hidden: true });
+        const plusTard = h('select', { class: 'champ mini', 'aria-label': 'Me le rappeler' }, [['', 'Plus tard…'], ['ce-soir', 'Ce soir'], ['demain', 'Demain matin'], ['semaine', 'Lundi prochain']].map(([v, n]) => h('option', { value: v }, n)));
+        plusTard.addEventListener('change', () => { if (plusTard.value) repondre(r, 'reporter', plusTard.value); });
+        const voir = h('button', { class: 'bouton plein', type: 'button', onclick: async () => {
+          if (!zone.hidden) { zone.hidden = true; voir.textContent = 'Montre-moi'; return; }
+          try {
+            const d = await appel(`/api/relance?id=${encodeURIComponent(r.id)}`);
+            zone.replaceChildren(d.brouillon ? prose(d.brouillon) : h('p', { class: 'petit' }, 'Pas de brouillon pour cette relance.'), h('p', { class: 'petit' }, 'Pour l\'envoyer, dis-le à ton assistant : il te demandera ton accord au moment d\'agir.'));
+            zone.hidden = false; voir.textContent = 'Replier';
+          } catch (e) { bulle(e.message, true); }
+        } }, 'Montre-moi');
+        return h('article', { class: 'fiche' },
+          h('div', { class: 'titre' }, r.titre, r.statut === 'reportee' ? h('span', { class: 'etiquette' }, ` rappel ${jourLisible(r.rappel)}`) : null),
+          h('div', null, `${r.constat}${r.question ? ` ${r.question}` : ''}`),
+          zone,
+          h('div', { class: 'bas' }, r.brouillon ? voir : null,
+            h('button', { class: 'bouton', type: 'button', onclick: () => repondre(r, 'faite') }, 'C\'est fait'),
+            plusTard,
+            h('button', { class: 'bouton', type: 'button', onclick: () => repondre(r, 'ecartee') }, 'Pas intéressé'),
+            h('button', { class: 'relire', type: 'button', onclick: () => repondre(r, 'pas-utile') }, 'Ce n\'était pas utile')));
+      })));
+  }
   async function pageAujourdhui() {
     await rafraichir();
     const g = etat.general; const c = g.compteurs; const b = g.budget;
@@ -153,13 +183,14 @@
     const tuile = (valeur, titre, note, vers) => h('button', { class: 'chiffre', type: 'button', onclick: () => aller(vers) }, h('span', { class: 'valeur' }, valeur), h('span', { class: 'titre' }, titre), h('span', { class: 'note' }, note || ''));
     const jauge = h('div', { class: 'jauge' }, h('i')); jauge.firstChild.style.width = `${Math.min(100, b.pourcent || 0)}%`;
     scene().replaceChildren(
-      entete(h('span', null, `${salut}${g.prenom ? ` ${g.prenom}` : ''}`, h('span', { class: 'degrade' }, '.')), new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }),
+      entete(h('span', null, `${salut}${g.prenom && !/^à remplir$/i.test(g.prenom) ? ` ${g.prenom}` : ''}`, h('span', { class: 'degrade' }, '.')), new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }),
         h('button', { class: 'bouton plein', type: 'button', onclick: () => aller('parler') }, icone('micro'), `Parler à ${g.assistant}`)),
       h('div', { class: 'grille g-4' },
         tuile(c.taches, 'tâches ouvertes', c.en_retard ? `${c.en_retard} en retard` : '', 'taches'),
         tuile(c.idees, 'idées à trier', '', 'idees'),
         tuile(c.agents, c.agents > 1 ? 'agents' : 'agent', '', 'equipe'),
         tuile(c.routines, 'routines actives', '', 'routines')),
+      carteRelances(g),
       h('div', { class: 'grille g-2', }, h('div', { class: 'pile' },
         h('section', { class: 'carte' }, h('h2', null, g.brief ? `Le brief · ${jourLisible(g.brief.date)}` : 'Le brief'),
           g.brief ? prose(g.brief.texte) : h('p', { class: 'vide' }, `Pas encore de brief. Il arrive chaque matin avec la routine « brief-du-matin », ou demande-le à ${g.assistant}.`),
@@ -178,6 +209,7 @@
           b.alerte ? h('p', { class: 'petit' }, b.alerte) : null,
           h('div', { class: 'paire' }, h('span', null, 'Dernière sauvegarde chiffrée'), h('span', null, g.sauvegarde.derniere ? ilYA(g.sauvegarde.derniere) : 'pas encore')),
           h('div', { class: 'paire' }, h('span', null, 'Téléphone'), h('span', null, g.telegram.associe ? 'relié' : 'non relié')),
+          g.actions_incertaines ? h('div', { class: 'paire' }, h('span', null, 'Actions à vérifier'), h('button', { class: 'relire', type: 'button', onclick: () => aller('confiance') }, `${g.actions_incertaines} au résultat incertain`)) : null,
           g.mise_a_jour ? h('div', { class: 'paire' }, h('span', null, 'Mise à jour'), h('span', null, `version ${g.mise_a_jour} disponible`)) : null))),
     );
   }
@@ -474,6 +506,35 @@
           : h('p', { class: 'vide' }, 'Aucune appli enregistrée. Le registre des applis fait partie du pack ERP.'))));
   }
 
+  // ---------- Confiance : ses règles, et ce que l'assistant a fait dans ses applications ----------
+  const ACTION = { envoyer: 'Envoyer', publier: 'Publier', payer: 'Payer', supprimer: 'Supprimer', modifier: 'Modifier', lire: 'Lire', brouillon: 'Brouillon', regles: 'Tes règles', tout: 'Toute action' };
+  const STATUT = { fait: ['Fait', 'ok'], question: ['Demandé', ''], 'sans-suite': ['Demandé, pas parti', ''], refuse: ['Refusé', ''], echec: ['Erreur, pas parti', ''], incertain: ['Incertain : à vérifier', 'retard'], 'en-cours': ['En cours', ''], 'pas-fait': ['Vérifié : pas parti', ''] };
+  async function pageConfiance() {
+    if (!etat.general) await rafraichir();
+    const c = await appel('/api/confiance'); const g = etat.general;
+    const outilLisible = (o) => String(o).replace(/^mcp__/, '').replace(/__/g, ' · ').replace(/_/g, ' ');
+    const pause = h('input', { type: 'checkbox' }); pause.checked = !c.pause;
+    pause.addEventListener('change', async () => { try { await appel('/api/relances/pause', { pause: !pause.checked }); bulle(pause.checked ? 'Les relances reprennent.' : 'Relances en pause.'); } catch (e) { bulle(e.message, true); pause.checked = !pause.checked; } });
+    const ligneRegle = (r) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, `« ${r.texte} »`), h('div', { class: 'detail' }, [ACTION[r.action] || r.action, r.outil, r.cible].filter(Boolean).join(' · '))), h('span', { class: `etiquette${r.effet === 'demander' ? ' haute' : ' ok'}` }, r.effet === 'demander' ? 'Toujours demander' : 'Sans demander'));
+    scene().replaceChildren(entete('Confiance', `Ce que ${g.assistant} a le droit de faire, et ce qu'il a fait.`),
+      h('div', { class: 'grille g-2' },
+        h('div', { class: 'pile' },
+          h('section', { class: 'carte' }, h('h2', null, 'La règle de base'),
+            h('ul', { class: 'liste' }, ['Lire et préparer : oui.', 'Envoyer, publier, supprimer : ton accord, à chaque fois.', 'Payer : ton accord, toujours.', 'Seul, dans une routine : il prépare et propose, il n\'agit pas.'].map((t) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, t))))),
+          h('section', { class: 'carte' }, h('h2', null, 'Tes règles'),
+            c.regles.length ? h('ul', { class: 'liste' }, c.regles.map(ligneRegle)) : h('p', { class: 'vide' }, 'Aucune règle pour l\'instant : la règle de base s\'applique.'),
+            h('p', { class: 'petit' }, `Pour en ajouter ou en retirer une, dis-le à ${g.assistant} dans Claude Code : « demande-moi toujours avant de… », « tu peux… sans me demander ». Tu valides chaque changement.`)),
+          h('section', { class: 'carte' }, h('h2', null, 'Ce qu\'il fait tout seul'),
+            c.consignes.length ? h('ul', { class: 'liste' }, c.consignes.map((x) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, `« ${x.texte} »`), h('div', { class: 'detail' }, [ACTION[x.action] || x.action, x.outil, x.cible].filter(Boolean).join(' · '))), h('span', { class: `etiquette${x.actif === false ? '' : ' ok'}` }, x.actif === false ? 'En pause' : 'Active'))))
+              : h('p', { class: 'vide' }, 'Aucune consigne permanente : seul, il n\'agit dans aucune de tes applications.'),
+            h('div', { class: 'paire' }, h('span', null, 'Applications que ses routines peuvent lire'), h('span', null, c.lecture_auto.length ? c.lecture_auto.join(', ') : 'aucune')),
+            h('label', { class: 'case' }, pause, 'Me préparer des relances'))),
+        h('section', { class: 'carte' }, h('h2', null, 'Ce qu\'il a fait dans tes applications · 14 jours'),
+          c.actions.length ? h('ul', { class: 'liste' }, c.actions.map((a) => { const [nom, classe] = STATUT[a.statut] || [a.statut, '']; return h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, `${ACTION[a.action] || a.action}${a.cible ? ` → ${a.cible}` : ''}`), h('div', { class: 'detail' }, `${jourLisible(a.date)} · ${outilLisible(a.outil)} · ${a.par === 'defaut' ? 'règle de base' : a.par === 'lecture-auto' ? 'lecture ouverte aux routines' : `ta ${a.par.replace(/^regle /, 'règle ')}`}${a.origine !== 'session' ? ` · ${a.origine}` : ''}`)), h('span', { class: `etiquette ${classe}` }, nom)); }))
+            : h('p', { class: 'vide' }, 'Rien pour l\'instant. Chaque envoi, publication, suppression ou changement dans une application connectée s\'inscrira ici, sans son contenu.'),
+          h('p', { class: 'petit' }, 'Une action « incertaine » n\'est jamais relancée toute seule : vérifie dans l\'application, puis dis-le à ton assistant.'))));
+  }
+
   // ---------- Réglages ----------
   async function pageReglages() {
     await rafraichir(); const g = etat.general;
@@ -515,7 +576,7 @@
             h('div', { class: 'paire' }, h('span', null, 'Couleurs'), h('span', null, 'dans 00_systeme/interface.json'))))));
   }
 
-  const PAGES = { aujourdhui: pageAujourdhui, parler: pageParler, idees: pageIdees, taches: pageTaches, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, reglages: pageReglages };
+  const PAGES = { aujourdhui: pageAujourdhui, parler: pageParler, idees: pageIdees, taches: pageTaches, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, confiance: pageConfiance, reglages: pageReglages };
 
   // ---------- Départ ----------
   if (!code) porte();

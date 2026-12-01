@@ -5,7 +5,9 @@
       "Read(~/.ssh/**)",
       "Read(**/.env*)",
       "Edit(~/.brain-os/**)",
-      "Edit(~/.ssh/**)"
+      "Edit(~/.ssh/**)",
+      "Edit(/00_systeme/regles.json)",
+      "Edit(/04_espace-de-travail/actions.jsonl)"
     ]
   }
 }

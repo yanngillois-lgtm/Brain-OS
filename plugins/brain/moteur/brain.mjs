@@ -28,6 +28,12 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   synchroniser [--message "…"] | secrets
   routines lister | lancer <nom> | tic | planifier [--installer] | retirer | creer <nom> --demande "…" --quand "…" | regler <nom> --quand "…"
   notifier --titre "…" --texte "…"
+  regles lister | ajouter --effet demander|autoriser --action envoyer|publier|payer|supprimer|modifier|lire|tout [--outil …] [--cible …] --texte "ses mots" | retirer <id>
+  regles lecture --outil gmail --auto oui|non | regles tester --outil mcp__Gmail__send_message [--entree '{"to":"…"}'] [--automatique]
+  consignes lister | ajouter --quand "…" --action envoyer|publier|modifier|brouillon --outil … --cible … --texte "ses mots" | regler <id> --actif oui|non | retirer <id>
+  actions lister [--jours 7] [--statut incertain] | actions verifier <id> --statut fait|pas-fait
+  relances preparer --cle … --titre "…" --constat "…" [--question "…"] [--brouillon @fichier] [--incertain "…"] [--change "…"]
+  relances lister [--toutes] | repondre [id] --reponse montrer|reporter|faite|ecartee|utile|pas-utile [--jusqua ce-soir|demain|semaine|3h] | pause | reprendre
   telegram jeton @fichier | associer | envoyer --texte "…" | ecouter
   maj verifier | nouveautes --depuis … | appliquer --depuis … --elements a,b | revenir | reporter [--jours 7]
   desinstaller inventaire | demander --mode 1|2|3 --phrase "…" | annuler | confirmer
@@ -46,6 +52,17 @@ async function principal() {
   const routine = Boolean(opt.routine);
   const notification = (texte) => { if (routine) dire(`NOTIFICATION: ${texte || 'RIEN'}`); };
 
+  if (cmd === 'garde') {
+    // Appelé par Claude Code avant et après chaque appel d'outil (hooks du plugin). Jamais d'erreur vers l'extérieur :
+    // si le contrôle ne peut pas répondre, il se tait et le fonctionnement habituel de Claude Code s'applique.
+    try {
+      const brut = fs.readFileSync(0, 'utf8');
+      const { garde } = await import('./lib/garde.mjs');
+      const reponse = garde(JSON.parse(brut || '{}'));
+      if (reponse) process.stdout.write(JSON.stringify(reponse));
+    } catch { /* silence */ }
+    return undefined;
+  }
   if (cmd === 'installer') {
     if (!sous) erreur('Indique le dossier où créer le Brain : installer <dossier>');
     const { installer } = await import('./lib/squelette.mjs');
@@ -169,6 +186,49 @@ async function principal() {
       if (sous === 'creer') return dire(t.creerRoutine(brain, reste[0], { ...opt, demande: lireValeur(opt.demande) }));
       if (sous === 'regler') return dire(t.reglerRoutine(brain, reste[0], opt));
       erreur('Commandes : routines lister | lancer | tic | planifier | retirer | creer | regler');
+      break;
+    }
+    case 'regles': {
+      const g = await import('./lib/garde.mjs');
+      if (!sous || sous === 'lister') return dire(g.lireRegles(brain));
+      if (sous === 'ajouter') return dire(g.ajouterRegle(brain, { ...opt, texte: lireValeur(opt.texte) }));
+      if (sous === 'retirer') return dire(g.retirer(brain, 'regles', reste[0] || opt.id));
+      if (sous === 'lecture') return dire(g.reglerLecture(brain, opt.outil, opt.auto));
+      if (sous === 'tester') {
+        if (typeof opt.outil !== 'string') erreur('Indique --outil, par exemple mcp__Gmail__send_message.');
+        let entree = {}; try { entree = opt.entree && opt.entree !== true ? JSON.parse(lireValeur(opt.entree)) : {}; } catch (e) { erreur(`--entree n'est pas du JSON valide : ${e.message}`); }
+        return dire({ ...g.decider(brain, opt.outil, entree, { automatique: Boolean(opt.automatique), canal: opt.automatique ? 'routine' : 'session' }), contexte: opt.automatique ? 'une routine, sans personne' : 'une session où la personne est là' });
+      }
+      erreur('Commandes : regles lister | ajouter | retirer | lecture | tester');
+      break;
+    }
+    case 'consignes': {
+      const g = await import('./lib/garde.mjs');
+      if (!sous || sous === 'lister') return dire({ consignes: g.lireRegles(brain).consignes });
+      if (sous === 'ajouter') return dire(g.ajouterConsigne(brain, { ...opt, texte: lireValeur(opt.texte) }));
+      if (sous === 'retirer') return dire(g.retirer(brain, 'consignes', reste[0] || opt.id));
+      if (sous === 'regler') return dire(g.reglerConsigne(brain, reste[0] || opt.id, { actif: opt.actif }));
+      erreur('Commandes : consignes lister | ajouter | regler | retirer');
+      break;
+    }
+    case 'actions': {
+      const g = await import('./lib/garde.mjs');
+      if (!sous || sous === 'lister') {
+        let a = g.lireActions(brain, { jours: Number(opt.jours) || 7 });
+        if (typeof opt.statut === 'string') a = a.filter((x) => x.statut === opt.statut);
+        return dire({ actions: a.slice(0, 200).map(({ empreinte, appel, ...x }) => x), total: a.length });
+      }
+      if (sous === 'verifier') return dire(g.verifierAction(brain, reste[0] || opt.id, opt.statut));
+      erreur('Commandes : actions lister | verifier');
+      break;
+    }
+    case 'relances': {
+      const r = await import('./lib/relances.mjs');
+      if (!sous || sous === 'lister') return dire(r.lister(brain, { toutes: Boolean(opt.toutes) }));
+      if (sous === 'preparer') return dire(r.preparer(brain, { ...opt, brouillon: opt.brouillon && opt.brouillon !== true ? lireValeur(opt.brouillon) : '' }));
+      if (sous === 'repondre') return dire(r.repondre(brain, reste[0] || (opt.id !== true ? opt.id : undefined), opt.reponse, { jusqua: opt.jusqua }));
+      if (sous === 'pause' || sous === 'reprendre') return dire(r.regler(brain, { pause: sous === 'pause' }));
+      erreur('Commandes : relances preparer | lister | repondre | pause | reprendre');
       break;
     }
     case 'notifier': return dire({ prevenu: (await T()).notifier(brain, opt.titre || 'Assistant', lireValeur(opt.texte) || '', liste(opt.canaux).length ? liste(opt.canaux) : ['fichier', 'telegram']) });

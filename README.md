@@ -52,7 +52,7 @@ Commence avec l'essentiel. Ajoute le reste quand tu en as besoin : `claude plugi
 
 | Pack | Ce qu'il apporte | Skills |
 | --- | --- | --- |
-| `brain` — l'essentiel | l'installation, l'assistant, le profil du dirigeant, les idées 💡, les tâches, le journal, la mémoire, les agents créés à la demande, les routines, le brief, la rétrospective, le check, le nettoyage, les outils, le coffre-fort, la sauvegarde chiffrée, les mises à jour, l'interface et la voix, la désinstallation | 38 |
+| `brain` — l'essentiel | l'installation, l'assistant, le profil du dirigeant, les idées 💡, les tâches, le journal, la mémoire, les agents créés à la demande, les routines, le brief, la rétrospective, le check, le nettoyage, les outils, le coffre-fort, la sauvegarde chiffrée, les mises à jour, l'interface et la voix, la désinstallation, **le contrôle des actions, les règles, les relances préparées** | 41 |
 | `brain-entreprise` | casquettes, charte graphique, tableau de bord, écosystème IA (méthode SCALE), notes d'appel, réseau, archivage | 8 |
 | `brain-erp` | vues du cockpit, clients et ventes, registre des applis, vibe coding, facturation électronique, RGPD | 6 |
 | `brain-24h` | ton assistant sur ton téléphone (Telegram), sur un serveur | 2 |
@@ -66,7 +66,8 @@ Commence avec l'essentiel. Ajoute le reste quand tu en as besoin : `claude plugi
 - **Jamais de mot de passe dans le Brain** ni dans la conversation. Un contrôle le vérifie avant chaque sauvegarde.
 - **Les parties sensibles ne partent jamais en clair** : elles sont scellées dans un coffre chiffré (AES-256), dont la clé reste sur ton ordinateur, avec un kit de récupération à imprimer.
 - **Trois copies** : ton ordinateur, une copie chiffrée ailleurs, une copie GitHub privée — et un test de restauration.
-- **Ton assistant prépare, tu décides** : il ne publie, n'envoie, ne paie et ne supprime rien sans toi.
+- **Ton assistant prépare, tu décides** : il ne publie, n'envoie, ne paie et ne supprime rien sans toi. Depuis la version 1.1, ce n'est plus seulement une consigne : un programme le vérifie avant chaque action dans tes applications, et applique tes règles (« demande-moi toujours avant de… », « tu peux… sans demander »).
+- **Tout se voit** : chaque action faite dans tes applications est notée dans un journal, avec ce qui l'a autorisée. Une action n'est jamais refaite toute seule.
 - **Les mises à jour demandent ton accord**, élément par élément. Tes données ne sont pas touchées.
 - **Tu peux tout effacer** : la désinstallation a quatre verrous et te remet un certificat.
 

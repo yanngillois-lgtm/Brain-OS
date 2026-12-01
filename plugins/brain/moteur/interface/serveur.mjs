@@ -22,6 +22,8 @@ import { ajouter, budget, lister, modifier, tables } from '../lib/donnees.mjs';
 import { listerAgents, listerCasquettes, listerDomaines, listerOutils, listerProjets } from '../lib/registre.mjs';
 import { lancerClaudeAsync, listerRoutines } from '../lib/routines.mjs';
 import { associer, enregistrerJeton, envoyerTelegram, telegramConfigure, telegramExiste } from '../lib/telegram.mjs';
+import { lireActions, lireRegles } from '../lib/garde.mjs';
+import { lister as listerRelances, regler as reglerRelances, repondre as repondreRelance } from '../lib/relances.mjs';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ICI, 'public');
@@ -117,6 +119,8 @@ function etatGeneral() {
       agents: listerAgents(brain).filter((a) => a.statut !== 'archive').length,
       routines: listerRoutines(brain).filter((r) => r.actif && r.quand !== 'a-la-demande').length,
     },
+    relances: (() => { const r = listerRelances(brain); return { pause: r.pause, liste: r.relances.map((x) => ({ id: x.id, titre: x.titre, constat: x.constat, question: x.question || '', statut: x.statut, rappel: x.rappel || '', brouillon: Boolean(x.brouillon) })) }; })(),
+    actions_incertaines: lireActions(brain, { jours: 30 }).filter((x) => x.statut === 'incertain').length,
     priorites: taches.sort((a, b) => ordrePriorite(a) - ordrePriorite(b) || String(a.echeance || '9').localeCompare(String(b.echeance || '9'))).slice(0, 6),
     sauvegarde: { derniere: (e.sauvegarde && e.sauvegarde.derniere) || '', test: (e.sauvegarde && e.sauvegarde.test) || null },
     mise_a_jour: (e.maj && e.maj.disponible && e.maj.disponible !== versionMoteur()) ? e.maj.disponible : '',
@@ -168,7 +172,7 @@ function lireApplis() {
 
 const CONSIGNE = `Message du dirigeant, envoyé depuis son interface locale. Il est souvent dicté à la voix : tolère les fautes de transcription.
 Réponds en quelques phrases courtes, faites pour être lues à voix haute : pas de tableau, pas de titre, pas de lien, pas de liste longue.
-Tu peux lire le Brain, et ranger une idée ou une tâche avec le moteur. Tu ne modifies rien d'autre, tu n'envoies rien, tu ne paies rien et tu ne supprimes rien : si la demande l'exige, dis-lui de la faire dans Claude Code.
+Tu peux lire le Brain, ranger une idée ou une tâche avec le moteur, et prendre sa réponse à une relance (skill relances). Tu ne modifies rien d'autre, tu n'envoies rien, tu ne paies rien et tu ne supprimes rien : si la demande l'exige, dis-lui de la faire dans Claude Code.
 N'aborde aucune partie sensible (santé, vie perso, finances, patrimoine, introspection) depuis cette interface.
 
 Message : `;
@@ -251,6 +255,11 @@ async function api(req, res, url) {
       return repondre(res, 200, calculerVue(v));
     }
     if (chemin === '/api/applis') return repondre(res, 200, lireApplis());
+    if (chemin === '/api/relance') return repondre(res, 200, repondreRelance(brain, url.searchParams.get('id') || '', 'montrer'));
+    if (chemin === '/api/confiance') {
+      const r = lireRegles(brain);
+      return repondre(res, 200, { ...r, pause: listerRelances(brain).pause, actions: lireActions(brain, { jours: 14 }).slice(0, 60).map(({ empreinte, appel, ...a }) => a) });
+    }
     return refuser(res, 404, 'Adresse inconnue.');
   }
   if (req.method !== 'POST') return refuser(res, 405, 'Méthode refusée.');
@@ -273,6 +282,12 @@ async function api(req, res, url) {
     if (!TABLE.test(corps.table || '') || typeof corps.id !== 'string' || !corps.changement || typeof corps.changement !== 'object') throw new ErreurBrain('Demande invalide.');
     return repondre(res, 200, modifier(brain, corps.table, corps.id, corps.changement));
   }
+  // Les réponses à une relance viennent d'un clic de la personne dans sa propre interface.
+  if (chemin === '/api/relance/repondre') {
+    if (typeof corps.id !== 'string' || !['reporter', 'faite', 'ecartee', 'utile', 'pas-utile'].includes(corps.reponse)) throw new ErreurBrain('Demande invalide.');
+    return repondre(res, 200, repondreRelance(brain, corps.id, corps.reponse, { jusqua: typeof corps.jusqua === 'string' ? corps.jusqua.slice(0, 30) : undefined }));
+  }
+  if (chemin === '/api/relances/pause') return repondre(res, 200, reglerRelances(brain, { pause: Boolean(corps.pause) }));
   if (chemin === '/api/voix/dire') return repondre(res, 200, await dire(corps.texte || ''), 'audio/wav');
   if (chemin === '/api/reglages/telegram') return repondre(res, 200, enregistrerJeton(String(corps.jeton || '')));
   if (chemin === '/api/reglages/telegram/associer') return repondre(res, 200, await associer());

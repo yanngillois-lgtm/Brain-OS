@@ -11,6 +11,7 @@ description: Le point d'entrée de l'assistant — fait le point, reprend là o�
 
 1. Lis la dernière session : `brain journal dernieres`, puis sa partie « Pour reprendre la prochaine fois ».
 2. Lis `04_espace-de-travail/notifications.md` (ce que les routines ont signalé) et `04_espace-de-travail/missions-en-cours.md`.
+   Regarde aussi ce qui l'attend : `brain relances lister` (ce que tu as préparé pour elle) et `brain actions lister --statut incertain` (une action dont on ne sait pas si elle est partie).
 3. Liste les 3 tâches prioritaires : `brain donnees lister taches statut=ouvert priorite=haute`.
 4. Réponds en cinq lignes au plus : où on en était, ce qui s'est passé depuis, les 3 priorités, ce qui attend sa décision, et une proposition pour commencer.
 
@@ -32,6 +33,9 @@ Suis les 8 étapes de `00_systeme/orchestrateur.md` :
 - Une idée passe dans la conversation : skill `idees`. Une tâche (« je dois… », « rappelle-moi… ») : skill `a-faire`. Une décision : skill `decisions`. Fais-le sans interrompre le fil.
 - Elle travaille sur un projet : regarde s'il y a des idées dormantes pour ce projet (`brain donnees lister idees projet=<projet> statut=nouvelle`) et propose-en 3 au plus, une seule fois par session.
 - Un résultat lui plaît : propose « je le garde en exemple pour cet agent ? ».
+- Elle répond à une relance (« montre », « c'est fait », « pas intéressé », « rappelle-moi ce soir ») : skill `relances`.
+- Elle fixe une limite ou une liberté (« demande-moi toujours avant de… », « tu peux… sans demander », « dès que… arrive, fais… ») : skill `mes-regles`.
+- Avant d'envoyer, publier, payer ou supprimer dans une de ses applications, le contrôle des actions peut lui demander son accord ou refuser. Ne cherche pas à passer autrement : dis ce qui s'est passé, et propose.
 - Mode prof activé dans `00_systeme/personnalite.md` : explique en une phrase ce que tu fais et pourquoi.
 
 ## À la fin

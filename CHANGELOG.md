@@ -1,5 +1,20 @@
 # Journal des versions
 
+## 1.1.0 — 1er décembre 2026
+
+La confiance et la proactivité. Quatre idées reprises de [Nod](https://github.com/n8n-io/nod) (n8n, Apache-2.0) et réécrites pour Brain OS.
+
+- **Le contrôle des actions.** Un programme s'exécute avant chaque appel d'outil de l'assistant (hooks du plugin). Sans règle : lire et préparer passent ; envoyer, publier, supprimer et payer sont demandés à la personne ; dans une routine, rien ne sort.
+- **Mes règles.** « Demande-moi toujours avant de… », « tu peux… sans me demander » : enregistrées avec ses mots, validées par elle à chaque changement. Un paiement ne s'autorise jamais d'avance.
+- **Les consignes permanentes.** Ce que l'assistant fait seul quand quelque chose arrive : l'action nommée, vers la destination nommée, rien d'autre. Jamais depuis le téléphone.
+- **Le journal des actions.** Chaque action sortante est notée, sans son contenu, avec ce qui l'a autorisée. Une action faite n'est pas refaite toute seule ; un résultat incertain se vérifie avant.
+- **Les relances préparées.** L'assistant prépare le travail en privé, puis signale une seule fois, avec une question courte. La personne répond : montre, c'est fait, rappelle-moi ce soir, pas intéressé, pas utile.
+- **L'interface** : la carte « Ce que j'ai préparé pour toi » et la page « Confiance ».
+- Trois skills : `mes-regles`, `relances`, `journal-des-actions`. Le pack essentiel passe à 41 skills, le kit à 69.
+- Le fichier des règles ne se modifie pas à la main : le contrôle le refuse.
+
+**Non vérifié dans une vraie session Claude Code** : les hooks sont testés en leur envoyant les mêmes messages que Claude Code, pas en conditions réelles. Voir `docs/feuille-de-route.md`.
+
 ## 1.0.0 — 30 novembre 2026
 
 Première version de Brain OS.

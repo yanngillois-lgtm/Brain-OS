@@ -78,7 +78,7 @@ export function installer(cible, profil = {}) {
   depuisModele(brain, '.gitignore', 'racine/gitignore', v, cree);
   // Les droits de l'assistant dans ce dossier : jamais d'accès à la clé du coffre, aux clés SSH ni aux fichiers de secrets.
   depuisModele(brain, '.claude/settings.json', 'racine/claude-settings.json', v, cree);
-  for (const f of ['orchestrateur.md', 'routage.md', 'conventions.md', 'personnalite.md']) {
+  for (const f of ['orchestrateur.md', 'routage.md', 'conventions.md', 'personnalite.md', 'confiance.md']) {
     depuisModele(brain, `00_systeme/${f}`, `systeme/${f}`, v, cree);
   }
   for (const f of fs.readdirSync(path.join(DOSSIER_MODELES, 'moi'))) {
@@ -89,6 +89,8 @@ export function installer(cible, profil = {}) {
     depuisModele(brain, `00_systeme/routines/${f}`, `routines/${f}`, v, cree);
   }
   poser(brain, '00_systeme/outils/outils.json', '{\n  "outils": []\n}\n', cree);
+  // Les règles de la personne : vides au départ. Sans règle, toute action sortante lui est demandée.
+  poser(brain, '00_systeme/regles.json', '{\n  "regles": [],\n  "consignes": [],\n  "lecture_auto": []\n}\n', cree);
 
   // 4. Les domaines.
   const domaines = profil.domaines || [];

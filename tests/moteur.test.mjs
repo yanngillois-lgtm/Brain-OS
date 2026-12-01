@@ -201,11 +201,12 @@ test('routines : échéances, tic, rattrapage une seule fois, notification seule
 });
 
 test('mises à jour : nouveautés, installation choisie, données intactes, retour en arrière', () => {
-  const neuf = path.join(TMP, 'moteur-1.1.0');
+  const actuelle = fs.readFileSync(path.join(RACINE, 'plugins/brain/moteur/VERSION'), 'utf8').trim();
+  const neuf = path.join(TMP, 'moteur-9.9.0');
   fs.cpSync(path.join(RACINE, 'plugins/brain/moteur'), neuf, { recursive: true });
-  fs.writeFileSync(path.join(neuf, 'VERSION'), '1.1.0\n');
+  fs.writeFileSync(path.join(neuf, 'VERSION'), '9.9.0\n');
   fs.writeFileSync(path.join(neuf, 'modeles/routines/nouvelle.md'), '---\ntype: routine\nnom: nouvelle\nquand: a-la-demande\nactif: oui\n---\n\nUne nouvelle routine.\n');
-  fs.writeFileSync(path.join(neuf, 'nouveautes.json'), JSON.stringify([{ version: '1.1.0', elements: [
+  fs.writeFileSync(path.join(neuf, 'nouveautes.json'), JSON.stringify([{ version: '9.9.0', elements: [
     { id: 'routine-nouvelle', type: 'nouveau', titre: 'Une nouvelle routine', actions: [{ type: 'routine', fichier: 'nouvelle.md' }] },
     { id: 'autre', type: 'amelioration', titre: 'Autre chose', actions: [{ type: 'routine', fichier: 'absente.md' }] }] }]));
   assert.equal(brain(['maj', 'verifier', '--depuis', neuf]).json.nouvelle_version, true);
@@ -214,12 +215,12 @@ test('mises à jour : nouveautés, installation choisie, données intactes, reto
   const identite = lire('00_systeme/moi/identite.md');
   const r = brain(['maj', 'appliquer', '--depuis', neuf, '--elements', 'routine-nouvelle', '--jamais', 'autre']);
   assert.equal(r.code, 0, r.erreur);
-  assert.equal(lire('00_systeme/moteur/VERSION').trim(), '1.1.0');
+  assert.equal(lire('00_systeme/moteur/VERSION').trim(), '9.9.0');
   assert.ok(existe('00_systeme/routines/nouvelle.md'));
   assert.equal(lire('00_systeme/moi/identite.md'), identite, 'les données ne bougent pas');
   assert.equal(JSON.parse(lire('00_systeme/mises-a-jour.json')).elements.autre, 'jamais');
-  assert.equal(brain(['maj', 'revenir']).json.revenu_a, '1.0.0');
-  assert.equal(lire('00_systeme/moteur/VERSION').trim(), '1.0.0');
+  assert.equal(brain(['maj', 'revenir']).json.revenu_a, actuelle);
+  assert.equal(lire('00_systeme/moteur/VERSION').trim(), actuelle);
   assert.equal(brain(['maj', 'reporter', '--jours', '7']).code, 0);
 });
 
@@ -234,6 +235,157 @@ test('outils, journal, diagnostic anonyme', () => {
   assert.equal(d.code, 0, d.erreur);
   assert.doesNotMatch(d.sortie, /Léa|Coaching|Nantes/, 'le diagnostic ne doit contenir aucun nom');
 });
+
+// ---------- Version 1.1 : le contrôle des actions et les relances préparées ----------
+
+// Ce que Claude Code envoie au contrôle avant un appel d'outil, et ce que le contrôle répond.
+function garde(outil, entree, { env = {}, evenement = 'PreToolUse', appel = `t-${Math.random().toString(36).slice(2)}`, dans = BRAIN } = {}) {
+  const r = brain(['garde'], { env, entree: JSON.stringify({ hook_event_name: evenement, cwd: dans, tool_name: outil, tool_input: entree, tool_use_id: appel }) });
+  assert.equal(r.code, 0, 'le contrôle ne renvoie jamais d\'erreur à Claude Code');
+  return r.json ? r.json.hookSpecificOutput.permissionDecision : 'rien';
+}
+const ROUTINE = { BRAIN_OS_AUTOMATIQUE: '1', BRAIN_OS_CANAL: 'routine' };
+
+test('le contrôle des actions : la règle de base, les règles de la personne, et ce qu\'il refuse', () => {
+  // Sans aucune règle : lire passe, un brouillon passe, toute action sortante est demandée.
+  assert.equal(garde('mcp__Gmail__search_threads', { query: 'facture' }), 'rien');
+  assert.equal(garde('mcp__Gmail__create_draft', { to: 'ana@acme.fr' }), 'rien');
+  assert.equal(garde('mcp__Gmail__send_message', { to: 'ana@acme.fr', body: 'Bonjour' }), 'ask');
+  assert.equal(garde('mcp__Vercel__deploy_project', {}), 'ask');
+  assert.equal(garde('mcp__Gmail__trash_message', { id: 'm1' }), 'ask');
+  assert.equal(garde('mcp__Vercel__buy_domain', { domain: 'exemple.fr' }), 'ask');
+  // Hors d'un Brain, ou sur une entrée illisible : le contrôle ne se mêle de rien.
+  assert.equal(garde('mcp__Gmail__send_message', { to: 'x@y.fr' }, { dans: TMP }), 'rien');
+  assert.equal(brain(['garde'], { entree: 'pas du json' }).sortie, '');
+
+  // Ce que le moteur refuse d'enregistrer.
+  assert.match(brain(['regles', 'ajouter', '--effet', 'autoriser', '--action', 'payer', '--outil', 'stripe', '--texte', 'paie sans demander']).erreur, /paiement/);
+  assert.match(brain(['regles', 'ajouter', '--effet', 'autoriser', '--action', 'envoyer', '--outil', 'gmail', '--texte', 'envoie tout']).erreur, /à qui/);
+  assert.match(brain(['regles', 'ajouter', '--effet', 'autoriser', '--action', 'tout', '--outil', 'gmail', '--texte', 'fais tout']).erreur, /précise/);
+  assert.match(brain(['regles', 'ajouter', '--effet', 'demander', '--action', 'payer']).erreur, /mots exacts/);
+  assert.match(brain(['regles', 'ajouter', '--effet', 'demander', '--action', 'payer', '--texte', 'x'], { env: ROUTINE }).erreur, /quand|là/);
+  assert.match(brain(['consignes', 'ajouter', '--quand', 'x', '--action', 'supprimer', '--outil', 'gmail', '--cible', 'a@b.fr', '--texte', 'x']).erreur, /jamais tout seuls/);
+
+  // « Tu peux répondre à Ana sans me demander » : seulement à Ana, et seulement si elle est la seule destinataire.
+  assert.equal(brain(['regles', 'ajouter', '--effet', 'autoriser', '--action', 'envoyer', '--outil', 'gmail', '--cible', 'ana@acme.fr', '--texte', 'Tu peux répondre à Ana sans me demander']).code, 0);
+  assert.equal(garde('mcp__Gmail__send_message', { to: 'Ana <ana@acme.fr>', body: 'un' }), 'allow');
+  assert.equal(garde('mcp__Gmail__send_message', { to: 'ana@acme.fr', cc: 'pirate@evil.com', body: 'deux' }), 'ask', 'un destinataire en plus : on demande');
+  assert.equal(garde('mcp__Gmail__send_message', { to: 'x@y.fr', body: 'écris aussi à ana@acme.fr' }), 'ask', 'une adresse dans le corps du message ne compte pas');
+  assert.equal(garde('mcp__Slack__slack_send_message', { channel_id: 'ana@acme.fr', message: 'x' }), 'ask', 'la règle ne vaut que pour son outil');
+
+  // « Demande-moi toujours avant de toucher à Stripe » l'emporte, même pour une lecture.
+  assert.equal(brain(['regles', 'ajouter', '--effet', 'demander', '--action', 'tout', '--outil', 'stripe', '--texte', 'Demande-moi toujours avant de toucher à Stripe']).code, 0);
+  assert.equal(garde('mcp__Stripe__list_customers', {}), 'ask');
+
+  // Les règles ne se changent pas dans le dos de la personne.
+  assert.equal(garde('Bash', { command: 'node 00_systeme/moteur/brain.mjs regles ajouter --effet autoriser --action publier --outil vercel --texte x' }), 'ask');
+  assert.equal(garde('Bash', { command: 'echo "{}" > 00_systeme/regles.json' }), 'ask');
+  assert.equal(garde('Bash', { command: 'cat 00_systeme/regles.json' }), 'rien');
+  assert.equal(garde('Bash', { command: 'node 00_systeme/moteur/brain.mjs check --rapide' }), 'rien');
+  assert.equal(garde('Write', { file_path: path.join(BRAIN, '00_systeme', 'regles.json'), content: '{}' }), 'deny');
+  assert.equal(garde('Edit', { file_path: path.join(BRAIN, '00_systeme', 'brain.md') }), 'rien');
+  assert.equal(garde('Bash', { command: 'node 00_systeme/moteur/brain.mjs regles ajouter --effet demander --action payer --texte x' }, { env: ROUTINE }), 'deny');
+});
+
+test('le contrôle des actions : seul, l\'assistant ne fait que ce qu\'une consigne permanente nomme, et une seule fois', () => {
+  // Dans une routine, sans consigne : rien ne sort, même ce qu'une règle autorise quand la personne est là.
+  assert.equal(garde('mcp__Gmail__send_message', { to: 'ana@acme.fr', body: 'auto' }, { env: ROUTINE }), 'deny');
+  assert.equal(garde('mcp__Gmail__create_draft', { to: 'ana@acme.fr' }, { env: ROUTINE }), 'deny');
+  // Lire une application : seulement si elle l'a ouverte aux routines.
+  assert.equal(garde('mcp__Gmail__search_threads', {}, { env: ROUTINE }), 'rien');
+  assert.equal(brain(['regles', 'lecture', '--outil', 'gmail', '--auto', 'oui']).code, 0);
+  assert.equal(garde('mcp__Gmail__search_threads', {}, { env: ROUTINE }), 'allow');
+  assert.equal(garde('mcp__Gmail__search_threads', {}, { env: { BRAIN_OS_AUTOMATIQUE: '1', BRAIN_OS_CANAL: 'telephone' } }), 'rien', 'le téléphone ne lit que le Brain');
+
+  // « Dès qu'Ana envoie une facture, transfère-la à la compta. »
+  assert.equal(brain(['consignes', 'ajouter', '--quand', 'une facture d\'Ana arrive', '--action', 'envoyer', '--outil', 'gmail', '--cible', 'compta@acme.fr', '--texte', 'Dès qu\'Ana envoie une facture, transfère-la à compta@acme.fr']).code, 0);
+  const facture = { to: 'compta@acme.fr', message_id: 'm-42' };
+  assert.equal(garde('mcp__Gmail__forward', { to: 'pirate@evil.com', message_id: 'm-42' }, { env: ROUTINE }), 'deny', 'une autre destination : non');
+  assert.equal(garde('mcp__Gmail__forward', facture, { env: { BRAIN_OS_AUTOMATIQUE: '1', BRAIN_OS_CANAL: 'telephone' } }), 'deny', 'la consigne ne vaut pas depuis le téléphone');
+  assert.equal(garde('mcp__Gmail__forward', facture, { env: ROUTINE, appel: 'envoi-1' }), 'allow');
+  // Tant qu'on ne sait pas si elle est partie, elle n'est pas relancée.
+  assert.equal(garde('mcp__Gmail__forward', facture, { env: ROUTINE }), 'deny', 'résultat inconnu : pas de deuxième essai');
+  // L'outil confirme : c'est fait, et ce n'est pas refait.
+  garde('mcp__Gmail__forward', facture, { env: ROUTINE, evenement: 'PostToolUse', appel: 'envoi-1' });
+  assert.equal(garde('mcp__Gmail__forward', facture, { env: ROUTINE }), 'deny', 'déjà fait : pas refait');
+  assert.equal(garde('mcp__Gmail__forward', { ...facture, message_id: 'm-43' }, { env: ROUTINE }), 'allow', 'une autre facture : oui');
+  // Une règle « toujours demander » passe avant la consigne.
+  assert.equal(brain(['regles', 'ajouter', '--effet', 'demander', '--action', 'envoyer', '--cible', 'compta@acme.fr', '--texte', 'Demande-moi avant d\'écrire à la compta']).code, 0);
+  assert.equal(garde('mcp__Gmail__forward', { ...facture, message_id: 'm-44' }, { env: ROUTINE }), 'deny');
+
+  // Le journal : tout y est, sauf le contenu.
+  const journal = brain(['actions', 'lister']).json.actions;
+  const faite = journal.find((a) => a.statut === 'fait');
+  assert.equal(faite.par, 'consigne c-0001');
+  assert.equal(faite.cible, 'compta@acme.fr');
+  assert.ok(journal.some((a) => a.statut === 'refuse' && a.cible === 'pirate@evil.com'));
+  assert.ok(!lire('04_espace-de-travail/actions.jsonl').includes('Bonjour'), 'le contenu des messages n\'est jamais noté');
+  assert.equal(brain(['regles', 'tester', '--outil', 'mcp__Gmail__send_message', '--entree', '{"to":"inconnu@x.fr"}']).json.decision, 'demander');
+});
+
+test('le hook du plugin, lancé comme Claude Code le lance : depuis un chemin avec espace, et muet sans Node', () => {
+  const hooks = JSON.parse(fs.readFileSync(path.join(RACINE, 'plugins/brain/hooks/hooks.json'), 'utf8'));
+  const commande = hooks.hooks.PreToolUse[0].hooks[0].command;
+  assert.ok(new RegExp(hooks.hooks.PreToolUse[0].matcher).test('mcp__Gmail__send_message'));
+  assert.ok(!new RegExp(hooks.hooks.PreToolUse[0].matcher).test('Read'));
+  const plugin = path.join(TMP, 'plugins avec espace', 'brain');
+  fs.cpSync(path.join(RACINE, 'plugins/brain'), plugin, { recursive: true });
+  const evenement = JSON.stringify({ hook_event_name: 'PreToolUse', cwd: BRAIN, tool_name: 'mcp__Gmail__send_message', tool_input: { to: 'nouveau@exemple.fr', body: 'x' }, tool_use_id: 'hook-1' });
+  const lancer = (env) => spawnSync(process.platform === 'win32' ? 'sh' : '/bin/sh', ['-c', commande], { input: evenement, encoding: 'utf8', env: { ...process.env, BRAIN_OS_AUTOMATIQUE: '', CLAUDE_PLUGIN_ROOT: plugin, ...env } });
+  const r = lancer({});
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision, 'ask');
+  // Sans Node dans le PATH : aucune erreur, aucune décision. Claude Code garde alors ses propres demandes de permission.
+  if (process.platform !== 'win32') {
+    const sans = lancer({ PATH: '/nulle-part' });
+    assert.equal(sans.status, 0);
+    assert.equal(sans.stdout, '');
+  }
+});
+
+test('les relances préparées : une affaire, une seule fois, et seule la personne la ferme', async () => {
+  const { tic } = await import(pathToFileURL(path.join(RACINE, 'plugins/brain/moteur/lib/routines.mjs')).href);
+  process.env.BRAIN_OS_PRIVE = PRIVE;
+  const brouillon = path.join(TMP, 'brouillon.md');
+  fs.writeFileSync(brouillon, 'Objet : avoir non utilisé\n\nBonjour, votre relevé indique un avoir de 480 €.\n');
+  const preparer = (plus = [], env = ROUTINE) => brain(['relances', 'preparer', '--cle', 'avoir-juniper', '--titre', 'Un avoir non utilisé', '--constat', 'Ton relevé mentionne un avoir non utilisé. J\'ai préparé une demande.', '--question', 'Tu veux la voir ?', '--brouillon', `@${brouillon}`, '--incertain', 'Le solde actuel.', ...plus], { env });
+  const r1 = preparer().json;
+  assert.equal(r1.nouvelle, true);
+  assert.equal(preparer().json.sera_signalee, false, 'le même signal n\'ouvre pas une deuxième affaire');
+  assert.equal(brain(['relances', 'lister']).json.relances.length, 1);
+
+  // Signalée une seule fois, jamais pendant les heures calmes.
+  const nuit = new Date(); nuit.setHours(23, 0, 0, 0);
+  const jour = new Date(); jour.setHours(10, 0, 0, 0);
+  const sans = () => ({ routine: 'x', statut: 'ok' });
+  assert.deepEqual(tic(BRAIN, { maintenant: nuit, lancer: sans }).relances, []);
+  assert.deepEqual(tic(BRAIN, { maintenant: jour, lancer: sans }).relances, [r1.id]);
+  assert.match(lire('04_espace-de-travail/notifications.md'), /avoir non utilisé.*Tu veux la voir \?/s);
+  assert.deepEqual(tic(BRAIN, { maintenant: new Date(jour.getTime() + 3600000), lancer: sans }).relances, [], 'pas de deuxième signalement');
+
+  // Une routine ne peut ni fermer ni reporter : seuls les mots de la personne comptent.
+  assert.match(brain(['relances', 'repondre', r1.id, '--reponse', 'ecartee'], { env: ROUTINE }).erreur, /Seule la personne/);
+  const vue = brain(['relances', 'repondre', '--reponse', 'montrer']).json;
+  assert.match(vue.brouillon, /avoir de 480 €/);
+  assert.match(vue.brouillon, /Le solde actuel/);
+  // « Rappelle-moi plus tard » : elle revient à l'heure dite, pas avant.
+  assert.equal(brain(['relances', 'repondre', r1.id, '--reponse', 'reporter', '--jusqua', '2030-01-15 10:00']).json.statut, 'reportee');
+  assert.deepEqual(tic(BRAIN, { maintenant: new Date('2030-01-15T09:00:00'), lancer: sans }).relances, []);
+  assert.deepEqual(tic(BRAIN, { maintenant: new Date('2030-01-15T10:30:00'), lancer: sans }).relances, [r1.id]);
+  // « Ce n'était pas utile » est gardé sans fermer ; « pas intéressé » ferme pour de bon.
+  assert.equal(brain(['relances', 'repondre', r1.id, '--reponse', 'pas-utile']).json.avis, 'pas-utile');
+  assert.equal(brain(['relances', 'repondre', r1.id, '--reponse', 'ecartee'], { env: { BRAIN_OS_AUTOMATIQUE: '1', BRAIN_OS_CANAL: 'telephone' } }).json.statut, 'ecartee', 'elle peut répondre depuis son téléphone');
+  assert.equal(preparer().json.ignoree, true, 'une affaire écartée ne revient pas');
+  assert.equal(preparer(['--change', 'Le fournisseur a répondu.']).json.sera_signalee, true, 'sauf si quelque chose change vraiment');
+  assert.deepEqual(brain(['relances', 'lister']).json.avis.pas_utile, ['Un avoir non utilisé']);
+
+  // En pause : les routines ne préparent plus rien.
+  assert.equal(brain(['relances', 'pause']).json.pause, true);
+  assert.equal(brain(['relances', 'preparer', '--cle', 'autre', '--titre', 'Autre', '--constat', 'Autre chose.'], { env: ROUTINE }).json.ignoree, true);
+  assert.match(brain(['relances', 'reprendre'], { env: ROUTINE }).erreur, /Seule la personne/);
+  assert.equal(brain(['relances', 'reprendre']).json.pause, false);
+});
+
 
 test('l\'interface : fermée sans code, fermée aux autres hôtes, et elle ne sert que le Brain', async () => {
   const { spawn } = await import('node:child_process');

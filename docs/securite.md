@@ -39,6 +39,15 @@ Mots de passe, clés et numéros de compte ne vont ni dans le Brain ni dans la c
 - En routine, sur le téléphone et dans l'interface, il tourne avec une liste de permissions fermée (`moteur/reglages/`). Depuis le téléphone et l'interface : lecture, plus le rangement d'une idée ou d'une tâche.
 - Un agent ne peut agir sur un outil extérieur que si la personne l'a explicitement autorisé à sa création.
 
+### Le contrôle des actions (version 1.1)
+Jusqu'à la version 1.0, « l'assistant ne publie, n'envoie, ne paie et ne supprime rien sans toi » était une consigne donnée au modèle. Depuis la 1.1, c'est aussi un programme : il s'exécute avant chaque appel d'outil et décide à partir des règles de la personne, pas à partir de ce que le modèle a lu.
+
+- **L'autorité ne vient que d'elle.** Une règle ou une consigne s'enregistre avec ses mots exacts ; chaque changement lui est montré pour validation ; rien ne peut être changé depuis une routine, la voix ou le téléphone ; le fichier des règles ne se modifie pas à la main.
+- **Autoriser exige de nommer.** Une autorisation d'envoi nomme l'outil et le destinataire. Tous les destinataires de l'action doivent être couverts : une adresse ajoutée en copie, ou glissée dans le corps du message, fait retomber sur la demande d'accord.
+- **Un paiement ne s'autorise jamais d'avance**, et une routine ne supprime jamais.
+- **Une fois.** Une action faite n'est pas refaite toute seule dans les 24 heures. Un résultat inconnu est marqué incertain : on vérifie en lisant avant de recommencer.
+- **Un journal.** Chaque action sortante y figure, avec ce qui l'a autorisée et d'où elle venait. Jamais son contenu.
+
 ### L'interface locale
 Elle n'écoute que sur `127.0.0.1`. Chaque appel demande un code tiré au hasard à chaque démarrage ; l'hôte et l'origine sont vérifiés ; aucune ressource ne vient d'internet ; les parties sensibles n'y sont jamais servies.
 
@@ -57,6 +66,10 @@ Il vaut mieux le savoir.
 - **La dictée du navigateur** envoie la voix au service du navigateur. L'interface le dit avant la première utilisation ; l'écoute locale est une option.
 - **Les règles données à l'assistant ne sont pas une barrière absolue.** Un modèle peut se tromper. C'est pour cela que les actions qui comptent (publier, envoyer, payer, supprimer) restent à la personne, et que les permissions automatiques sont fermées.
 - **La désinstallation n'efface pas à la place de la personne** ce qui est chez GitHub, dans son cloud ou chez son hébergeur : elle donne la marche à suivre exacte et le certifie.
+- **Le contrôle des actions reconnaît une action à son nom d'outil et à son destinataire.** Il ne lit pas le contenu d'un message et ne juge pas l'intention (Nod, dont l'idée vient, utilise pour cela un second modèle). Un outil au nom inhabituel est traité comme un changement, jamais comme une lecture ; il peut donc y avoir des demandes d'accord en trop, et, plus rarement, un outil mal reconnu.
+- **Il ne couvre que les applications connectées à Claude Code** dans une session où le plugin est actif. Il ne couvre pas un navigateur piloté par l'assistant, ni les commandes du terminal au-delà de quelques cas (publication, suppression à distance, modification des règles).
+- **Une consigne permanente s'applique à tout ce qui lui ressemble.** Un faux e-mail « d'Ana » déclencherait aussi le transfert vers la compta. La destination étant fixée d'avance, il ne peut rien envoyer ailleurs.
+- **Si le programme de contrôle ne peut pas s'exécuter** (Node absent, plugin désactivé), Claude Code retombe sur son fonctionnement habituel : ses propres demandes de permission. Le contrôle est une couche de plus, pas la seule.
 - **Brain OS n'a pas été audité par un tiers.**
 
 ## Signaler un problème de sécurité
