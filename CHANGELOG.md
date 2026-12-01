@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 1.1.1 — 1er décembre 2026
+
+- **L'onglet Tâches en cliquer-glisser.** Trois colonnes — À faire, En cours, Fait — et une carte se déplace de l'une à l'autre à la souris. Dans une colonne, ce qui est en retard passe en premier, puis les priorités.
+- Une tâche « en cours » reste une tâche ouverte : seul un champ `etape` change, pour que le brief et les priorités continuent de la voir.
+- Le menu de chaque carte reste là pour le clavier et les écrans tactiles, où le glisser n'existe pas.
+- Les vues en colonnes (pack ERP) se déplacent aussi en cliquer-glisser.
+
 ## 1.1.0 — 1er décembre 2026
 
 La confiance et la proactivité. Quatre idées reprises de [Nod](https://github.com/n8n-io/nod) (n8n, Apache-2.0) et réécrites pour Brain OS.

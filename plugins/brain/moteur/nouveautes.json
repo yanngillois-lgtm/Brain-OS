@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.1.1",
+    "date": "2026-12-01",
+    "resume": "Dans l'interface, tes tâches se déplacent d'une colonne à l'autre en cliquer-glisser.",
+    "elements": [
+      {
+        "id": "taches-glisser",
+        "type": "amelioration",
+        "pack": "essentiel",
+        "titre": "L'onglet Tâches devient un tableau en trois étapes — À faire, En cours, Fait — où une carte se déplace en cliquer-glisser. Les vues en colonnes du pack ERP aussi.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.1.0",
     "date": "2026-12-01",
     "resume": "Ton assistant devient plus fiable quand tu ne regardes pas : un contrôle vérifie ses actions avant qu'elles partent, et il prépare le travail avant de te déranger.",

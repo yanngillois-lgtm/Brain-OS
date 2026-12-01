@@ -12,7 +12,7 @@ description: La liste unique des tâches, reliée aux domaines, projets et agent
 Quand elle dit « je dois… », « il faudrait que… », « rappelle-moi… », ou qu'une tâche ressort d'une mission ou d'une décision :
 
 `brain donnees ajouter taches @<fichier JSON>` avec :
-`{"titre": "…", "domaine": "…", "projet": "…", "priorite": "haute|moyenne|basse", "echeance": "AAAA-MM-JJ", "statut": "ouvert", "origine": "04_espace-de-travail/journal/<session>.md", "delegue_a": ""}`
+`{"titre": "…", "domaine": "…", "projet": "…", "priorite": "haute|moyenne|basse", "echeance": "AAAA-MM-JJ", "statut": "ouvert", "etape": "a-faire", "origine": "04_espace-de-travail/journal/<session>.md", "delegue_a": ""}`
 
 Rattache-la toi-même au bon domaine et au bon projet. `origine` garde le lien vers la session d'où elle vient. Ne demande une échéance que si elle compte.
 
@@ -30,5 +30,6 @@ Rattache-la toi-même au bon domaine et au bon projet. `origine` garde le lien v
 
 ## Règles
 
+- « Je m'y mets », « c'est en cours » : `brain donnees modifier taches <id> '{"etape":"en-cours"}'`. La tâche reste ouverte (`statut: ouvert`) ; `etape` dit seulement où elle en est (`a-faire` ou `en-cours`). C'est la colonne où elle apparaît dans l'interface, où elle peut aussi la déplacer en cliquer-glisser.
 - Une tâche abandonnée ne s'efface pas : `statut: abandonnee`.
 - Une chose pas encore décidée est une idée (skill `idees`), pas une tâche.

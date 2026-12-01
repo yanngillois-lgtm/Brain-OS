@@ -378,26 +378,71 @@
   }
 
   // ---------- Tâches ----------
-  function colonnes(groupes, rendu) {
-    return h('div', { class: 'colonnes' }, groupes.map(([nom, lignes]) => h('section', { class: 'colonne' }, h('header', null, h('span', null, nom), h('span', { class: 'etiquette' }, lignes.length)), lignes.length ? lignes.map(rendu) : h('p', { class: 'petit' }, 'Vide'))));
+  const ordrePriorite = (t) => ({ haute: 0, moyenne: 1, basse: 2 })[t.priorite] ?? 1;
+  // Des colonnes de cartes. Avec `depot`, une carte se déplace d'une colonne à l'autre en cliquer-glisser ;
+  // le menu de chaque carte reste là pour le clavier et les écrans tactiles, où le glisser n'existe pas.
+  function colonnes(groupes, rendu, depot) {
+    let glisse = null;
+    return h('div', { class: 'colonnes' }, groupes.map(([nom, lignes, cle = nom]) => {
+      const colonne = h('section', { class: 'colonne' }, h('header', null, h('span', null, nom), h('span', { class: 'etiquette' }, lignes.length)),
+        lignes.length ? lignes.map((l) => {
+          const carte = rendu(l);
+          if (!depot) return carte;
+          carte.draggable = true;
+          carte.addEventListener('dragstart', (e) => { glisse = { ligne: l, de: cle }; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(l.id || '')); carte.classList.add('glisse'); });
+          carte.addEventListener('dragend', () => { glisse = null; carte.classList.remove('glisse'); document.querySelectorAll('.colonne.cible').forEach((c) => c.classList.remove('cible')); });
+          return carte;
+        }) : h('p', { class: 'petit' }, depot ? 'Dépose une carte ici' : 'Vide'));
+      if (depot) {
+        const accepte = () => glisse && glisse.de !== cle && depot.accepte(cle);
+        colonne.addEventListener('dragover', (e) => { if (!accepte()) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; colonne.classList.add('cible'); });
+        colonne.addEventListener('dragleave', (e) => { if (!colonne.contains(e.relatedTarget)) colonne.classList.remove('cible'); });
+        colonne.addEventListener('drop', (e) => {
+          if (!accepte()) return;
+          e.preventDefault(); colonne.classList.remove('cible');
+          const { ligne } = glisse; glisse = null;
+          depot.deposer(ligne, cle);
+        });
+      }
+      return colonne;
+    }));
   }
+  // Les tâches : trois étapes. « À faire » et « En cours » sont toutes deux des tâches ouvertes ; seule l'étape change.
+  const ETAPES = { 'a-faire': ['À faire', { statut: 'ouvert', etape: 'a-faire' }], 'en-cours': ['En cours', { statut: 'ouvert', etape: 'en-cours' }], fait: ['Fait', { statut: 'fait' }], abandonnee: ['Abandonnée', { statut: 'abandonnee' }] };
+  const etapeDe = (t) => (t.statut === 'fait' ? 'fait' : t.statut === 'abandonnee' ? 'abandonnee' : (t.etape === 'en-cours' || t.statut === 'en-cours') ? 'en-cours' : 'a-faire');
   async function pageTaches() {
     if (!etat.general) await rafraichir();
     const aujourdhui = etat.general.date;
     const lignes = await appel('/api/table?nom=taches');
-    const statuts = ['ouvert', 'en-cours', 'fait', 'abandonnee'];
-    const ouvertes = lignes.filter((t) => !['fait', 'abandonnee'].includes(t.statut));
-    const groupe = (t) => (t.statut === 'en-cours' ? 'En cours' : t.echeance && t.echeance < aujourdhui ? 'En retard' : t.priorite === 'haute' ? 'Priorités' : 'À faire');
-    const noms = ['En retard', 'Priorités', 'En cours', 'À faire'];
-    const faites = lignes.filter((t) => t.statut === 'fait').sort((a, b) => String(b.maj || '').localeCompare(String(a.maj || ''))).slice(0, 12);
+    const retard = (t) => Boolean(t.echeance && t.echeance < aujourdhui);
+    // Dans une colonne : ce qui est en retard d'abord, puis les priorités, puis par échéance.
+    const ordre = (a, b) => Number(retard(b)) - Number(retard(a)) || ordrePriorite(a) - ordrePriorite(b) || String(a.echeance || '9').localeCompare(String(b.echeance || '9'));
+    const de = (etape) => lignes.filter((t) => etapeDe(t) === etape);
+    const faites = de('fait').sort((a, b) => String(b.maj || '').localeCompare(String(a.maj || ''))).slice(0, 12);
+    const deplacer = async (t, etape) => {
+      try {
+        await appel('/api/table/modifier', { table: 'taches', id: t.id, changement: ETAPES[etape][1] });
+        bulle(etape === 'fait' ? 'Tâche faite.' : `Passée dans « ${ETAPES[etape][0]} ».`);
+        await rafraichir(); await pageTaches();
+      } catch (e) { bulle(e.message, true); }
+    };
+    const carte = (t) => {
+      const menu = h('select', { class: 'champ mini', 'aria-label': 'Étape de la tâche' }, Object.entries(ETAPES).map(([cle, [nom]]) => h('option', { value: cle }, nom)));
+      menu.value = etapeDe(t);
+      menu.addEventListener('change', () => deplacer(t, menu.value));
+      return h('article', { class: 'fiche' },
+        h('div', { class: 'titre' }, t.titre || '(sans titre)'),
+        h('div', { class: 'bas' }, etiquettesTache(t, aujourdhui), t.delegue_a ? h('span', { class: 'etiquette' }, `→ ${t.delegue_a}`) : null),
+        menu);
+    };
+    const ouvertes = de('a-faire').length + de('en-cours').length;
     scene().replaceChildren(
-      entete('Tes tâches', `${ouvertes.length} ouvertes`),
+      entete('Tes tâches', `${ouvertes} ouverte${ouvertes > 1 ? 's' : ''}`),
       h('div', { class: 'pile' },
-        formulaireAjout('Une chose à faire ?', async (t) => { await appel('/api/table/ajouter', { table: 'taches', ligne: { titre: t, statut: 'ouvert', priorite: 'moyenne', origine: 'interface' } }); bulle('Tâche ajoutée.'); await rafraichir(); await pageTaches(); }),
-        colonnes([...noms.map((n) => [n, ouvertes.filter((t) => groupe(t) === n)]), ['Faites récemment', faites]], (t) => h('article', { class: 'fiche' },
-          h('div', { class: 'titre' }, t.titre || '(sans titre)'),
-          h('div', { class: 'bas' }, etiquettesTache(t, aujourdhui), t.delegue_a ? h('span', { class: 'etiquette' }, `→ ${t.delegue_a}`) : null),
-          selectStatut('taches', t, statuts, async () => { await rafraichir(); await pageTaches(); })))));
+        formulaireAjout('Une chose à faire ?', async (t) => { await appel('/api/table/ajouter', { table: 'taches', ligne: { titre: t, statut: 'ouvert', etape: 'a-faire', priorite: 'moyenne', origine: 'interface' } }); bulle('Tâche ajoutée.'); await rafraichir(); await pageTaches(); }),
+        h('p', { class: 'petit aide-glisser' }, 'Glisse une carte d\'une colonne à l\'autre pour la faire avancer.'),
+        colonnes([['À faire', de('a-faire').sort(ordre), 'a-faire'], ['En cours', de('en-cours').sort(ordre), 'en-cours'], ['Fait', faites, 'fait']], carte,
+          { accepte: () => true, deposer: deplacer })));
   }
 
   // ---------- Vues ----------
@@ -415,6 +460,9 @@
         const s = h('select', { class: 'champ mini', 'aria-label': k }, valeurs.filter((x) => x !== 'sans').map((x) => h('option', { value: x }, x))); s.value = celluleValeur(l[k]);
         s.addEventListener('change', async () => { try { await appel('/api/table/modifier', { table: v.tableau, id: l.id, changement: { [k]: s.value } }); bulle('C\'est noté.'); await ouvrirVue(v.nom); } catch (e) { bulle(e.message, true); } });
         return h('article', { class: 'fiche' }, h('div', { class: 'titre' }, titreDe(l)), h('div', { class: 'champs' }, cols.slice(1).filter((c) => c !== k && l[c] !== undefined && l[c] !== '').map((c) => h('div', null, `${c} : ${typeof l[c] === 'number' ? fr(l[c]) : celluleValeur(l[c])}`))), s);
+      }, {
+        accepte: (cle) => cle !== 'sans',
+        deposer: async (l, cle) => { try { await appel('/api/table/modifier', { table: v.tableau, id: l.id, changement: { [k]: cle } }); bulle(`Passée dans « ${cle} ».`); await ouvrirVue(v.nom); } catch (e) { bulle(e.message, true); } },
       });
     } else if (v.type === 'calendrier' && v.date) {
       const cle = String(v.date); const auj0 = etat.general ? etat.general.date : '';
