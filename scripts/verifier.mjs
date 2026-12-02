@@ -91,6 +91,10 @@ if (hooks) {
   if (!fs.existsSync(path.join(RACINE, 'plugins/brain/moteur/lib/garde.mjs'))) souci('hooks.json', 'le contrôle (lib/garde.mjs) est introuvable');
 }
 
+// 4 ter. Le catalogue des packs (ce que l'espace « Packs » affiche) suit les skills du dépôt
+const cat = spawnSync(process.execPath, [path.join(RACINE, 'scripts/catalogue.mjs'), '--verifier'], { encoding: 'utf8' });
+if (cat.status !== 0) souci('packs.json', 'le catalogue des packs n\'est plus à jour : lance « node scripts/catalogue.mjs »');
+
 // 5. Les nouveautés annoncent bien la version en cours
 const nouveautes = json('plugins/brain/moteur/nouveautes.json') || [];
 if (!nouveautes.some((n) => n.version === version)) souci('nouveautes.json', `rien pour la version ${version}`);

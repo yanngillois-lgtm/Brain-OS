@@ -35,7 +35,8 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   relances preparer --cle … --titre "…" --constat "…" [--question "…"] [--brouillon @fichier] [--incertain "…"] [--change "…"]
   relances lister [--toutes] | repondre [id] --reponse montrer|reporter|faite|ecartee|utile|pas-utile [--jusqua ce-soir|demain|semaine|3h] | pause | reprendre
   telegram jeton @fichier | associer | envoyer --texte "…" | ecouter
-  maj verifier | nouveautes --depuis … | appliquer --depuis … --elements a,b | revenir | reporter [--jours 7]
+  maj verifier | etat | nouveautes | appliquer [--elements a,b] [--jamais c] [--refuses d] | ajouter <élément> | plugins | revenir | reporter [--jours 7] [--ignorer X.Y.Z]
+  packs lister | installer <entreprise|erp|24h|studio|vie|spirit> | retirer <pack>
   desinstaller inventaire | demander --mode 1|2|3 --phrase "…" | annuler | confirmer
   diagnostic | interface [--port 4173] | version
 
@@ -249,7 +250,18 @@ async function principal() {
       if (sous === 'appliquer') return dire(m.appliquer(brain, { depuis, elements: liste(opt.elements), refuses: liste(opt.refuses), jamais: liste(opt.jamais) }));
       if (sous === 'revenir') return dire(m.revenir(brain));
       if (sous === 'reporter') return dire(m.reporter(brain, { jours: opt.jours, ignorer: opt.ignorer !== true ? opt.ignorer : undefined }));
-      erreur('Commandes : maj verifier | nouveautes | appliquer | revenir | reporter');
+      if (sous === 'etat') return dire(m.etatMaj(brain));
+      if (sous === 'plugins') return dire(m.mettreAJourPlugins());
+      if (sous === 'ajouter') return dire(m.ajouterElement(brain, String(reste[0] ?? opt.element ?? '')));
+      erreur('Commandes : maj verifier | etat | nouveautes | appliquer | ajouter <élément> | plugins | revenir | reporter');
+      break;
+    }
+    case 'packs': {
+      const k = await import('./lib/kit.mjs');
+      if (!sous || sous === 'lister') return dire(k.listerPacks(brain));
+      if (sous === 'installer') return dire(k.installerPack(brain, reste[0] || opt.pack));
+      if (sous === 'retirer') return dire(k.retirerPack(brain, reste[0] || opt.pack));
+      erreur('Commandes : packs lister | installer <pack> | retirer <pack>');
       break;
     }
     case 'desinstaller': {

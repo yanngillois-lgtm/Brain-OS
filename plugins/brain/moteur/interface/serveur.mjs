@@ -16,13 +16,15 @@ import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
-  ErreurBrain, config, dateLocale, dossierPrive, enTete, etat, existe, heureLocale, lire, lireArgs, lireJson, slug, trouverBrain, versionMoteur,
+  ErreurBrain, comparerVersions, config, dateLocale, dossierPrive, enTete, etat, existe, heureLocale, lire, lireArgs, lireJson, slug, trouverBrain, versionMoteur,
 } from '../lib/base.mjs';
 import { ajouter, budget, lister, modifier, tables } from '../lib/donnees.mjs';
 import { listerAgents, listerCasquettes, listerDomaines, listerOutils, listerProjets } from '../lib/registre.mjs';
 import { lancerClaudeAsync, listerRoutines } from '../lib/routines.mjs';
 import { associer, enregistrerJeton, envoyerTelegram, telegramConfigure, telegramExiste } from '../lib/telegram.mjs';
 import { lireActions, lireRegles } from '../lib/garde.mjs';
+import { ajouterElement, appliquer as appliquerMaj, etatMaj, mettreAJourPlugins, reporter as reporterMaj, revenir as revenirMaj, verifier as verifierMaj } from '../lib/maj.mjs';
+import { catalogue, claudeDisponible, commandesPlugins, installerPack, listerPacks } from '../lib/kit.mjs';
 import { lister as listerRelances, regler as reglerRelances, repondre as repondreRelance } from '../lib/relances.mjs';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
@@ -34,7 +36,16 @@ const COULEUR = /^#[0-9a-fA-F]{6}$/;
 const { opt } = lireArgs(process.argv.slice(2));
 const brain = trouverBrain(opt.brain !== true ? opt.brain : undefined);
 const port = Number(opt.port) || 4173;
-const code = crypto.randomBytes(24).toString('hex');
+// Après une mise à jour, l'interface se relance toute seule avec le même code d'accès : la page ouverte reste valable.
+// Ce code ne doit pas traîner dans l'environnement des programmes lancés ensuite (l'assistant, la voix).
+const codeTransmis = process.env.BRAIN_OS_INTERFACE_CODE || '';
+delete process.env.BRAIN_OS_INTERFACE_CODE;
+const code = /^[0-9a-f]{48}$/.test(codeTransmis) ? codeTransmis : crypto.randomBytes(24).toString('hex');
+// Relancée par une interface plus ancienne : si celle-ci disparaît (fenêtre fermée), on s'arrête aussi.
+const parent = Number(process.env.BRAIN_OS_INTERFACE_PARENT) || 0;
+delete process.env.BRAIN_OS_INTERFACE_PARENT;
+if (parent) setInterval(() => { try { process.kill(parent, 0); } catch (e) { if (e.code === 'ESRCH') process.exit(0); } }, 2000).unref();
+const LANCEMENT = `${process.pid}-${Date.now()}`;
 const hotes = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
 const origines = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
 
@@ -109,7 +120,7 @@ function etatGeneral() {
   const aujourdhui = dateLocale();
   const v = voixLocale();
   return {
-    version: versionMoteur(), assistant: c.assistant || 'Jarvis', prenom: c.prenom || '', date: aujourdhui,
+    version: versionMoteur(), lancement: LANCEMENT, assistant: c.assistant || 'Jarvis', prenom: c.prenom || '', date: aujourdhui,
     theme: theme(), budget: budget(brain), notifications: notifications(), brief: brief(),
     compteurs: {
       idees: lister(brain, 'idees', ['statut=nouvelle']).length,
@@ -123,7 +134,7 @@ function etatGeneral() {
     actions_incertaines: lireActions(brain, { jours: 30 }).filter((x) => x.statut === 'incertain').length,
     priorites: taches.sort((a, b) => ordrePriorite(a) - ordrePriorite(b) || String(a.echeance || '9').localeCompare(String(b.echeance || '9'))).slice(0, 6),
     sauvegarde: { derniere: (e.sauvegarde && e.sauvegarde.derniere) || '', test: (e.sauvegarde && e.sauvegarde.test) || null },
-    mise_a_jour: (e.maj && e.maj.disponible && e.maj.disponible !== versionMoteur()) ? e.maj.disponible : '',
+    mise_a_jour: (e.maj && e.maj.disponible && comparerVersions(e.maj.disponible, versionMoteur()) > 0 && !(e.maj.rappel && e.maj.rappel > aujourdhui)) ? e.maj.disponible : '',
     telegram: { jeton: telegramExiste(), associe: telegramConfigure() },
     voix: { ecoute_locale: v.ecoute, parole_locale: v.parole },
   };
@@ -166,6 +177,37 @@ function lireApplis() {
       domaine: donnees.domaine || '', statut: donnees.statut || '', adresse: lien(donnees.adresse), cout_mensuel: Number(donnees.cout_mensuel) || 0, maj: donnees.maj || '',
     };
   });
+}
+
+// ---------- Les mises à jour et les packs ----------
+
+// Savoir si la commande « claude » répond coûte un lancement de programme : on garde la réponse cinq minutes.
+let claudeVu = { quand: 0, oui: false };
+function claudeLa() {
+  if (Date.now() - claudeVu.quand > 300000) claudeVu = { quand: Date.now(), oui: claudeDisponible() };
+  return claudeVu.oui;
+}
+function pageMaj() {
+  const m = etatMaj(brain);
+  const packs = catalogue();
+  const titre = (nom) => (nom === 'brain' ? 'Le socle (essentiel)' : `Pack ${(packs.find((p) => p.plugin === nom) || { titre: nom.replace(/^brain-/, '') }).titre}`);
+  return { ...m, plugins: m.plugins && m.plugins.map((p) => ({ ...p, titre: titre(p.nom) })), claude: claudeLa(), commandes: commandesPlugins((m.plugins || [{ nom: 'brain' }]).map((p) => p.nom)) };
+}
+// Après un changement de moteur, ce programme tourne encore avec l'ancien. Il libère le port, relance l'interface avec
+// le moteur du Brain (le nouveau), au même endroit et avec le même code, puis ne fait plus qu'attendre la fin de celle-ci.
+let relance = false;
+function relancerBientot() {
+  if (relance) return;
+  relance = true;
+  setTimeout(() => {
+    serveur.close();
+    if (serveur.closeAllConnections) serveur.closeAllConnections();
+    const enfant = spawn(process.execPath, [path.join(brain, '00_systeme/moteur/brain.mjs'), 'interface', '--brain', brain, '--port', String(port), '--sans-ouvrir'],
+      { stdio: 'inherit', env: { ...process.env, BRAIN_OS_INTERFACE_CODE: code, BRAIN_OS_INTERFACE_PARENT: String(process.pid) } });
+    enfant.on('error', () => process.exit(1));
+    enfant.on('exit', (c) => process.exit(c ?? 0));
+    for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => { try { enfant.kill(s); } catch { /* déjà arrêtée */ } });
+  }, 700);
 }
 
 // ---------- Parler à l'assistant ----------
@@ -255,6 +297,8 @@ async function api(req, res, url) {
       return repondre(res, 200, calculerVue(v));
     }
     if (chemin === '/api/applis') return repondre(res, 200, lireApplis());
+    if (chemin === '/api/maj') return repondre(res, 200, pageMaj());
+    if (chemin === '/api/packs') return repondre(res, 200, listerPacks(brain));
     if (chemin === '/api/relance') return repondre(res, 200, repondreRelance(brain, url.searchParams.get('id') || '', 'montrer'));
     if (chemin === '/api/confiance') {
       const r = lireRegles(brain);
@@ -286,6 +330,22 @@ async function api(req, res, url) {
   if (chemin === '/api/relance/repondre') {
     if (typeof corps.id !== 'string' || !['reporter', 'faite', 'ecartee', 'utile', 'pas-utile'].includes(corps.reponse)) throw new ErreurBrain('Demande invalide.');
     return repondre(res, 200, repondreRelance(brain, corps.id, corps.reponse, { jusqua: typeof corps.jusqua === 'string' ? corps.jusqua.slice(0, 30) : undefined }));
+  }
+  // Les mises à jour : chaque étape part d'un clic de la personne dans sa propre interface.
+  if (chemin === '/api/maj/verifier') { verifierMaj(brain); return repondre(res, 200, pageMaj()); }
+  if (chemin === '/api/maj/reporter') return repondre(res, 200, reporterMaj(brain, { jours: Number(corps.jours) || 7 }));
+  if (chemin === '/api/maj/ajouter') return repondre(res, 200, ajouterElement(brain, String(corps.element || '')));
+  if (chemin === '/api/maj/plugins') { const r = mettreAJourPlugins(); claudeVu.quand = 0; return repondre(res, 200, r); }
+  if (chemin === '/api/maj/appliquer') {
+    const ids = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && /^[a-z0-9-]{1,80}$/.test(x)) : []);
+    const fait = appliquerMaj(brain, { elements: ids(corps.elements), refuses: ids(corps.refuses), jamais: ids(corps.jamais) });
+    let plugins; try { plugins = mettreAJourPlugins(); } catch (e) { plugins = { cli: false, commandes: commandesPlugins(['brain']), raison: e.message }; }
+    relancerBientot();
+    return repondre(res, 200, { ...fait, plugins, relancer: true });
+  }
+  if (chemin === '/api/maj/revenir') { const r = revenirMaj(brain); relancerBientot(); return repondre(res, 200, { ...r, relancer: true }); }
+  if (chemin === '/api/packs/installer') {
+    return repondre(res, 200, installerPack(brain, String(corps.pack || '')));
   }
   if (chemin === '/api/relances/pause') return repondre(res, 200, reglerRelances(brain, { pause: Boolean(corps.pause) }));
   if (chemin === '/api/voix/dire') return repondre(res, 200, await dire(corps.texte || ''), 'audio/wav');

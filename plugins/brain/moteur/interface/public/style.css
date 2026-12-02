@@ -256,6 +256,51 @@ table.tableau { width: 100%; border-collapse: collapse; }
 
 .lien { color: var(--texte); font-weight: 700; text-decoration: underline; text-decoration-color: var(--milieu); text-underline-offset: 3px; }
 
+/* ---------- Mises à jour et packs ---------- */
+.onglet .compte.vif { background: var(--degrade); color: #fff; font-weight: 700; }
+.grand { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rangee { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.rassure { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: rgba(2, 6, 23, 0.4); border: 1px solid var(--trait); }
+.rassure svg { width: 20px; height: 20px; flex: none; margin-top: 1px; color: var(--ok); }
+.rond-ok { width: 30px; height: 30px; border-radius: 50%; background: var(--ok); color: #022c22; display: inline-grid; place-items: center; flex: none; }
+.rond-ok svg { width: 17px; height: 17px; stroke-width: 2.6; }
+.ligne.haut { align-items: flex-start; }
+.choix { display: flex; gap: 12px; align-items: flex-start; cursor: default; width: 100%; }
+.choix input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--milieu); flex: none; cursor: pointer; }
+.choix .inclus { width: 18px; height: 18px; margin-top: 3px; flex: none; color: var(--ok); }
+.choix .inclus svg { width: 18px; height: 18px; }
+.choix .corps { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.choix .detail { display: block; font-size: 12.5px; color: var(--doux); margin-top: 2px; }
+.reussite { border-color: color-mix(in srgb, var(--ok) 45%, transparent); background: color-mix(in srgb, var(--ok) 8%, transparent); margin-bottom: 16px; }
+.a-copier { display: flex; gap: 8px; align-items: stretch; }
+.a-copier .code { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; padding: 10px 12px; border-radius: 12px; background: rgba(2, 6, 23, 0.55); border: 1px solid var(--trait); overflow-wrap: anywhere; user-select: all; }
+.pack .a-copier { flex-direction: column; }
+.attente-maj { max-width: 560px; display: grid; gap: 12px; justify-items: start; padding: 28px; }
+.attente-maj h2 { margin: 0; font-size: 18px; text-transform: none; letter-spacing: 0; color: var(--texte); }
+.pastille.tourne { width: 44px; height: 44px; border-radius: 50%; background: conic-gradient(from 0deg, var(--debut), var(--milieu), var(--fin), transparent 85%); -webkit-mask: radial-gradient(circle, transparent 54%, #000 56%); mask: radial-gradient(circle, transparent 54%, #000 56%); animation: tourne 1.1s linear infinite; }
+@keyframes tourne { to { transform: rotate(360deg); } }
+
+.etapes { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; counter-reset: etape; }
+.etapes li { counter-increment: etape; display: flex; gap: 14px; align-items: flex-start; }
+.etapes li::before { content: counter(etape); width: 30px; height: 30px; border-radius: 50%; background: var(--degrade); color: #fff; font-weight: 800; display: grid; place-items: center; flex: none; }
+.etapes li > div { padding-top: 4px; }
+
+.grille.packs { grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); margin-top: 16px; align-items: start; }
+.pack { display: grid; gap: 12px; align-content: start; }
+.pack.la { border-color: color-mix(in srgb, var(--ok) 38%, transparent); }
+.pack header { display: flex; gap: 12px; align-items: center; }
+.pack header .corps { flex: 1; min-width: 0; }
+.pack h3 { font-size: 17px; font-weight: 700; }
+.pack .embleme { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 23px; flex: none; background: linear-gradient(135deg, color-mix(in srgb, var(--debut) 26%, transparent), color-mix(in srgb, var(--fin) 30%, transparent)); border: 1px solid var(--trait); }
+.pack details { border-top: 1px solid var(--trait); padding-top: 10px; }
+.pack summary { cursor: pointer; font-weight: 700; font-size: 13px; color: var(--doux); }
+.pack summary:hover { color: var(--texte); }
+.pack details .liste { margin-top: 6px; }
+.pack details .ligne { padding: 8px 0; }
+.pack .suite:empty { display: none; }
+.essai { padding: 10px 12px; border-radius: 12px; background: rgba(2, 6, 23, 0.4); border: 1px solid var(--trait); font-size: 13.5px; }
+.essai.neuf { border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+
 /* ---------- Message d'état ---------- */
 .bulle-etat { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: #0b1024; border: 1px solid var(--trait); border-radius: 14px; padding: 10px 18px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5); z-index: 10; max-width: min(520px, 92vw); }
 .bulle-etat.souci { border-color: var(--danger); }
@@ -276,6 +321,8 @@ table.tableau { width: 100%; border-collapse: collapse; }
   .g-2, .g-3 { grid-template-columns: 1fr; }
   .bulle-etat { bottom: 86px; }
   .calendrier .jour { min-height: 64px; }
+  .grille.packs { grid-template-columns: 1fr; }
+  .a-copier { flex-direction: column; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }

@@ -9,6 +9,8 @@ Dit franchement, pour que personne ne le découvre en route.
 
 ### Ce qui reste à valider avec une vraie personne
 - **Le contrôle des actions dans une vraie session Claude Code** (version 1.1). Les tests lui envoient exactement ce que Claude Code envoie à un hook, sur les trois systèmes, et vérifient sa réponse. Ce qui n'a pas été vu tourner : Claude Code qui appelle réellement le hook, la demande d'accord qui s'affiche, une consigne permanente qui laisse passer une action dans une routine, et la lecture d'une application par une routine.
+- **Les packs et les plugins sur le poste d'un élève** (version 1.2). Installer, lister, mettre à jour et retirer un pack par le moteur a été joué avec le vrai Claude Code (2.1.332) sous Linux, le kit étant ajouté depuis un dossier. Reste à voir : la même chose depuis le dépôt GitHub privé, sous Windows et macOS (les tests automatiques y utilisent un Claude Code de substitution). Si la commande `claude` n'est pas accessible (application de bureau seule), l'interface donne la ligne à copier.
+- **L'accès au dépôt privé depuis le poste d'un élève** : la vérification des mises à jour utilise `git` avec le compte GitHub de l'ordinateur. Un élève non invité voit « dépôt injoignable », sans plus.
 - **Une installation complète dans Claude Code**, de la première question au premier brief. Les skills n'ont pas encore été joués de bout en bout par un élève.
 - **L'assistant lancé par une routine** : les options de Claude Code utilisées existent et sont acceptées, mais aucun appel réel n'a été fait depuis le moteur (les tests utilisent un assistant de substitution).
 - **Telegram** en conditions réelles (le code est testé jusqu'à l'appel au service).
@@ -23,7 +25,8 @@ Dit franchement, pour que personne ne le découvre en route.
 - **Pas repris de Nod, volontairement** : le coffre à mots de passe et à cartes bancaires (contraire à la règle « aucun mot de passe dans le Brain »), le navigateur et l'ordinateur propres à l'assistant.
 - **WhatsApp** : un guide de mise en place avec l'API officielle, pas encore de branchement au moteur. Telegram est le canal prêt.
 - **Les vocaux sur le téléphone** ne sont pas lus : texte seulement.
-- **L'interface** affiche et permet d'ajouter une idée ou une tâche, de changer un statut, de parler à l'assistant. Elle ne modifie pas encore les routines ni les agents : ça se fait en parlant à l'assistant.
+- **L'interface** affiche et permet d'ajouter une idée ou une tâche, de changer un statut, de parler à l'assistant, d'installer une mise à jour et un pack. Elle ne modifie pas encore les routines ni les agents, et ne retire pas un pack : ça se fait en parlant à l'assistant.
+- **Les Brains installés avant la 1.2.0** cherchent encore une étiquette de version : leur première mise à jour passe par « mets à jour Brain OS » dans Claude Code.
 - **Les maisons astrologiques** sont en signes entiers (pas de Placidus).
 
 ## Ensuite

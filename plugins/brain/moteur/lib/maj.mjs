@@ -4,41 +4,38 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import {
-  DOSSIER_MOTEUR, comparerVersions, config, sauverConfig, copierDossier, dateLocale, ecrire, ecrireJson, erreur, etat, sauverEtat, existe, lire, lireJson, modele, versionMoteur,
+  comparerVersions, config, sauverConfig, copierDossier, dateLocale, ecrire, ecrireJson, erreur, etat, sauverEtat, existe, lire, lireJson, modele, versionMoteur,
 } from './base.mjs';
 import { regenererRegistre } from './registre.mjs';
+import { mettreAJourPlugins, pluginsInstalles, rafraichirKit, sourceDeMiseAJour } from './kit.mjs';
 
-const DEPOT = 'https://github.com/yanngillois-lgtm/Brain-OS';
 const moteurDuBrain = (brain) => path.join(brain, '00_systeme/moteur');
 const choix = (brain) => lireJson(path.join(brain, '00_systeme/mises-a-jour.json'), { historique: [], elements: {}, versions_ignorees: [] });
 
-function versionDistante(depot) {
-  const r = spawnSync('git', ['ls-remote', '--tags', depot], { encoding: 'utf8', timeout: 30000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
-  if (r.status !== 0) return null; // dépôt injoignable (pas d'internet, ou pas d'accès)
-  const versions = [...r.stdout.matchAll(/refs\/tags\/(?:brain--)?v(\d+\.\d+\.\d+)$/gm)].map((m) => m[1]);
-  return versions.sort(comparerVersions).pop() || ''; // '' : dépôt joignable, aucune version étiquetée
-}
-
 export function verifier(brain, { depuis, depot } = {}) {
   const installee = versionMoteur(moteurDuBrain(brain));
-  const disponible = depuis ? versionMoteur(path.resolve(depuis)) : versionDistante(depot || config(brain).depot || DEPOT);
+  // La version disponible se lit sur la branche principale du dépôt : pas besoin d'étiquette, dès que le dépôt
+  // avance avec un nouveau numéro de version, les Brains le voient.
+  const kit = depuis ? null : rafraichirKit(brain, { depot });
+  const disponible = depuis ? versionMoteur(path.resolve(depuis)) : (kit.joignable ? kit.version : null);
   const e = etat(brain);
   const c = choix(brain);
   const nouvelle = Boolean(disponible) && comparerVersions(disponible, installee) > 0 && !c.versions_ignorees.includes(disponible);
   const rappel = e.maj && e.maj.rappel && e.maj.rappel > dateLocale();
-  e.maj = { ...(e.maj || {}), verifiee: new Date().toISOString(), disponible: disponible || '' };
+  e.maj = { ...(e.maj || {}), verifiee: new Date().toISOString(), disponible: disponible || '', joignable: disponible !== null, raison: kit && !kit.joignable ? kit.raison : '' };
   sauverEtat(brain, e);
   return {
-    installee, disponible: disponible || (disponible === '' ? 'aucune version publiée pour l\'instant' : 'inconnue (dépôt injoignable : pas d\'internet, ou pas d\'accès au dépôt)'), nouvelle_version: nouvelle, en_attente_jusquau: rappel ? e.maj.rappel : '',
+    installee, disponible: disponible || `inconnue (${(kit && kit.raison) || 'dépôt injoignable'})`, joignable: disponible !== null, nouvelle_version: nouvelle, en_attente_jusquau: rappel ? e.maj.rappel : '',
     notification: nouvelle && !rappel ? `🆕 Brain OS ${disponible} est disponible (tu as la ${installee}). Tes données ne seront pas touchées. Dis « mets à jour Brain OS » pour voir ce qui change.` : 'RIEN',
   };
 }
 
 // Les nouveautés entre la version installée et la nouvelle, élément par élément.
 export function nouveautes(brain, { depuis } = {}) {
-  const source = path.resolve(depuis || DOSSIER_MOTEUR);
-  if (source === path.resolve(moteurDuBrain(brain))) erreur('Indique où se trouve le nouveau moteur : --depuis <dossier moteur du plugin mis à jour>.');
+  const source = path.resolve(depuis || sourceDeMiseAJour());
   const installee = versionMoteur(moteurDuBrain(brain));
+  // Aucun moteur plus récent sous la main (ni kit téléchargé, ni plugin) : rien de neuf à montrer.
+  if (source === path.resolve(moteurDuBrain(brain))) return { installee, nouvelle: installee, a_jour: true, elements: [], rassurance: '' };
   const nouvelle = versionMoteur(source);
   const c = choix(brain);
   const packs = config(brain).packs || ['essentiel'];
@@ -79,9 +76,10 @@ function appliquerAction(brain, source, action) {
 }
 
 export function appliquer(brain, { depuis, elements = [], refuses = [], jamais = [] } = {}) {
-  const source = path.resolve(depuis || DOSSIER_MOTEUR);
+  if (process.env.BRAIN_OS_AUTOMATIQUE) erreur('Une mise à jour ne s\'installe que lorsque la personne est là : jamais depuis une routine, la voix ou le téléphone.');
+  const source = path.resolve(depuis || sourceDeMiseAJour());
   const cible = moteurDuBrain(brain);
-  if (source === path.resolve(cible)) erreur('Indique où se trouve le nouveau moteur : --depuis <dossier moteur du plugin mis à jour>.');
+  if (source === path.resolve(cible)) erreur('Aucune nouvelle version n\'a été téléchargée. Lance d\'abord « maj verifier ».');
   const avant = versionMoteur(cible);
   const apres = versionMoteur(source);
   if (comparerVersions(apres, avant) < 0) erreur(`Le moteur proposé (${apres}) est plus ancien que celui installé (${avant}).`);
@@ -100,7 +98,8 @@ export function appliquer(brain, { depuis, elements = [], refuses = [], jamais =
   const faits = [];
   const liste = nouveautesDepuis(source, avant);
   for (const el of liste) {
-    if (elements.includes(el.id) || (el.type === 'securite' && !refuses.includes(el.id) && !jamais.includes(el.id))) {
+    // Un élément sans fichier à ajouter fait partie du moteur : il arrive avec lui.
+    if (!(el.actions || []).length || elements.includes(el.id) || (el.type === 'securite' && !refuses.includes(el.id) && !jamais.includes(el.id))) {
       for (const a of el.actions || []) faits.push(appliquerAction(brain, source, a));
       c.elements[el.id] = 'installe';
     } else if (jamais.includes(el.id)) c.elements[el.id] = 'jamais';
@@ -149,5 +148,47 @@ export function reporter(brain, { jours = 7, ignorer } = {}) {
   sauverEtat(brain, e);
   return { rappel: e.maj.rappel };
 }
+
+// Ce que la personne a mis de côté (« pas maintenant ») lors d'une mise à jour, et qui peut encore s'ajouter.
+export function enAttente(brain) {
+  const c = choix(brain);
+  const liste = [];
+  for (const v of lireJson(path.join(moteurDuBrain(brain), 'nouveautes.json'), []) || []) {
+    for (const el of v.elements || []) if (c.elements[el.id] === 'plus-tard' && (el.actions || []).length) liste.push({ id: el.id, type: el.type, pack: el.pack || '', titre: el.titre, version: v.version });
+  }
+  return liste;
+}
+export function ajouterElement(brain, id) {
+  if (process.env.BRAIN_OS_AUTOMATIQUE) erreur('Un élément ne s\'ajoute que lorsque la personne est là.');
+  const source = moteurDuBrain(brain);
+  const el = (lireJson(path.join(source, 'nouveautes.json'), []) || []).flatMap((v) => v.elements || []).find((x) => x.id === id);
+  if (!el) erreur(`Élément inconnu : ${id}.`);
+  const actions = (el.actions || []).map((a) => appliquerAction(brain, source, a));
+  const c = choix(brain); c.elements[id] = 'installe';
+  ecrireJson(path.join(brain, '00_systeme/mises-a-jour.json'), c);
+  regenererRegistre(brain);
+  return { ajoute: id, actions };
+}
+
+// L'état complet, pour l'espace « Mises à jour » de l'interface et pour le skill : où l'on en est, ce qui est nouveau,
+// ce qui a déjà été fait, et si les plugins de Claude Code suivent.
+export function etatMaj(brain) {
+  const e = etat(brain); const c = choix(brain);
+  const n = nouveautes(brain, {});
+  const plugins = pluginsInstalles();
+  const cible = n.a_jour ? n.installee : n.nouvelle;
+  return {
+    installee: n.installee, disponible: n.a_jour ? '' : n.nouvelle, a_jour: n.a_jour,
+    verifiee: (e.maj && e.maj.verifiee) || '', joignable: !(e.maj && e.maj.joignable === false), raison: (e.maj && e.maj.raison) || '',
+    rappel: (e.maj && e.maj.rappel) || '', rassurance: 'Tes fichiers, ta mémoire et tes données ne sont pas touchés : seul le moteur change, pour un Brain plus efficace.',
+    elements: n.elements,
+    en_attente: enAttente(brain),
+    historique: c.historique.slice(0, 8),
+    retour_possible: Boolean(c.historique[0] && !c.historique[0].retour && existe(path.join(brain, c.historique[0].archive))),
+    // Les skills et le contrôle des actions vivent dans les plugins de Claude Code : ils doivent suivre le moteur.
+    plugins: plugins ? Object.entries(plugins).map(([nom, p]) => ({ nom, version: p.version, a_jour: comparerVersions(p.version, cible) >= 0 })) : null,
+  };
+}
+export { mettreAJourPlugins };
 
 export { modele };

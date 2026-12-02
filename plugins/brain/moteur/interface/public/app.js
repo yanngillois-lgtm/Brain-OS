@@ -19,6 +19,8 @@
     coche: 'M4 12l5 5L20 6',
     verrou: 'M6 11h12v9H6z M8 11V8a4 4 0 0 1 8 0v3',
     stop: 'M7 7h10v10H7z',
+    paquet: 'M3 8l9-5 9 5v8l-9 5-9-5z M3 8l9 5 9-5 M12 13v8',
+    maj: 'M12 4v11 M7 11l5 5 5-5 M5 20h14',
   };
   function icone(nom) {
     const s = document.createElementNS(SVG, 'svg');
@@ -105,10 +107,10 @@
   }
 
   // ---------- L'état ----------
-  const etat = { onglet: 'aujourdhui', general: null, session: '', fil: [], sousIdees: 'idees', vue: '', moisVue: null, registre: null };
+  const etat = { onglet: 'aujourdhui', packNeuf: '', general: null, session: '', fil: [], sousIdees: 'idees', vue: '', moisVue: null, registre: null };
   const ONGLETS = [
     ['aujourdhui', 'Aujourd\'hui', 'accueil'], ['parler', 'Parler', 'micro'], ['idees', 'Idées', 'idee'], ['taches', 'Tâches', 'tache'],
-    ['vues', 'Vues', 'vues'], ['equipe', 'Équipe', 'equipe'], ['routines', 'Routines', 'routine'], ['outils', 'Outils', 'outil'], ['confiance', 'Confiance', 'bouclier'], ['reglages', 'Réglages', 'reglage'],
+    ['vues', 'Vues', 'vues'], ['equipe', 'Équipe', 'equipe'], ['routines', 'Routines', 'routine'], ['outils', 'Outils', 'outil'], ['confiance', 'Confiance', 'bouclier'], ['packs', 'Packs', 'paquet'], ['maj', 'Mises à jour', 'maj'], ['reglages', 'Réglages', 'reglage'],
   ];
   const scene = () => document.getElementById('scene');
 
@@ -118,10 +120,10 @@
   }
   function dessinerBarre() {
     const g = etat.general; const c = (g && g.compteurs) || {};
-    const comptes = { idees: c.idees, taches: c.taches };
+    const comptes = { idees: c.idees, taches: c.taches, maj: g && g.mise_a_jour ? '1' : 0 };
     document.getElementById('barre').replaceChildren(
       h('div', { class: 'marque' }, h('div', { class: 'pastille' }), h('div', null, h('div', { class: 'nom' }, (g && g.assistant) || 'Assistant'), h('div', { class: 'sous' }, 'Brain OS'))),
-      ...ONGLETS.map(([id, nom, ic]) => h('button', { class: 'onglet', type: 'button', 'aria-current': etat.onglet === id ? 'page' : null, onclick: () => aller(id) }, icone(ic), h('span', null, nom), comptes[id] ? h('span', { class: 'compte' }, comptes[id]) : null)),
+      ...ONGLETS.map(([id, nom, ic]) => h('button', { class: 'onglet', type: 'button', 'aria-current': etat.onglet === id ? 'page' : null, onclick: () => aller(id) }, icone(ic), h('span', null, nom), comptes[id] ? h('span', { class: `compte${id === 'maj' ? ' vif' : ''}` }, comptes[id]) : null)),
       h('div', { class: 'pied' }, h('div', { class: 'verrou' }, icone('verrou'), h('span', null, 'Visible depuis cet ordinateur seulement.')), g ? h('div', null, `Version ${g.version}`) : null),
     );
   }
@@ -583,6 +585,194 @@
           h('p', { class: 'petit' }, 'Une action « incertaine » n\'est jamais relancée toute seule : vérifie dans l\'application, puis dis-le à ton assistant.'))));
   }
 
+  // ---------- Mises à jour ----------
+  const TYPE_MAJ = { nouveau: ['Nouveau', ''], amelioration: ['Amélioration', ''], securite: ['Sécurité · recommandé', 'haute'] };
+  function aCopier(texte) {
+    const ligne = h('code', { class: 'code' }, texte);
+    const choisir = () => { const r = document.createRange(); r.selectNodeContents(ligne); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); };
+    return h('div', { class: 'a-copier' }, ligne, h('button', { class: 'bouton', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(texte); bulle('Copié.'); } catch { choisir(); bulle('Sélectionné : fais Ctrl + C pour copier.'); } } }, 'Copier'));
+  }
+  function etapes(liste) { return h('ol', { class: 'etapes' }, liste.map((x) => h('li', null, h('div', null, x)))); }
+  // Après une installation, l'interface redémarre avec le nouveau moteur : on attend qu'elle réponde de nouveau.
+  async function attendreRelance(avant) {
+    for (let i = 0; i < 45; i += 1) {
+      await new Promise((ok) => { setTimeout(ok, 1000); });
+      try { const r = await fetch('/api/etat', { headers: { 'x-brain-code': code } }); if (r.ok && (await r.json()).lancement !== avant) return true; } catch { /* elle redémarre */ }
+    }
+    return false;
+  }
+  async function installerEtRelancer(chemin, corps, enCours, memo) {
+    const avant = etat.general && etat.general.lancement;
+    scene().replaceChildren(entete('Mises à jour'), h('section', { class: 'carte attente-maj' }, h('div', { class: 'pastille tourne' }), h('h2', null, enCours), h('p', null, 'Ça peut prendre une minute. Garde cette page ouverte : elle revient toute seule.'), h('p', { class: 'petit' }, 'Tes fichiers, ta mémoire et tes données ne sont pas touchés.')));
+    let r;
+    try { r = await appel(chemin, corps); } catch (e) { bulle(e.message, true); await pageMaj(); return; }
+    garde.ecrire('apres-maj', memo(r));
+    if (await attendreRelance(avant)) { location.reload(); return; }
+    scene().replaceChildren(entete('Mises à jour'), h('section', { class: 'carte' }, h('h2', null, 'C\'est installé, mais l\'interface ne s\'est pas relancée seule'), h('p', null, 'Ferme la fenêtre de l\'interface, puis relance-la : avec le raccourci de ton bureau, ou en disant à ton assistant « lance l\'interface ».'), h('p', { class: 'petit' }, 'Si elle ne redémarre pas, dis à ton assistant dans Claude Code : « reviens à la version d\'avant ».')));
+  }
+  function cartePlugins(m) {
+    const liste = m.plugins || [];
+    const enRetard = liste.filter((p) => !p.a_jour);
+    const zone = h('div', { class: 'pile' });
+    const guide = () => h('div', { class: 'pile' },
+      h('p', null, 'Le plus simple : dans Claude Code, dis « mets à jour Brain OS ».'),
+      h('p', { class: 'petit' }, 'Ou colle ces lignes dans un terminal, une par une, puis ferme et rouvre Claude Code :'),
+      m.commandes.map(aCopier));
+    const lancer = h('button', { class: 'bouton plein', type: 'button', onclick: async () => {
+      lancer.disabled = true; lancer.textContent = 'Mise à jour des skills…';
+      try {
+        const r = await appel('/api/maj/plugins', {});
+        if (r.cli && r.ok) { bulle('Skills à jour.'); await pageMaj(); garde.ecrire('redemarrer-claude', true); zoneRedemarrer(); return; }
+        zone.replaceChildren(h('p', null, r.cli ? 'Claude Code n\'a pas tout mis à jour d\'ici.' : 'Je ne peux pas piloter Claude Code depuis cette page.'), guide());
+      } catch (e) { bulle(e.message, true); }
+      lancer.disabled = false; lancer.textContent = 'Mettre à jour les skills';
+    } }, 'Mettre à jour les skills');
+    if (!m.plugins) zone.append(h('p', { class: 'petit' }, 'Je ne vois pas d\'ici quels plugins sont installés dans Claude Code.'), guide());
+    else if (enRetard.length && m.a_jour) zone.append(m.claude ? h('div', null, lancer) : guide());
+    return h('section', { class: 'carte pile' }, h('h2', null, 'Les skills, dans Claude Code'),
+      h('p', { class: 'petit' }, 'Les savoir-faire de ton assistant et le contrôle de ses actions vivent dans Claude Code. Ils se mettent à jour avec le moteur.'),
+      liste.length ? h('ul', { class: 'liste' }, liste.map((p) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, p.titre || p.nom), h('div', { class: 'detail' }, `version ${p.version || 'inconnue'}`)), h('span', { class: `etiquette${p.a_jour ? ' ok' : ' retard'}` }, p.a_jour ? 'À jour' : 'À mettre à jour')))) : null,
+      zone);
+  }
+  function zoneRedemarrer() {
+    const z = document.getElementById('redemarrer-claude');
+    if (z) z.hidden = !garde.lire('redemarrer-claude', false);
+  }
+  async function pageMaj() {
+    await rafraichir();
+    const m = await appel('/api/maj'); const g = etat.general;
+    const memo = garde.lire('apres-maj', null); if (memo) garde.ecrire('apres-maj', null);
+    const verifier = h('button', { class: 'bouton', type: 'button', onclick: async () => {
+      verifier.disabled = true; verifier.textContent = 'Je regarde…';
+      try { const r = await appel('/api/maj/verifier', {}); bulle(!r.joignable ? 'Je n\'ai pas pu joindre le dépôt.' : r.a_jour ? 'Tu es à jour.' : `Brain OS ${r.disponible} est disponible.`, !r.joignable); } catch (e) { bulle(e.message, true); }
+      await pageMaj();
+    } }, 'Vérifier maintenant');
+
+    // Ce qui vient d'être fait
+    let bandeau = null;
+    if (memo) {
+      const pl = memo.plugins;
+      bandeau = h('section', { class: 'carte reussite pile' }, h('h2', null, memo.retour ? 'Retour effectué' : 'Mise à jour installée'),
+        h('p', { class: 'grand' }, memo.retour ? `Tu es revenu à la version ${memo.vers}.` : `Tu es passé de la version ${memo.de} à la ${memo.vers}.`),
+        h('p', null, 'Tes fichiers, ta mémoire et tes données n\'ont pas bougé.'),
+        memo.actions && memo.actions.length ? h('ul', { class: 'liste' }, memo.actions.map((a) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, a)))) : null,
+        pl && pl.cli && pl.ok ? h('p', null, h('strong', null, 'Dernière étape : '), 'ferme puis rouvre Claude Code, pour que ton assistant prenne ses nouveaux skills.') : null,
+        pl && !(pl.cli && pl.ok) ? h('p', null, h('strong', null, 'Dernière étape : '), 'mets à jour les skills dans Claude Code (voir plus bas).') : null);
+    }
+
+    // L'état : à jour, nouvelle version, ou dépôt injoignable
+    let principal;
+    if (!m.a_jour) {
+      const choisis = new Map();
+      const lignes = m.elements.map((el) => {
+        const [nom, classe] = TYPE_MAJ[el.type] || ['Nouveau', ''];
+        const aChoisir = (el.actions || []).length > 0 && el.deja !== 'installe';
+        let devant = h('span', { class: 'inclus', title: 'Compris dans le nouveau moteur' }, icone('coche'));
+        if (aChoisir) {
+          const c = h('input', { type: 'checkbox', 'aria-label': `Ajouter : ${el.titre}` });
+          c.checked = el.deja !== 'jamais' && el.pack_actif; choisis.set(el, c); devant = c;
+        }
+        return h('li', { class: 'ligne haut' }, h('label', { class: 'choix' }, devant, h('span', { class: 'corps' },
+          h('span', { class: `etiquette ${classe}` }, nom), ' ', el.titre,
+          !el.pack_actif ? h('span', { class: 'detail' }, ` Pour le pack ${el.pack}, que tu n'as pas encore.`) : null,
+          aChoisir ? h('span', { class: 'detail' }, el.type === 'securite' ? ' Recommandé. Tu peux le décocher, mais ce n\'est pas conseillé.' : ' Ajoute un fichier à ton Brain : à toi de choisir.') : null)));
+      });
+      const installer = h('button', { class: 'bouton plein', type: 'button', onclick: () => {
+        const elements = []; const refuses = [];
+        for (const [el, c] of choisis) { if (c.checked) elements.push(el.id); else if (el.type === 'securite') refuses.push(el.id); }
+        installerEtRelancer('/api/maj/appliquer', { elements, refuses }, `J'installe Brain OS ${m.disponible}…`, (r) => ({ de: r.de, vers: r.vers, actions: r.actions, plugins: r.plugins }));
+      } }, icone('maj'), `Installer la version ${m.disponible}`);
+      const plusTard = h('button', { class: 'bouton', type: 'button', onclick: async () => { try { const r = await appel('/api/maj/reporter', { jours: 7 }); bulle(`Je t'en reparle le ${jourLisible(r.rappel)}.`); await pageMaj(); } catch (e) { bulle(e.message, true); } } }, 'Plus tard');
+      principal = h('section', { class: 'carte relances pile' }, h('h2', null, 'Nouvelle version'),
+        h('p', { class: 'grand' }, 'Brain OS ', h('span', { class: 'degrade' }, m.disponible), ' est disponible.'),
+        h('p', { class: 'rassure' }, icone('bouclier'), h('span', null, m.rassurance)),
+        lignes.length ? h('ul', { class: 'liste' }, lignes) : null,
+        choisis.size ? h('p', { class: 'petit' }, 'Ce que tu décoches reste de côté : tu pourras l\'ajouter plus tard, ici même.') : null,
+        h('div', { class: 'rangee' }, installer, plusTard),
+        h('p', { class: 'petit' }, `Tu as la version ${m.installee}. Elle est gardée de côté : tu pourras y revenir.${m.rappel && m.rappel > g.date ? ` Rappel prévu le ${jourLisible(m.rappel)}.` : ''}`));
+    } else if (!m.joignable) {
+      principal = h('section', { class: 'carte pile' }, h('h2', null, 'Je n\'ai pas pu regarder'),
+        h('p', null, m.raison || 'Le dépôt de Brain OS est injoignable.'),
+        h('p', { class: 'petit' }, 'Brain OS arrive depuis un dépôt GitHub privé : cet ordinateur doit être connecté à internet, et à un compte GitHub invité sur ce dépôt. Si tu viens de recevoir l\'invitation, accepte-la, puis clique sur « Vérifier maintenant ».'),
+        h('div', { class: 'paire' }, h('span', null, 'Version installée'), h('span', null, m.installee)));
+    } else {
+      principal = h('section', { class: 'carte pile' }, h('h2', null, 'Ton Brain'),
+        h('p', { class: 'grand' }, h('span', { class: 'rond-ok' }, icone('coche')), 'Tu es à jour.'),
+        h('div', { class: 'paire' }, h('span', null, 'Version installée'), h('span', null, m.installee)),
+        h('div', { class: 'paire' }, h('span', null, 'Dernière vérification'), h('span', null, m.verifiee ? ilYA(m.verifiee) : 'jamais')),
+        h('p', { class: 'petit' }, 'Chaque jour, une routine regarde si une nouvelle version est sortie et te prévient. Rien ne s\'installe sans toi.'));
+    }
+
+    const attente = m.en_attente && m.en_attente.length ? h('section', { class: 'carte' }, h('h2', null, 'Mis de côté'),
+      h('ul', { class: 'liste' }, m.en_attente.map((el) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', null, el.titre), h('div', { class: 'detail' }, `Arrivé avec la version ${el.version}`)),
+        h('button', { class: 'bouton', type: 'button', onclick: async (e) => { e.currentTarget.disabled = true; try { await appel('/api/maj/ajouter', { element: el.id }); bulle('Ajouté à ton Brain.'); await pageMaj(); } catch (err) { bulle(err.message, true); } } }, 'Ajouter'))))) : null;
+
+    // L'historique, et le retour en arrière en deux temps (pas de fenêtre de confirmation).
+    let retour = null;
+    if (m.retour_possible) {
+      const non = h('button', { class: 'bouton', type: 'button', hidden: true, onclick: () => { oui.textContent = 'Revenir à la version d\'avant'; non.hidden = true; arme = false; } }, 'Annuler');
+      let arme = false;
+      const oui = h('button', { class: 'bouton', type: 'button', onclick: () => {
+        if (!arme) { arme = true; oui.textContent = `Oui, revenir à la version ${m.historique[0].de}`; non.hidden = false; return; }
+        installerEtRelancer('/api/maj/revenir', {}, 'Je remets la version d\'avant…', (r) => ({ retour: true, vers: r.revenu_a }));
+      } }, 'Revenir à la version d\'avant');
+      retour = h('div', { class: 'rangee' }, oui, non);
+    }
+    const historique = h('section', { class: 'carte pile' }, h('h2', null, 'Historique'),
+      m.historique.length ? h('ul', { class: 'liste' }, m.historique.map((x) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, `${x.de} → ${x.vers}`), h('div', { class: 'detail' }, jourLisible(x.date))), h('span', { class: 'etiquette' }, x.retour ? 'Retour' : 'Mise à jour'))))
+        : h('p', { class: 'vide' }, 'Aucune mise à jour installée pour l\'instant.'),
+      retour, retour ? h('p', { class: 'petit' }, 'Le retour ne change que le moteur. Tes données ne bougent ni dans un sens ni dans l\'autre.') : null);
+
+    const redemarrer = h('section', { class: 'carte reussite', id: 'redemarrer-claude', hidden: true }, h('p', null, h('strong', null, 'Skills à jour. '), 'Ferme puis rouvre Claude Code pour que ton assistant les prenne.'),
+      h('p', null, h('button', { class: 'relire', type: 'button', onclick: () => { garde.ecrire('redemarrer-claude', false); zoneRedemarrer(); } }, 'C\'est fait')));
+
+    scene().replaceChildren(...[entete('Mises à jour', 'Ton Brain évolue comme un logiciel : tu choisis quand.', verifier),
+      bandeau, redemarrer,
+      h('div', { class: 'grille g-2' }, h('div', { class: 'pile' }, principal, attente), h('div', { class: 'pile' }, cartePlugins(m), historique))].filter(Boolean));
+    zoneRedemarrer();
+  }
+
+  // ---------- Packs ----------
+  async function pagePacks() {
+    if (!etat.general) await rafraichir();
+    const p = await appel('/api/packs'); const g = etat.general;
+    const cartes = p.packs.map((x) => {
+      const suite = h('div', { class: 'pile suite' });
+      const essayer = () => h('p', { class: 'essai' }, 'Pour l\'essayer, dis à ', g.assistant, ' : ', h('strong', null, `« ${x.essayer} »`));
+      const aLaMain = (raison) => { suite.replaceChildren(...[raison ? h('p', { class: 'petit' }, raison) : null, h('p', { class: 'petit' }, 'Colle cette ligne dans un terminal, puis ferme et rouvre Claude Code :'), aCopier(x.commande), h('p', { class: 'petit' }, `Ou, dans Claude Code, dis : « installe le pack ${x.titre} ».`)].filter(Boolean)); };
+      const bouton = h('button', { class: 'bouton plein', type: 'button', onclick: async () => {
+        if (!p.claude) { aLaMain(''); return; }
+        bouton.disabled = true; bouton.textContent = 'Installation…';
+        try {
+          const r = await appel('/api/packs/installer', { pack: x.id });
+          if (r.installe) { bulle(`Pack ${x.titre} installé.`); etat.packNeuf = x.id; await pagePacks(); return; }
+          aLaMain(r.cli ? `Claude Code n'a pas pu l'installer d'ici${r.raison ? ` (${r.raison})` : ''}.` : '');
+        } catch (e) { bulle(e.message, true); }
+        bouton.disabled = false; bouton.textContent = 'Installer';
+      } }, 'Installer');
+      if (x.installe) { if (etat.packNeuf === x.id) suite.append(h('p', { class: 'essai neuf' }, h('strong', null, 'Installé. '), 'Ferme puis rouvre Claude Code, et il est prêt.')); suite.append(essayer()); }
+      return h('article', { class: `carte pack${x.installe ? ' la' : ''}` },
+        h('header', null, h('span', { class: 'embleme', 'aria-hidden': 'true' }, x.icone), h('div', { class: 'corps' }, h('h3', null, x.titre), h('div', { class: 'petit' }, `${x.skills.length} savoir-faire`)),
+          x.installe ? h('span', { class: 'etiquette ok' }, `Installé${x.version ? ` · ${x.version}` : ''}`) : x.installe === null ? h('span', { class: 'etiquette' }, 'État inconnu') : null),
+        h('p', null, x.pour_qui),
+        h('details', null, h('summary', null, 'Ce qu\'il ajoute à ton assistant'), h('ul', { class: 'liste' }, x.skills.map((s) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, s.nom.replace(/-/g, ' ')), h('div', { class: 'detail' }, s.resume)))))),
+        x.installe ? null : h('div', { class: 'rangee' }, bouton),
+        suite);
+    });
+    const guide = p.claude
+      ? ['Choisis un pack et clique sur « Installer ». Rien d\'autre ne change dans ton Brain.', 'Ferme puis rouvre Claude Code : c\'est là que ton assistant prend ses nouveaux savoir-faire.', 'Dis la phrase d\'essai du pack à ton assistant. C\'est tout.']
+      : ['Choisis un pack et clique sur « Installer » : la ligne à copier s\'affiche. Colle-la dans un terminal — ou demande à ton assistant, dans Claude Code : « installe le pack… ».', 'Ferme puis rouvre Claude Code : c\'est là que ton assistant prend ses nouveaux savoir-faire.', 'Dis la phrase d\'essai du pack à ton assistant. C\'est tout.'];
+    scene().replaceChildren(entete('Packs', `Des métiers en plus pour ${g.assistant}, à ajouter quand tu en as besoin.`),
+      h('div', { class: 'grille g-2' },
+        h('section', { class: 'carte' }, h('h2', null, 'Installer un pack, en trois étapes'), etapes(guide)),
+        h('section', { class: 'carte pile' }, h('h2', null, 'Bon à savoir'),
+          h('div', { class: 'paire' }, h('span', null, 'Le socle (essentiel)'), h('span', null, p.essentiel ? `installé · ${p.essentiel}` : p.etat_connu ? 'pas vu dans Claude Code' : 'état inconnu')),
+          h('div', { class: 'paire' }, h('span', null, 'Packs installés'), h('span', null, p.etat_connu ? `${p.packs.filter((x) => x.installe).length} sur ${p.packs.length}` : 'état inconnu')),
+          h('p', { class: 'petit' }, 'Un pack n\'ajoute que des savoir-faire. Tes fichiers, ta mémoire et tes données restent tels quels, et un pack se retire quand tu veux : dis « retire le pack… » à ton assistant.'),
+          p.claude ? null : h('p', { class: 'petit' }, 'Cette page ne peut pas piloter Claude Code sur cet ordinateur : l\'installation se fait avec une ligne à copier.'))),
+      h('div', { class: 'grille packs' }, cartes));
+  }
+
   // ---------- Réglages ----------
   async function pageReglages() {
     await rafraichir(); const g = etat.general;
@@ -620,17 +810,17 @@
             ].map((t) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, t))))),
           h('section', { class: 'carte' }, h('h2', null, 'À propos'),
             h('div', { class: 'paire' }, h('span', null, 'Brain OS'), h('span', null, `version ${g.version}`)),
-            g.mise_a_jour ? h('div', { class: 'paire' }, h('span', null, 'Mise à jour'), h('span', null, `${g.mise_a_jour} disponible — dis « mets à jour »`)) : null,
+            h('div', { class: 'paire' }, h('span', null, 'Mises à jour'), h('span', null, h('button', { class: 'relire', type: 'button', onclick: () => aller('maj') }, g.mise_a_jour ? `${g.mise_a_jour} disponible : voir` : 'ouvrir'))),
             h('div', { class: 'paire' }, h('span', null, 'Couleurs'), h('span', null, 'dans 00_systeme/interface.json'))))));
   }
 
-  const PAGES = { aujourdhui: pageAujourdhui, parler: pageParler, idees: pageIdees, taches: pageTaches, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, confiance: pageConfiance, reglages: pageReglages };
+  const PAGES = { aujourdhui: pageAujourdhui, parler: pageParler, idees: pageIdees, taches: pageTaches, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, confiance: pageConfiance, packs: pagePacks, maj: pageMaj, reglages: pageReglages };
 
   // ---------- Départ ----------
   if (!code) porte();
   else {
     dessinerBarre();
-    rafraichir().then(() => aller('aujourdhui')).catch((e) => { if (document.getElementById('scene')) scene().replaceChildren(h('div', { class: 'carte' }, h('h2', null, 'Un souci'), h('p', null, e.message))); });
+    rafraichir().then(() => aller(garde.lire('apres-maj', null) ? 'maj' : 'aujourdhui')).catch((e) => { if (document.getElementById('scene')) scene().replaceChildren(h('div', { class: 'carte' }, h('h2', null, 'Un souci'), h('p', null, e.message))); });
     // Les nouvelles notifications arrivent sans recharger la page.
     setInterval(() => { if (document.visibilityState === 'visible' && etat.onglet === 'aujourdhui') pageAujourdhui().catch(() => {}); }, 60000);
   }

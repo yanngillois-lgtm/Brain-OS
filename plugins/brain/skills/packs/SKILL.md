@@ -1,0 +1,37 @@
+---
+name: packs
+description: Présente les packs d'options de Brain OS, aide à choisir, installe ou retire un pack avec l'accord de la personne, et donne la première phrase à essayer. À utiliser pour « quels packs existent ? », « installe le pack ERP », « j'ai besoin de suivre mes clients », « retire le pack studio », « c'est quoi le pack patrimoine ? ».
+---
+
+# Les packs
+
+`brain` désigne `node 00_systeme/moteur/brain.mjs`. Un pack ajoute des savoir-faire (des skills) à l'assistant. Il ne touche ni aux fichiers, ni à la mémoire, ni aux données de la personne.
+
+Elle peut aussi tout faire à la souris : l'onglet **Packs** de l'interface (« lance l'interface ») montre les packs, ce qu'ils ajoutent, et un bouton pour installer. Propose-le si elle préfère cliquer.
+
+## Montrer
+
+`brain packs lister` donne, pour chaque pack : `titre`, `pour_qui`, ses `skills` (nom et résumé), s'il est `installe`, et la phrase à `essayer`.
+
+Ne récite pas le catalogue. Pars de son besoin (« je veux suivre mes clients » → ERP) et présente un ou deux packs, en trois lignes chacun : à qui il sert, ce qu'il ajoute, la phrase à essayer. `installe: null` veut dire que tu ne vois pas d'ici ce qui est installé : dis-le, ne devine pas.
+
+## Installer
+
+1. Redis en une phrase ce que le pack ajoute, et demande son accord.
+2. `brain packs installer <pack>` (`entreprise`, `erp`, `24h`, `studio`, `vie`, `spirit`).
+   - `installe: true` : c'est fait. Le pack est aussi noté dans `00_systeme/brain.json`.
+   - `cli: false` : donne-lui la ligne de `commande` à coller dans un terminal. Rien n'a été installé.
+   - `installe: false` avec une `raison` : lis-la-lui. Si elle parle d'accès au dépôt, voir le skill `mettre-a-jour`, section « Si le dépôt ne répond pas ».
+3. Le guide, en trois étapes : **c'est installé · ferme et rouvre Claude Code · dis « <la phrase à essayer> »**.
+
+Les packs « Patrimoine & Vie » et « Spiritualité » touchent à des parties sensibles : après l'installation, chaque partie demande encore son accord (skill `consentements`).
+
+## Retirer
+
+`brain packs retirer <pack>`, après son accord. Seuls les savoir-faire du pack partent : ce qu'elle a rangé dans son Brain avec ce pack reste en place. Puis : ferme et rouvre Claude Code.
+
+## Règles
+
+- Un pack ne s'installe et ne se retire que lorsqu'elle est là : jamais depuis une routine ni depuis le téléphone. Le moteur le refuse de lui-même.
+- N'installe pas plusieurs packs « au cas où » : un pack à la fois, quand le besoin est là.
+- Ne promets pas ce qu'un pack ne contient pas : tiens-t'en aux skills listés par `brain packs lister`.

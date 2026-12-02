@@ -52,7 +52,7 @@ Commence avec l'essentiel. Ajoute le reste quand tu en as besoin : `claude plugi
 
 | Pack | Ce qu'il apporte | Skills |
 | --- | --- | --- |
-| `brain` — l'essentiel | l'installation, l'assistant, le profil du dirigeant, les idées 💡, les tâches, le journal, la mémoire, les agents créés à la demande, les routines, le brief, la rétrospective, le check, le nettoyage, les outils, le coffre-fort, la sauvegarde chiffrée, les mises à jour, l'interface et la voix, la désinstallation, **le contrôle des actions, les règles, les relances préparées** | 41 |
+| `brain` — l'essentiel | l'installation, l'assistant, le profil du dirigeant, les idées 💡, les tâches, le journal, la mémoire, les agents créés à la demande, les routines, le brief, la rétrospective, le check, le nettoyage, les outils, le coffre-fort, la sauvegarde chiffrée, les mises à jour, les packs, l'interface et la voix, la désinstallation, **le contrôle des actions, les règles, les relances préparées** | 42 |
 | `brain-entreprise` | casquettes, charte graphique, tableau de bord, écosystème IA (méthode SCALE), notes d'appel, réseau, archivage | 8 |
 | `brain-erp` | vues du cockpit, clients et ventes, registre des applis, vibe coding, facturation électronique, RGPD | 6 |
 | `brain-24h` | ton assistant sur ton téléphone (Telegram), sur un serveur | 2 |
@@ -68,7 +68,7 @@ Commence avec l'essentiel. Ajoute le reste quand tu en as besoin : `claude plugi
 - **Trois copies** : ton ordinateur, une copie chiffrée ailleurs, une copie GitHub privée — et un test de restauration.
 - **Ton assistant prépare, tu décides** : il ne publie, n'envoie, ne paie et ne supprime rien sans toi. Depuis la version 1.1, ce n'est plus seulement une consigne : un programme le vérifie avant chaque action dans tes applications, et applique tes règles (« demande-moi toujours avant de… », « tu peux… sans demander »).
 - **Tout se voit** : chaque action faite dans tes applications est notée dans un journal, avec ce qui l'a autorisée. Une action n'est jamais refaite toute seule.
-- **Les mises à jour demandent ton accord**, élément par élément. Tes données ne sont pas touchées.
+- **Les mises à jour demandent ton accord**, élément par élément. Tes données ne sont pas touchées. Depuis la version 1.2, tout se fait dans l'interface : l'onglet « Mises à jour » pour installer une nouvelle version, l'onglet « Packs » pour ajouter un pack d'options.
 - **Tu peux tout effacer** : la désinstallation a quatre verrous et te remet un certificat.
 
 Le détail, et ce que Brain OS ne protège pas : [docs/securite.md](docs/securite.md).

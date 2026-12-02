@@ -1,0 +1,182 @@
+{
+  "packs": [
+    {
+      "id": "entreprise",
+      "icone": "🏢",
+      "titre": "Entreprise+",
+      "pour_qui": "Tu as une activité qui tourne et tu veux la piloter par rôles : marketing, ventes, finances.",
+      "essayer": "Enfile la casquette marketing",
+      "plugin": "brain-entreprise",
+      "resume": "Casquettes, charte graphique, tableau de bord, écosystème IA, notes d'appel, réseau, archivage.",
+      "skills": [
+        {
+          "nom": "archiver",
+          "resume": "Archive un projet, une casquette ou une entreprise avec son bilan, et sait le restaurer."
+        },
+        {
+          "nom": "charte-graphique",
+          "resume": "Importe, range et tient à jour la charte graphique de chaque entreprise à partir d'un site, d'un dépôt GitHub, d'un Design System Claude, de Figma ou de Canva, pour que tous les visuels la respectent."
+        },
+        {
+          "nom": "creer-casquette",
+          "resume": "Crée une casquette — un rôle durable de l'entreprise, comme directeur marketing ou responsable des ventes — avec sa mission, ses limites et ses sources."
+        },
+        {
+          "nom": "ecosysteme-ia",
+          "resume": "Suit et fait grandir l'écosystème IA d'une entreprise (son arbre, brique par brique avec la méthode SCALE) ou de toutes les entreprises ensemble (la forêt et les liens entre elles)."
+        },
+        {
+          "nom": "enfiler-casquette",
+          "resume": "Fait répondre l'assistant sous une casquette précise de l'entreprise, avec ses méthodes, ses limites et ses sources."
+        },
+        {
+          "nom": "notes-appel",
+          "resume": "Transforme l'enregistrement ou la transcription d'un appel en résumé, décisions, tâches et idées rangés dans le Brain, avec leurs sources."
+        },
+        {
+          "nom": "reseau",
+          "resume": "Tient les fiches des personnes et des organisations qui comptent, l'historique des échanges et les engagements pris, et trouve qui peut aider."
+        },
+        {
+          "nom": "tableau-de-bord",
+          "resume": "Donne les chiffres d'une entreprise — chiffre d'affaires, ventes, clients, indicateurs — à partir des outils connectés et des tableaux du Brain."
+        }
+      ]
+    },
+    {
+      "id": "erp",
+      "icone": "📊",
+      "titre": "ERP",
+      "pour_qui": "Tu veux suivre tes clients, tes ventes et tes applis dans des vues sur mesure, comme un petit ERP à toi.",
+      "essayer": "Fais-moi une vue de mon pipeline de ventes",
+      "plugin": "brain-erp",
+      "resume": "Vues du cockpit, clients et ventes, facturation électronique, applis vibe-codées, RGPD des clients.",
+      "skills": [
+        {
+          "nom": "donnees-erp",
+          "resume": "Crée et tient les tableaux de gestion de l'entreprise — clients, opportunités, ventes, dépenses, produits, prestataires — et les relie entre eux."
+        },
+        {
+          "nom": "facturation-electronique",
+          "resume": "Aide à se mettre en règle avec la facturation électronique en France — où elle en est, quelle plateforme agréée choisir, ce qu'il reste à faire — et à suivre ses factures."
+        },
+        {
+          "nom": "registre-applis",
+          "resume": "Tient le registre de toutes les applications créées avec des outils de vibe coding (Lovable, Base44, Bolt, v0, Replit, Claude Code…) — où elles sont, à quoi elles servent, leur état, leurs accès — et les ouvre depuis le cockpit."
+        },
+        {
+          "nom": "rgpd-clients",
+          "resume": "Aide à respecter les données personnelles des clients et des contacts — ce qui est gardé et pourquoi, le registre des traitements, les demandes d'accès ou d'effacement, les sous-traitants."
+        },
+        {
+          "nom": "vibe-coder",
+          "resume": "Prépare et pilote la création d'une application avec un outil de vibe coding (Lovable, Base44, Bolt, v0, Replit, Claude Code) — le cahier des charges, le bon outil, le prompt de départ, puis le suivi version après version."
+        },
+        {
+          "nom": "vues",
+          "resume": "Crée et affiche des vues sur mesure dans le cockpit — tableau, kanban, calendrier, cartes de chiffres — à partir des tableaux du Brain, comme un petit ERP interne."
+        }
+      ]
+    },
+    {
+      "id": "24h",
+      "icone": "📱",
+      "titre": "24 h sur 24",
+      "pour_qui": "Tu veux ton assistant sur ton téléphone, et des routines qui tournent même ordinateur éteint.",
+      "essayer": "Je veux te parler depuis mon téléphone",
+      "plugin": "brain-24h",
+      "resume": "Ton assistant sur ton téléphone (Telegram, WhatsApp) et sur un serveur.",
+      "skills": [
+        {
+          "nom": "canal-messagerie",
+          "resume": "Relie l'assistant au téléphone par Telegram (et explique l'option WhatsApp) pour recevoir le brief et les alertes, déposer une idée ou poser une question quand on n'est pas devant l'ordinateur."
+        },
+        {
+          "nom": "deployer-vps",
+          "resume": "Installe le Brain sur un petit serveur (VPS Hostinger ou autre) pour que les routines et le canal de messagerie tournent 24 h sur 24, même ordinateur éteint, en gardant le serveur fermé et sécurisé."
+        }
+      ]
+    },
+    {
+      "id": "studio",
+      "icone": "🎬",
+      "titre": "Studio",
+      "pour_qui": "Tu crées des vidéos et des visuels, et tu veux les retrouver rangés par entreprise et par projet.",
+      "essayer": "Fais un réel sur ma dernière idée de contenu",
+      "plugin": "brain-studio",
+      "resume": "Montage vidéo et médiathèque par entreprise et par projet.",
+      "skills": [
+        {
+          "nom": "mediatheque",
+          "resume": "Range, retrouve et trie les images, vidéos, sons et visuels générés, par entreprise et par projet, avec une fiche pour chaque média (d'où il vient, le prompt, les droits)."
+        },
+        {
+          "nom": "studio-video",
+          "resume": "Prépare et monte des vidéos courtes — script, découpage, sous-titres, montage simple avec les médias de la médiathèque — et range le résultat par entreprise et par projet."
+        }
+      ]
+    },
+    {
+      "id": "vie",
+      "icone": "🌿",
+      "titre": "Patrimoine & Vie",
+      "pour_qui": "Tu veux aussi ranger ta vie hors du travail : budget, patrimoine, administratif, énergie, projets perso. Chaque partie demande ton accord.",
+      "essayer": "Fais mon bilan patrimonial",
+      "plugin": "brain-vie",
+      "resume": "Patrimoine, immobilier, budget, administratif, santé, vie perso, apprentissage, introspection, accès d'urgence.",
+      "skills": [
+        {
+          "nom": "acces-urgence",
+          "resume": "Prépare la fiche « s'il m'arrive quelque chose » — qui prévenir, où sont les choses importantes, comment un proche de confiance peut reprendre la main — sans jamais y mettre un mot de passe."
+        },
+        {
+          "nom": "admin-impots",
+          "resume": "Tient le calendrier administratif personnel, prépare les déclarations et range les papiers importants — impôts, assurances, contrats, pièces à garder."
+        },
+        {
+          "nom": "apprentissage",
+          "resume": "Organise ce qu'elle apprend — formations suivies, livres, compétences à développer, notes et mise en pratique — avec un plan réaliste et des révisions."
+        },
+        {
+          "nom": "bilan-patrimoine",
+          "resume": "Dresse et suit la photo du patrimoine — ce qu'elle possède, ce qu'elle doit, la répartition, l'évolution — à partir de ce qu'elle déclare."
+        },
+        {
+          "nom": "budget-perso",
+          "resume": "Aide à tenir le budget personnel — revenus, dépenses par grandes catégories, reste à vivre, abonnements, objectifs d'épargne — à partir de ce qu'elle déclare ou d'un relevé qu'elle fournit."
+        },
+        {
+          "nom": "immobilier",
+          "resume": "Suit les biens immobiliers — fiche de chaque bien, loyers, charges, emprunt, travaux, cashflow, échéances — y compris la location courte durée."
+        },
+        {
+          "nom": "introspection",
+          "resume": "Accompagne la connaissance de soi à son rythme — ikigai, valeurs, paradoxes, croyances limitantes, blocages, check-up — à partir de ce qu'elle dit vraiment, sans étiquette ni diagnostic."
+        },
+        {
+          "nom": "sante-energie",
+          "resume": "Aide à suivre son énergie et ses habitudes de vie — sommeil, sport, rythme, rendez-vous de suivi — pour tenir dans la durée, sans jamais poser de diagnostic."
+        },
+        {
+          "nom": "vie-perso",
+          "resume": "Tient la partie vie personnelle du Brain — les proches et les dates qui comptent, les projets de vie, les voyages, la maison, l'équilibre avec le travail."
+        }
+      ]
+    },
+    {
+      "id": "spirit",
+      "icone": "✨",
+      "titre": "Spiritualité",
+      "pour_qui": "Tu aimes prendre du recul avec ton thème natal et les transits du mois, comme support de réflexion.",
+      "essayer": "Fais mon thème natal",
+      "plugin": "brain-spirit",
+      "resume": "Thème natal, révolution solaire et transits, comme outil de réflexion.",
+      "skills": [
+        {
+          "nom": "astrologie",
+          "resume": "Calcule le thème natal, la révolution solaire et les transits du mois à partir de positions astronomiques réelles, puis propose une lecture symbolique reliée à ce que la personne vit, comme support de réflexion."
+        }
+      ]
+    }
+  ]
+}

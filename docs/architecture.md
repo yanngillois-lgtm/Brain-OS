@@ -114,7 +114,7 @@ node 00_systeme/moteur/brain.mjs aide
 | Protéger | `consentement`, `coffre cle/sceller/ouvrir`, `sauvegarde creer/tester/restaurer`, `secrets`, `synchroniser` |
 | Vérifier | `check`, `diagnostic`, `budget`, `valeur` |
 | Automatiser | `routines lister/lancer/tic/planifier/creer/regler`, `notifier`, `telegram …` |
-| Faire évoluer | `maj verifier/nouveautes/appliquer/revenir/reporter`, `desinstaller …` |
+| Faire évoluer | `maj verifier/etat/nouveautes/appliquer/ajouter/plugins/revenir/reporter`, `packs lister/installer/retirer`, `desinstaller …` |
 | Faire confiance | `regles lister/ajouter/retirer/lecture/tester`, `consignes …`, `actions lister/verifier`, `relances preparer/lister/repondre/pause`, `garde` |
 | Voir | `interface` |
 
@@ -153,7 +153,15 @@ Le tableau `relances` tient une ligne par **affaire**, repérée par une clé st
 
 ### L'interface
 
-`brain interface` ouvre une page sur `127.0.0.1` : le brief, les priorités, les idées, les tâches, les vues, l'équipe, les routines, les outils, et la voix. Depuis cette page, l'assistant lit le Brain et range une idée ou une tâche — rien d'autre (`reglages/voix.json`).
+`brain interface` ouvre une page sur `127.0.0.1` : le brief, les priorités, les idées, les tâches, les vues, l'équipe, les routines, les outils, la confiance, les packs, les mises à jour et la voix. Depuis cette page, l'assistant lit le Brain et range une idée ou une tâche — rien d'autre (`reglages/voix.json`).
+
+### Les mises à jour et les packs (version 1.2)
+
+- **Repérer.** `maj verifier` interroge la branche principale du dépôt (`git ls-remote`). Si elle a avancé, le moteur en garde une copie dans le dossier privé de l'ordinateur (`~/.brain-os/kit`, hors du Brain) et y lit `VERSION` et `nouveautes.json`. Aucune étiquette n'est nécessaire. Rien n'est installé à cette étape.
+- **Installer.** `maj appliquer` archive l'ancien moteur dans `archives/moteur/`, remplace `00_systeme/moteur/` par celui du kit, ajoute les éléments choisis sans écraser un fichier de la personne. `maj plugins` met à jour les plugins de Claude Code (`claude plugin update`). Ce qui est décoché reste de côté (`maj ajouter`).
+- **Dans l'interface**, l'onglet « Mises à jour » enchaîne ces étapes ; après l'installation, le serveur libère son port et relance l'interface avec le nouveau moteur, sur le même port et avec le même code d'accès : la page ouverte revient d'elle-même.
+- **Les packs.** `packs.json` (fabriqué par `scripts/catalogue.mjs` à partir des skills) décrit chaque pack. `packs installer` appelle `claude plugin install` ; si la commande `claude` n'est pas accessible, l'interface et le skill donnent la ligne à copier. L'état installé se lit dans `installed_plugins.json` de Claude Code.
+- **Jamais sans la personne** : `maj appliquer`, `maj plugins`, `maj ajouter`, `packs installer` et `packs retirer` refusent de tourner depuis une routine, la voix ou le téléphone.
 
 ## Les liens entre skills
 

@@ -10,7 +10,7 @@ Le dépôt est privé. Pour qu'un élève puisse l'installer, il faut l'une de c
 2. **Créer une organisation GitHub** pour l'école, avec une équipe « élèves » en lecture sur le dépôt. Mieux à partir d'une dizaine d'élèves.
 3. **Rendre le dépôt public.** Le plus simple pour eux ; le kit devient alors visible de tous.
 
-Attention : la vérification quotidienne des mises à jour (`brain maj verifier`) interroge le dépôt. Un élève qui perd l'accès ne verra plus les nouvelles versions, mais son Brain continue de fonctionner.
+Attention : la vérification des mises à jour (`brain maj verifier`, et le bouton « Vérifier maintenant » de l'interface) interroge le dépôt avec `git` et le compte GitHub de l'ordinateur de l'élève. Un élève qui n'a pas ou plus l'accès voit « dépôt injoignable » : il ne reçoit plus les nouvelles versions ni les packs, mais son Brain continue de fonctionner.
 
 ## Avant de publier
 
@@ -76,14 +76,20 @@ Le même numéro à trois endroits (le vérificateur le contrôle) :
 ## Publier
 
 ```bash
-git add -A && git commit -m "Brain OS 1.1.0"
-git tag v1.1.0
-git push origin main --tags
+node scripts/catalogue.mjs          # si un skill d'un pack a été ajouté, retiré ou renommé
+git add -A && git commit -m "Brain OS 1.3.0"
+git push origin main
 ```
 
-C'est l'étiquette `vX.Y.Z` que les Brains des élèves repèrent. Sans étiquette, personne n'est prévenu.
+**Depuis la 1.2.0, c'est tout.** Les Brains lisent le numéro de version sur la branche `main` : dès que tu pousses un nouveau numéro, la vérification quotidienne de chaque élève le voit, et l'onglet « Mises à jour » de son interface lui propose de l'installer. Tant que le numéro ne change pas, personne n'est dérangé : tu peux pousser des corrections de documentation sans prévenir tout le monde.
 
-> **Les étiquettes `v1.0.0` et `v1.1.0` restent à poser** : elles n'ont pas pu l'être automatiquement. Pour la version en cours : `git tag v1.1.0 && git push origin v1.1.0`, ou sur GitHub › Releases › *Draft a new release* › étiquette `v1.1.0`. C'est cette étiquette qui prévient les Brains déjà installés qu'une mise à jour existe.
+Une étiquette (`git tag v1.3.0 && git push origin v1.3.0`) reste utile pour toi, comme repère, et pour les Brains installés **avant la 1.2.0**, qui cherchent encore une étiquette. Ceux-là font leur première mise à jour en disant « mets à jour Brain OS » dans Claude Code.
+
+## Ajouter ou changer un pack
+
+1. Les skills dans `plugins/brain-<pack>/skills/`, le plugin dans `.claude-plugin/marketplace.json`.
+2. Sa fiche pour l'élève dans `scripts/catalogue.mjs` (`PACKS` : icône, titre, « pour qui », phrase à essayer).
+3. `node scripts/catalogue.mjs` : refait `plugins/brain/moteur/packs.json`, ce que l'onglet « Packs » affiche. Le vérificateur refuse un catalogue qui n'est plus à jour.
 
 ## Ajouter un skill
 

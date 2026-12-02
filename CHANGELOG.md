@@ -1,5 +1,18 @@
 # Journal des versions
 
+## 1.2.0 — 2 décembre 2026
+
+Deux nouveaux espaces dans l'interface, pour que l'élève suive le kit sans passer par le terminal.
+
+- **L'espace « Mises à jour ».** La version installée, la version disponible, ce qu'elle change, un choix élément par élément, et un bouton « Installer ». L'ancien moteur est gardé, l'interface redémarre toute seule avec le nouveau, les skills sont mis à jour dans Claude Code, et un bouton permet de revenir à la version d'avant. Ce qui a été décoché reste « de côté » et peut s'ajouter plus tard.
+- **L'espace « Packs ».** Les six packs d'options : à qui chacun sert, les savoir-faire qu'il ajoute, s'il est installé, un bouton « Installer », un guide en trois étapes et la première phrase à essayer. Quand la page ne peut pas piloter Claude Code, elle donne la ligne à copier.
+- **Plus besoin d'étiquette de version.** Un Brain lit la version sur la branche principale du dépôt : dès que le dépôt avance avec un nouveau numéro, la vérification quotidienne le voit. La nouvelle version est gardée dans le dossier privé de l'ordinateur, hors du Brain, jusqu'à l'accord de la personne.
+- Un skill : `packs`. Le skill `mettre-a-jour` suit le nouveau chemin. Le pack essentiel passe à 42 skills, le kit à 70.
+- Commandes du moteur : `maj etat`, `maj plugins`, `maj ajouter`, `packs lister | installer | retirer`.
+- Une mise à jour, un pack ou un élément ne s'installe jamais depuis une routine, la voix ou le téléphone : le moteur le refuse.
+
+**À savoir** : un Brain installé avant la 1.2.0 cherche encore une étiquette de version. Sa première mise à jour se fait en disant « mets à jour Brain OS » dans Claude Code ; ensuite, l'espace « Mises à jour » prend le relais. **Vérifié avec le vrai Claude Code (2.1.332, Linux)** : installer, lister, mettre à jour et retirer un pack par le moteur, le kit étant ajouté depuis un dossier. **Pas encore vérifié** : la même chose depuis le dépôt GitHub privé sur le poste d'un élève, sous Windows et macOS (là, les tests automatiques utilisent un Claude Code de substitution).
+
 ## 1.1.1 — 1er décembre 2026
 
 - **L'onglet Tâches en cliquer-glisser.** Trois colonnes — À faire, En cours, Fait — et une carte se déplace de l'une à l'autre à la souris. Dans une colonne, ce qui est en retard passe en premier, puis les priorités.

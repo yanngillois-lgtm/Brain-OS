@@ -1,5 +1,33 @@
 [
   {
+    "version": "1.2.0",
+    "date": "2026-12-02",
+    "resume": "Deux nouveaux espaces dans l'interface : « Mises à jour », pour installer une nouvelle version en deux clics, et « Packs », pour ajouter un pack d'options avec un guide en trois étapes.",
+    "elements": [
+      {
+        "id": "espace-mises-a-jour",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "L'espace « Mises à jour » de l'interface : tu vois quand une nouvelle version est sortie, ce qu'elle change, tu choisis ce que tu ajoutes, et tu l'installes d'un clic. L'interface redémarre toute seule, et tu peux revenir à la version d'avant.",
+        "actions": []
+      },
+      {
+        "id": "espace-packs",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "L'espace « Packs » de l'interface : chaque pack d'options avec ce qu'il ajoute à ton assistant, un bouton pour l'installer, et la première phrase à essayer.",
+        "actions": []
+      },
+      {
+        "id": "detection-sans-etiquette",
+        "type": "amelioration",
+        "pack": "essentiel",
+        "titre": "Ton Brain repère une nouvelle version dès qu'elle est publiée, et met aussi à jour les skills dans Claude Code.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.1.1",
     "date": "2026-12-01",
     "resume": "Dans l'interface, tes tâches se déplacent d'une colonne à l'autre en cliquer-glisser.",

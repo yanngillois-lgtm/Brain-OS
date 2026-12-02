@@ -23,7 +23,7 @@ Présente par pack, avec une phrase par skill. Ne récite pas tout : commence pa
 | Patrimoine & Vie | `brain-vie` | patrimoine, finances perso, santé, apprentissage, introspection |
 | Spiritualité | `brain-spirit` | astrologie |
 
-Activer : `claude plugin install <plugin>@brain-os`, puis ajoute le pack à `packs` dans `00_systeme/brain.json`. Désactiver : `claude plugin uninstall <plugin>@brain-os`. Ses données restent dans le Brain.
+Présenter, installer ou retirer un pack : skill `packs` (`brain packs lister`, `brain packs installer <pack>`, `brain packs retirer <pack>`). Les données d'un pack retiré restent dans le Brain.
 Un pack « Patrimoine & Vie » ou « Spiritualité » demande aussi les accords correspondants : skill `consentements`.
 
 ## « Fais-en un skill »

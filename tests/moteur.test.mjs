@@ -17,17 +17,36 @@ const BRAIN = path.join(TMP, 'Mon Brain'); // un espace exprès : les chemins de
 // Un faux « claude » pour tester les routines sans appeler l'IA.
 const FAUX = path.join(TMP, 'faux-claude.mjs');
 fs.writeFileSync(FAUX, `#!/usr/bin/env node
+import fs from 'node:fs'; import path from 'node:path';
+const a = process.argv.slice(2);
+if (a[0] === '--version') { console.log('0.0.0 (faux)'); process.exit(0); }
+if (a[0] === 'plugin') {
+  // Comme Claude Code : il tient la liste des plugins installés dans son dossier de réglages.
+  const f = path.join(process.env.CLAUDE_CONFIG_DIR, 'plugins', 'installed_plugins.json');
+  const d = JSON.parse(fs.readFileSync(f, 'utf8'));
+  if (a[1] === 'install') d.plugins[a[2]] = [{ scope: 'user', installPath: 'x', version: '9.9.1' }];
+  if (a[1] === 'uninstall') delete d.plugins[a[2]];
+  if (a[1] === 'update' && d.plugins[a[2]]) d.plugins[a[2]][0].version = '9.9.1';
+  fs.writeFileSync(f, JSON.stringify(d));
+  process.exit(0);
+}
 let e=''; process.stdin.on('data',d=>e+=d); process.stdin.on('end',()=>{
   process.stdout.write(JSON.stringify({is_error:false,result:'Fait.\\nNOTIFICATION: '+(e.includes('pouls')?'RIEN':'Trois priorités aujourd\\'hui.'),total_cost_usd:0.02,session_id:'s1'}));
 });`);
 fs.chmodSync(FAUX, 0o755);
 // Sous Windows, un script ne se lance pas tout seul : on passe par node.
 const CLAUDE = process.platform === 'win32' ? `node "${FAUX}"` : FAUX;
+// Le dossier de réglages d'un faux Claude Code, et un faux dépôt : les tests ne touchent ni au vrai Claude Code ni à internet.
+const REGLAGES_CLAUDE = path.join(TMP, 'reglages-claude');
+fs.mkdirSync(path.join(REGLAGES_CLAUDE, 'plugins'), { recursive: true });
+fs.writeFileSync(path.join(REGLAGES_CLAUDE, 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: { 'brain@brain-os': [{ scope: 'user', installPath: 'x', version: '1.0.0' }], 'autre@ailleurs': [{ scope: 'user', installPath: 'y', version: '3.0.0' }] } }));
+const DEPOT = path.join(TMP, 'depot du kit');
+const ISOLE = { BRAIN_OS_PRIVE: PRIVE, BRAIN_OS_CLAUDE: CLAUDE, BRAIN_OS_AUTOMATIQUE: '', CLAUDE_CONFIG_DIR: REGLAGES_CLAUDE, BRAIN_OS_DEPOT: DEPOT };
 
 function brain(args, { dans = BRAIN, env = {}, entree } = {}) {
   const r = spawnSync(process.execPath, [MOTEUR, ...args], {
     cwd: fs.existsSync(dans) ? dans : TMP, encoding: 'utf8', input: entree,
-    env: { ...process.env, BRAIN_OS_PRIVE: PRIVE, BRAIN_OS_CLAUDE: CLAUDE, BRAIN_OS_AUTOMATIQUE: '', ...env },
+    env: { ...process.env, ...ISOLE, ...env },
   });
   let json = null;
   try { json = JSON.parse(r.stdout); } catch { /* texte */ }
@@ -224,6 +243,101 @@ test('mises à jour : nouveautés, installation choisie, données intactes, reto
   assert.equal(brain(['maj', 'reporter', '--jours', '7']).code, 0);
 });
 
+test('mises à jour sans étiquette : le dépôt avance, le Brain le voit, garde la copie hors de lui, et n\'installe rien seul', () => {
+  const actuelle = fs.readFileSync(path.join(RACINE, 'plugins/brain/moteur/VERSION'), 'utf8').trim();
+  // Un dépôt « en avance » : le même kit, un numéro plus grand, une routine en plus. Aucune étiquette.
+  fs.cpSync(path.join(RACINE, 'plugins/brain/moteur'), path.join(DEPOT, 'plugins/brain/moteur'), { recursive: true });
+  fs.copyFileSync(path.join(RACINE, '.gitattributes'), path.join(DEPOT, '.gitattributes'));
+  const m = path.join(DEPOT, 'plugins/brain/moteur');
+  fs.writeFileSync(path.join(m, 'VERSION'), '9.9.1\n');
+  fs.writeFileSync(path.join(m, 'modeles/routines/point-du-vendredi.md'), '---\ntype: routine\nnom: point-du-vendredi\nquand: a-la-demande\nactif: oui\n---\n\nLe point du vendredi.\n');
+  const avant = JSON.parse(fs.readFileSync(path.join(m, 'nouveautes.json'), 'utf8'));
+  fs.writeFileSync(path.join(m, 'nouveautes.json'), JSON.stringify([{ version: '9.9.1', elements: [
+    { id: 'dans-le-moteur', type: 'amelioration', pack: 'essentiel', titre: 'Une amélioration du moteur', actions: [] },
+    { id: 'point-du-vendredi', type: 'nouveau', pack: 'essentiel', titre: 'Le point du vendredi', actions: [{ type: 'routine', fichier: 'point-du-vendredi.md' }] }] }, ...avant]));
+  const git = (...a) => { const r = spawnSync('git', ['-c', 'user.name=essai', '-c', 'user.email=essai@example.com', ...a], { cwd: DEPOT, encoding: 'utf8' }); assert.equal(r.status, 0, `git ${a[0]} : ${r.stderr}`); };
+  git('init', '-q'); git('add', '-A'); git('commit', '-q', '-m', 'Brain OS 9.9.1');
+
+  const sans = brain(['maj', 'verifier'], { env: { BRAIN_OS_DEPOT: path.join(TMP, 'nulle-part') } }).json;
+  assert.equal(sans.joignable, false, 'un dépôt injoignable se dit, il ne casse rien');
+  assert.equal(brain(['maj', 'etat']).json.a_jour, true, 'sans nouvelle version sous la main, rien à proposer');
+
+  const v = brain(['maj', 'verifier']).json;
+  assert.equal(v.disponible, '9.9.1');
+  assert.equal(v.nouvelle_version, true);
+  assert.equal(fs.readFileSync(path.join(PRIVE, 'kit/plugins/brain/moteur/VERSION'), 'utf8').trim(), '9.9.1', 'la copie du kit est gardée dans le dossier privé');
+  assert.ok(!fs.existsSync(path.join(PRIVE, 'kit/.git')));
+  assert.equal(lire('00_systeme/moteur/VERSION').trim(), actuelle, 'vérifier n\'installe rien');
+
+  let e = brain(['maj', 'etat']).json;
+  assert.equal(e.disponible, '9.9.1');
+  assert.deepEqual(e.elements.map((x) => x.id), ['dans-le-moteur', 'point-du-vendredi']);
+  assert.deepEqual(e.plugins, [{ nom: 'brain', version: '1.0.0', a_jour: false }], 'seuls les plugins de Brain OS sont regardés');
+  assert.match(brain(['maj', 'appliquer'], { env: ROUTINE }).erreur, /lorsque la personne est là/);
+  assert.match(brain(['maj', 'plugins'], { env: ROUTINE }).erreur, /lorsque la personne est là/);
+  assert.equal(lire('00_systeme/moteur/VERSION').trim(), actuelle, 'une routine n\'installe jamais une mise à jour');
+
+  // Elle installe, sans cocher la routine : celle-ci reste de côté, et s'ajoute plus tard.
+  const identite = lire('00_systeme/moi/identite.md');
+  const r = brain(['maj', 'appliquer']);
+  assert.equal(r.code, 0, r.erreur);
+  assert.equal(r.json.vers, '9.9.1');
+  assert.equal(lire('00_systeme/moi/identite.md'), identite, 'les données ne bougent pas');
+  assert.ok(!existe('00_systeme/routines/point-du-vendredi.md'));
+  e = brain(['maj', 'etat']).json;
+  assert.equal(e.a_jour, true);
+  assert.deepEqual(e.en_attente.map((x) => x.id), ['point-du-vendredi']);
+  assert.match(brain(['maj', 'ajouter', 'point-du-vendredi'], { env: ROUTINE }).erreur, /lorsque la personne est là/);
+  assert.equal(brain(['maj', 'ajouter', 'point-du-vendredi']).code, 0);
+  assert.ok(existe('00_systeme/routines/point-du-vendredi.md'));
+  assert.equal(brain(['maj', 'etat']).json.en_attente.length, 0);
+
+  // Les skills suivent : les plugins de Claude Code sont mis à jour, ou les lignes à copier sont données.
+  const p = brain(['maj', 'plugins']).json;
+  assert.equal(p.cli, true); assert.equal(p.ok, true, JSON.stringify(p));
+  assert.equal(brain(['maj', 'etat']).json.plugins[0].a_jour, true);
+  const main = brain(['maj', 'plugins'], { env: { BRAIN_OS_CLAUDE: path.join(TMP, 'pas-de-claude') } }).json;
+  assert.equal(main.cli, false);
+  assert.deepEqual(main.commandes, ['claude plugin marketplace update brain-os', 'claude plugin update brain@brain-os']);
+
+  // Retour à la version d'avant : la nouvelle reste proposée (l'interface s'en sert plus bas).
+  assert.equal(brain(['maj', 'revenir']).json.revenu_a, actuelle);
+  assert.equal(brain(['maj', 'etat']).json.disponible, '9.9.1');
+});
+
+test('les packs : le catalogue, l\'installation par Claude Code, la ligne à copier sinon, et jamais sans la personne', () => {
+  const l = brain(['packs', 'lister']).json;
+  assert.deepEqual(l.packs.map((p) => p.id), ['entreprise', 'erp', '24h', 'studio', 'vie', 'spirit']);
+  for (const p of l.packs) {
+    assert.ok(p.titre && p.pour_qui && p.essayer && p.skills.length > 0, `fiche incomplète : ${p.id}`);
+    assert.equal(p.skills.length, fs.readdirSync(path.join(RACINE, 'plugins', p.plugin, 'skills')).length, `le catalogue ne suit plus les skills de ${p.plugin}`);
+    assert.equal(p.installe, false);
+  }
+  assert.equal(l.claude, true);
+  assert.match(brain(['packs', 'installer', 'erp'], { env: ROUTINE }).erreur, /lorsque la personne est là/);
+  assert.equal(brain(['packs', 'installer', 'inconnu']).code, 1);
+
+  const main = brain(['packs', 'installer', 'erp'], { env: { BRAIN_OS_CLAUDE: path.join(TMP, 'pas-de-claude') } }).json;
+  assert.equal(main.installe, false); assert.equal(main.cli, false);
+  assert.equal(main.commande, 'claude plugin install brain-erp@brain-os');
+
+  const r = brain(['packs', 'installer', 'erp']).json;
+  assert.equal(r.installe, true, JSON.stringify(r));
+  assert.ok(r.essayer);
+  assert.ok(JSON.parse(lire('00_systeme/brain.json')).packs.includes('erp'), 'le Brain note le pack');
+  assert.equal(brain(['packs', 'lister']).json.packs.find((p) => p.id === 'erp').installe, true);
+
+  assert.match(brain(['packs', 'retirer', 'erp'], { env: ROUTINE }).erreur, /lorsque la personne est là/);
+  assert.equal(brain(['packs', 'retirer', 'erp']).json.retire, true);
+  assert.ok(!JSON.parse(lire('00_systeme/brain.json')).packs.includes('erp'));
+  assert.equal(brain(['packs', 'lister']).json.packs.find((p) => p.id === 'erp').installe, false);
+
+  // Sans la liste de Claude Code, on ne devine pas : l'état est « inconnu ».
+  const inconnu = brain(['packs', 'lister'], { env: { CLAUDE_CONFIG_DIR: path.join(TMP, 'rien') } }).json;
+  assert.equal(inconnu.etat_connu, false);
+  assert.equal(inconnu.packs[0].installe, null);
+});
+
 test('outils, journal, diagnostic anonyme', () => {
   assert.equal(brain(['outils', 'regler', 'Stripe', '--etat', 'connecte', '--skill', 'stripe-cli', '--sert-a', 'ventes et paiements', '--exemples', 'mes ventes du mois|crée un lien de paiement']).code, 0);
   assert.match(lire('00_systeme/outils/README.md'), /Stripe \| ✅ connecté/);
@@ -391,7 +505,7 @@ test('l\'interface : fermée sans code, fermée aux autres hôtes, et elle ne se
   const { spawn } = await import('node:child_process');
   const port = 4300 + Math.floor(Math.random() * 400);
   const serveur = spawn(process.execPath, [path.join(BRAIN, '00_systeme/moteur/brain.mjs'), 'interface', '--port', String(port), '--sans-ouvrir'], {
-    cwd: BRAIN, env: { ...process.env, BRAIN_OS_PRIVE: PRIVE, BRAIN_OS_CLAUDE: CLAUDE, BRAIN_OS_AUTOMATIQUE: '' },
+    cwd: BRAIN, env: { ...process.env, ...ISOLE },
   });
   try {
     const code = await new Promise((ok, ko) => {
@@ -417,7 +531,35 @@ test('l\'interface : fermée sans code, fermée aux autres hôtes, et elle ne se
     const reponse = await (await fetch(`${base}/api/demande`, { method: 'POST', headers: { 'x-brain-code': code, 'content-type': 'application/json' }, body: JSON.stringify({ texte: 'Où j\'en suis ?' }) })).json();
     assert.match(reponse.texte, /Fait/);
     assert.equal(reponse.session, 's1');
-  } finally { serveur.kill(); }
+
+    // Les espaces « Packs » et « Mises à jour »
+    const h = { 'x-brain-code': code, 'content-type': 'application/json' };
+    assert.equal((await fetch(`${base}/api/packs`)).status, 401);
+    const packs = await (await fetch(`${base}/api/packs`, { headers: h })).json();
+    assert.equal(packs.packs.length, 6);
+    const pose = await (await fetch(`${base}/api/packs/installer`, { method: 'POST', headers: h, body: JSON.stringify({ pack: 'studio' }) })).json();
+    assert.equal(pose.installe, true, JSON.stringify(pose));
+    const maj = await (await fetch(`${base}/api/maj`, { headers: h })).json();
+    assert.equal(maj.disponible, '9.9.1');
+    assert.ok(maj.plugins.some((p) => p.titre === 'Pack Studio'));
+    assert.equal((await fetch(`${base}/api/maj/appliquer`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status, 401, 'sans code, rien ne s\'installe');
+    assert.equal((await fetch(`${base}/api/maj/appliquer`, { method: 'POST', headers: { ...h, origin: 'https://ailleurs.example' }, body: '{}' })).status, 403, 'une autre page ne peut pas lancer une mise à jour');
+    const fait = await (await fetch(`${base}/api/maj/appliquer`, { method: 'POST', headers: h, body: JSON.stringify({ elements: [] }) })).json();
+    assert.equal(fait.vers, '9.9.1'); assert.equal(fait.relancer, true);
+    // L'interface redémarre seule avec le nouveau moteur : même adresse, même code d'accès.
+    let apres = null;
+    for (let i = 0; i < 60 && !apres; i += 1) {
+      await new Promise((ok) => { setTimeout(ok, 500); });
+      try { const e = await (await fetch(`${base}/api/etat`, { headers: h })).json(); if (e.lancement && e.lancement !== etat.lancement) apres = e; } catch { /* elle redémarre */ }
+    }
+    assert.ok(apres, 'l\'interface doit revenir seule après la mise à jour');
+    assert.equal(apres.version, '9.9.1');
+    assert.equal(apres.prenom, 'Léa');
+  } finally {
+    serveur.kill();
+    // L'interface relancée s'arrête quand celle qui l'a lancée disparaît : on attend qu'elle ait rendu le dossier.
+    for (let i = 0; i < 40; i += 1) { try { await fetch(`http://127.0.0.1:${port}/`); await new Promise((ok) => { setTimeout(ok, 250); }); } catch { break; } }
+  }
 });
 
 test('désinstaller : les quatre verrous tiennent', () => {
