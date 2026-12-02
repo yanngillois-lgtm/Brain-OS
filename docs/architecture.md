@@ -153,7 +153,7 @@ Le tableau `relances` tient une ligne par **affaire**, repérée par une clé st
 
 ### L'interface
 
-`brain interface` ouvre une page sur `127.0.0.1` : le brief, les priorités, les idées, les tâches, les vues, l'équipe, les routines, les outils, la confiance, les packs, les mises à jour et la voix. Depuis cette page, l'assistant lit le Brain et range une idée ou une tâche — rien d'autre (`reglages/voix.json`).
+`brain interface` ouvre une page sur `127.0.0.1` : le brief, les priorités, les idées, les tâches, les vues, l'équipe, les routines, les outils, la confiance, les packs, le pack 24 h sur 24 (à part : téléphone et serveur), les mises à jour et la voix. Le menu range ces rubriques en trois axes repliables. Depuis cette page, l'assistant lit le Brain et range une idée ou une tâche — rien d'autre (`reglages/voix.json`).
 
 ### Les mises à jour et les packs (version 1.2)
 

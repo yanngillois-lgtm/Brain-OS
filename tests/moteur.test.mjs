@@ -313,6 +313,7 @@ test('les packs : le catalogue, l\'installation par Claude Code, la ligne à cop
     assert.equal(p.skills.length, fs.readdirSync(path.join(RACINE, 'plugins', p.plugin, 'skills')).length, `le catalogue ne suit plus les skills de ${p.plugin}`);
     assert.equal(p.installe, false);
   }
+  assert.deepEqual(l.packs.filter((p) => p.a_part).map((p) => p.id), ['24h'], 'le pack 24 h sur 24 est le seul à part');
   assert.equal(l.claude, true);
   assert.match(brain(['packs', 'installer', 'erp'], { env: ROUTINE }).erreur, /lorsque la personne est là/);
   assert.equal(brain(['packs', 'installer', 'inconnu']).code, 1);

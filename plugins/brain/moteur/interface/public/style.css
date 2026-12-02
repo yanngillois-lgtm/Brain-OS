@@ -52,13 +52,36 @@ h1, h2, h3, p { margin: 0; }
 /* ---------- La barre ---------- */
 .barre {
   position: sticky; top: 0; height: 100vh;
-  display: flex; flex-direction: column; gap: 4px;
-  padding: 22px 14px;
+  display: flex; flex-direction: column;
+  padding: 22px 0 18px;
   border-right: 1px solid var(--trait);
   background: rgba(2, 6, 23, 0.42);
   backdrop-filter: blur(14px);
 }
-.marque { display: flex; align-items: center; gap: 12px; padding: 4px 10px 22px; }
+.marque { display: flex; align-items: center; gap: 12px; padding: 4px 24px 16px; flex: none; }
+/* Le menu défile tout seul quand la fenêtre est trop basse ; le nom en haut et le pied restent en place. */
+.menu { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 14px 10px; display: flex; flex-direction: column; gap: 6px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.16) transparent; }
+.menu::-webkit-scrollbar { width: 8px; }
+.menu::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 99px; }
+.menu::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.26); }
+.groupe-titre {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 12px 7px;
+  border: 0; border-radius: 10px; background: transparent; cursor: pointer;
+  color: var(--discret); font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; text-align: left;
+  transition: color 0.15s;
+}
+.groupe-titre:hover { color: var(--texte); }
+.groupe-titre > span:first-child { flex: 1; }
+.groupe-titre svg { width: 14px; height: 14px; flex: none; transition: transform 0.2s ease; }
+.groupe-titre .signe { display: none; width: 8px; height: 8px; border-radius: 50%; background: var(--doux); flex: none; }
+.groupe-titre .signe.vif { background: var(--degrade); box-shadow: 0 0 10px color-mix(in srgb, var(--milieu) 60%, transparent); }
+.groupe.replie .groupe-titre svg { transform: rotate(-90deg); }
+.groupe.replie .groupe-titre .signe { display: block; }
+.groupe.replie.ici .groupe-titre { color: var(--texte); }
+.groupe-liste { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.2s ease; }
+.groupe-liste > div { min-height: 0; overflow: hidden; display: grid; gap: 4px; }
+.groupe.replie .groupe-liste { grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 0.2s ease, visibility 0s 0.2s; }
+.onglet:focus-visible { outline-offset: -2px; }
 .marque .pastille { width: 34px; height: 34px; border-radius: 50%; background: var(--degrade); box-shadow: 0 0 26px color-mix(in srgb, var(--milieu) 55%, transparent); flex: none; }
 .marque .nom { font-weight: 800; font-size: 18px; letter-spacing: -0.02em; }
 .marque .sous { font-size: 11.5px; color: var(--discret); margin-top: -2px; }
@@ -74,7 +97,7 @@ h1, h2, h3, p { margin: 0; }
 .onglet[aria-current="page"] { background: var(--carte-haut); color: var(--texte); box-shadow: inset 0 0 0 1px var(--trait); }
 .onglet[aria-current="page"] svg { color: var(--milieu); }
 .onglet .compte { margin-left: auto; font-size: 11.5px; padding: 1px 8px; border-radius: 99px; background: var(--carte-haut); color: var(--doux); }
-.barre .pied { margin-top: auto; padding: 12px 10px 0; font-size: 11.5px; color: var(--discret); }
+.barre .pied { flex: none; padding: 12px 24px 0; font-size: 11.5px; color: var(--discret); border-top: 1px solid var(--trait); }
 .barre .pied .verrou { display: flex; gap: 8px; align-items: flex-start; }
 .barre .pied svg { width: 14px; height: 14px; flex: none; margin-top: 2px; }
 
@@ -298,6 +321,10 @@ table.tableau { width: 100%; border-collapse: collapse; }
 .pack details .liste { margin-top: 6px; }
 .pack details .ligne { padding: 8px 0; }
 .pack .suite:empty { display: none; }
+.etage { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.etage h2 { margin: 0; }
+.grand .embleme { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; flex: none; background: rgba(2, 6, 23, 0.4); border: 1px solid var(--trait); }
+.grand > span:last-child { flex: 1; min-width: 0; }
 .essai { padding: 10px 12px; border-radius: 12px; background: rgba(2, 6, 23, 0.4); border: 1px solid var(--trait); font-size: 13.5px; }
 .essai.neuf { border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
 
@@ -313,7 +340,9 @@ table.tableau { width: 100%; border-collapse: collapse; }
 @media (max-width: 920px) {
   .app { grid-template-columns: 1fr; }
   .barre { position: fixed; inset: auto 0 0 0; height: auto; flex-direction: row; padding: 6px 8px; border-right: 0; border-top: 1px solid var(--trait); overflow-x: auto; z-index: 5; background: rgba(2, 6, 23, 0.9); }
-  .marque, .barre .pied { display: none; }
+  .marque, .barre .pied, .groupe-titre { display: none; }
+  /* Sur téléphone, la barre du bas montre toutes les rubriques à la suite : les axes ne se replient pas. */
+  .menu, .groupe, .groupe-liste, .groupe.replie .groupe-liste, .groupe-liste > div { display: contents; visibility: visible; }
   .onglet { flex-direction: column; gap: 3px; font-size: 10.5px; padding: 7px 10px; min-width: 64px; text-align: center; }
   .onglet .compte { display: none; }
   .scene { padding: 22px 16px 110px; }

@@ -13,7 +13,9 @@ const CIBLE = path.join(RACINE, 'plugins/brain/moteur/packs.json');
 const PACKS = [
   { id: 'entreprise', icone: '🏢', titre: 'Entreprise+', pour_qui: 'Tu as une activité qui tourne et tu veux la piloter par rôles : marketing, ventes, finances.', essayer: 'Enfile la casquette marketing' },
   { id: 'erp', icone: '📊', titre: 'ERP', pour_qui: 'Tu veux suivre tes clients, tes ventes et tes applis dans des vues sur mesure, comme un petit ERP à toi.', essayer: 'Fais-moi une vue de mon pipeline de ventes' },
-  { id: '24h', icone: '📱', titre: '24 h sur 24', pour_qui: 'Tu veux ton assistant sur ton téléphone, et des routines qui tournent même ordinateur éteint.', essayer: 'Je veux te parler depuis mon téléphone' },
+  // « a_part » : ce pack ne fait pas qu'ajouter des savoir-faire, il sort l'assistant de l'ordinateur (téléphone, serveur).
+  // L'interface lui donne son propre onglet, « 24 h sur 24 », hors de la grille des packs.
+  { id: '24h', icone: '📱', titre: '24 h sur 24', a_part: true, pour_qui: 'Tu veux ton assistant sur ton téléphone, et des routines qui tournent même ordinateur éteint.', essayer: 'Je veux te parler depuis mon téléphone' },
   { id: 'studio', icone: '🎬', titre: 'Studio', pour_qui: 'Tu crées des vidéos et des visuels, et tu veux les retrouver rangés par entreprise et par projet.', essayer: 'Fais un réel sur ma dernière idée de contenu' },
   { id: 'vie', icone: '🌿', titre: 'Patrimoine & Vie', pour_qui: 'Tu veux aussi ranger ta vie hors du travail : budget, patrimoine, administratif, énergie, projets perso. Chaque partie demande ton accord.', essayer: 'Fais mon bilan patrimonial' },
   { id: 'spirit', icone: '✨', titre: 'Spiritualité', pour_qui: 'Tu aimes prendre du recul avec ton thème natal et les transits du mois, comme support de réflexion.', essayer: 'Fais mon thème natal' },

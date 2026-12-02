@@ -136,6 +136,7 @@ function etatGeneral() {
     sauvegarde: { derniere: (e.sauvegarde && e.sauvegarde.derniere) || '', test: (e.sauvegarde && e.sauvegarde.test) || null },
     mise_a_jour: (e.maj && e.maj.disponible && comparerVersions(e.maj.disponible, versionMoteur()) > 0 && !(e.maj.rappel && e.maj.rappel > aujourdhui)) ? e.maj.disponible : '',
     telegram: { jeton: telegramExiste(), associe: telegramConfigure() },
+    serveur: existe(path.join(brain, '00_systeme/outils/serveur.md')),
     voix: { ecoute_locale: v.ecoute, parole_locale: v.parole },
   };
 }

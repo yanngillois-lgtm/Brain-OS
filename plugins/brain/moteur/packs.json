@@ -82,6 +82,7 @@
       "id": "24h",
       "icone": "📱",
       "titre": "24 h sur 24",
+      "a_part": true,
       "pour_qui": "Tu veux ton assistant sur ton téléphone, et des routines qui tournent même ordinateur éteint.",
       "essayer": "Je veux te parler depuis mon téléphone",
       "plugin": "brain-24h",

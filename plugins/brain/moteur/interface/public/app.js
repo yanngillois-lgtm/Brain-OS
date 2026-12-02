@@ -19,6 +19,8 @@
     coche: 'M4 12l5 5L20 6',
     verrou: 'M6 11h12v9H6z M8 11V8a4 4 0 0 1 8 0v3',
     stop: 'M7 7h10v10H7z',
+    chevron: 'M6 9l6 6 6-6',
+    serveur: 'M4 5h16v6H4z M4 13h16v6H4z M7.5 8h.01 M7.5 16h.01 M11 8h5 M11 16h5',
     paquet: 'M3 8l9-5 9 5v8l-9 5-9-5z M3 8l9 5 9-5 M12 13v8',
     maj: 'M12 4v11 M7 11l5 5 5-5 M5 20h14',
   };
@@ -110,8 +112,15 @@
   const etat = { onglet: 'aujourdhui', packNeuf: '', general: null, session: '', fil: [], sousIdees: 'idees', vue: '', moisVue: null, registre: null };
   const ONGLETS = [
     ['aujourdhui', 'Aujourd\'hui', 'accueil'], ['parler', 'Parler', 'micro'], ['idees', 'Idées', 'idee'], ['taches', 'Tâches', 'tache'],
-    ['vues', 'Vues', 'vues'], ['equipe', 'Équipe', 'equipe'], ['routines', 'Routines', 'routine'], ['outils', 'Outils', 'outil'], ['confiance', 'Confiance', 'bouclier'], ['packs', 'Packs', 'paquet'], ['maj', 'Mises à jour', 'maj'], ['reglages', 'Réglages', 'reglage'],
+    ['vues', 'Vues', 'vues'], ['equipe', 'Équipe', 'equipe'], ['routines', 'Routines', 'routine'], ['outils', 'Outils', 'outil'], ['confiance', 'Confiance', 'bouclier'], ['packs', 'Packs', 'paquet'], ['h24', '24 h sur 24', 'serveur'], ['maj', 'Mises à jour', 'maj'], ['reglages', 'Réglages', 'reglage'],
   ];
+  // Le menu est rangé par grands axes, que l'on replie ou déplie d'un clic. Le choix est gardé sur cet ordinateur.
+  const GROUPES = [
+    ['quotidien', 'Au quotidien', ['aujourdhui', 'parler', 'idees', 'taches', 'vues']],
+    ['assistant', 'Mon assistant', ['equipe', 'routines', 'outils', 'confiance']],
+    ['brain', 'Mon Brain', ['packs', 'h24', 'maj', 'reglages']],
+  ];
+  const replies = () => { const l = garde.lire('menu-replie', []); return Array.isArray(l) ? l : []; };
   const scene = () => document.getElementById('scene');
 
   function appliquerTheme(t) {
@@ -121,14 +130,37 @@
   function dessinerBarre() {
     const g = etat.general; const c = (g && g.compteurs) || {};
     const comptes = { idees: c.idees, taches: c.taches, maj: g && g.mise_a_jour ? '1' : 0 };
-    document.getElementById('barre').replaceChildren(
+    const barre = document.getElementById('barre');
+    const ancien = barre.querySelector('.menu'); const hauteur = ancien ? ancien.scrollTop : 0;
+    const fermes = replies();
+    const bouton = ([id, nom, ic]) => h('button', { class: 'onglet', type: 'button', 'aria-current': etat.onglet === id ? 'page' : null, onclick: () => aller(id) }, icone(ic), h('span', null, nom), comptes[id] ? h('span', { class: `compte${id === 'maj' ? ' vif' : ''}` }, comptes[id]) : null);
+    const menu = h('nav', { class: 'menu', 'aria-label': 'Rubriques' }, GROUPES.map(([cle, titre, ids]) => {
+      const groupe = h('div', { class: `groupe${fermes.includes(cle) ? ' replie' : ''}${ids.includes(etat.onglet) ? ' ici' : ''}` });
+      // Replié, l'axe garde un signe s'il y a quelque chose à voir dedans (une mise à jour, des idées, des tâches).
+      const signe = ids.includes('maj') && comptes.maj ? ' vif' : ids.some((id) => comptes[id]) ? '' : null;
+      const tete = h('button', { class: 'groupe-titre', type: 'button', 'aria-expanded': String(!fermes.includes(cle)), 'aria-controls': `axe-${cle}`, onclick: () => {
+        const ferme = groupe.classList.toggle('replie');
+        tete.setAttribute('aria-expanded', String(!ferme));
+        garde.ecrire('menu-replie', ferme ? [...new Set([...replies(), cle])] : replies().filter((x) => x !== cle));
+      } }, h('span', null, titre), signe !== null ? h('span', { class: `signe${signe}`, title: 'Du nouveau dans cette partie' }) : null, icone('chevron'));
+      groupe.append(tete, h('div', { class: 'groupe-liste', id: `axe-${cle}` }, h('div', null, ids.map((id) => bouton(ONGLETS.find((o) => o[0] === id))))));
+      return groupe;
+    }));
+    barre.replaceChildren(
       h('div', { class: 'marque' }, h('div', { class: 'pastille' }), h('div', null, h('div', { class: 'nom' }, (g && g.assistant) || 'Assistant'), h('div', { class: 'sous' }, 'Brain OS'))),
-      ...ONGLETS.map(([id, nom, ic]) => h('button', { class: 'onglet', type: 'button', 'aria-current': etat.onglet === id ? 'page' : null, onclick: () => aller(id) }, icone(ic), h('span', null, nom), comptes[id] ? h('span', { class: `compte${id === 'maj' ? ' vif' : ''}` }, comptes[id]) : null)),
+      menu,
       h('div', { class: 'pied' }, h('div', { class: 'verrou' }, icone('verrou'), h('span', null, 'Visible depuis cet ordinateur seulement.')), g ? h('div', null, `Version ${g.version}`) : null),
     );
+    menu.scrollTop = hauteur;
   }
   async function aller(id) {
-    etat.onglet = id; dessinerBarre();
+    etat.onglet = id;
+    // La rubrique ouverte reste visible : son axe se déplie s'il était replié, et le menu défile jusqu'à elle.
+    const axe = GROUPES.find((x) => x[2].includes(id));
+    if (axe && replies().includes(axe[0])) garde.ecrire('menu-replie', replies().filter((x) => x !== axe[0]));
+    dessinerBarre();
+    const courant = document.querySelector('.onglet[aria-current="page"]');
+    if (courant && courant.scrollIntoView) courant.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     scene().replaceChildren(h('p', { class: 'attente' }, 'Un instant…'));
     try { await PAGES[id](); } catch (e) { scene().replaceChildren(h('div', { class: 'carte' }, h('h2', null, 'Un souci'), h('p', null, e.message))); }
     scene().focus({ preventScroll: true });
@@ -192,7 +224,7 @@
         tuile(c.idees, 'idées à trier', '', 'idees'),
         tuile(c.agents, c.agents > 1 ? 'agents' : 'agent', '', 'equipe'),
         tuile(c.routines, 'routines actives', '', 'routines')),
-      carteRelances(g),
+      carteRelances(g) || h('div', { hidden: true }),
       h('div', { class: 'grille g-2', }, h('div', { class: 'pile' },
         h('section', { class: 'carte' }, h('h2', null, g.brief ? `Le brief · ${jourLisible(g.brief.date)}` : 'Le brief'),
           g.brief ? prose(g.brief.texte) : h('p', { class: 'vide' }, `Pas encore de brief. Il arrive chaque matin avec la routine « brief-du-matin », ou demande-le à ${g.assistant}.`),
@@ -733,31 +765,40 @@
   }
 
   // ---------- Packs ----------
+  // Le bouton « Installer » d'un pack et ce qui s'affiche dessous : le résultat, ou la ligne à copier.
+  function installationPack(x, p, recharger) {
+    const g = etat.general;
+    const suite = h('div', { class: 'pile suite' });
+    const essayer = () => h('p', { class: 'essai' }, 'Pour l\'essayer, dis à ', g.assistant, ' : ', h('strong', null, `« ${x.essayer} »`));
+    const aLaMain = (raison) => { suite.replaceChildren(...[raison ? h('p', { class: 'petit' }, raison) : null, h('p', { class: 'petit' }, 'Colle cette ligne dans un terminal, puis ferme et rouvre Claude Code :'), aCopier(x.commande), h('p', { class: 'petit' }, `Ou, dans Claude Code, dis : « installe le pack ${x.titre} ».`)].filter(Boolean)); };
+    const bouton = h('button', { class: 'bouton plein', type: 'button', onclick: async () => {
+      if (!p.claude) { aLaMain(''); return; }
+      bouton.disabled = true; bouton.textContent = 'Installation…';
+      try {
+        const r = await appel('/api/packs/installer', { pack: x.id });
+        if (r.installe) { bulle(`Pack ${x.titre} installé.`); etat.packNeuf = x.id; await recharger(); return; }
+        aLaMain(r.cli ? `Claude Code n'a pas pu l'installer d'ici${r.raison ? ` (${r.raison})` : ''}.` : '');
+      } catch (e) { bulle(e.message, true); }
+      bouton.disabled = false; bouton.textContent = 'Installer';
+    } }, 'Installer');
+    if (x.installe) { if (etat.packNeuf === x.id) suite.append(h('p', { class: 'essai neuf' }, h('strong', null, 'Installé. '), 'Ferme puis rouvre Claude Code, et il est prêt.')); suite.append(essayer()); }
+    return { bouton: x.installe ? null : h('div', { class: 'rangee' }, bouton), suite };
+  }
+  const etatPack = (x) => (x.installe ? h('span', { class: 'etiquette ok' }, `Installé${x.version ? ` · ${x.version}` : ''}`) : x.installe === null ? h('span', { class: 'etiquette' }, 'État inconnu') : h('span', { class: 'etiquette' }, 'Pas installé'));
+  const savoirFaire = (x) => h('ul', { class: 'liste' }, x.skills.map((k) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, k.nom.replace(/-/g, ' ')), h('div', { class: 'detail' }, k.resume)))));
+
   async function pagePacks() {
     if (!etat.general) await rafraichir();
     const p = await appel('/api/packs'); const g = etat.general;
-    const cartes = p.packs.map((x) => {
-      const suite = h('div', { class: 'pile suite' });
-      const essayer = () => h('p', { class: 'essai' }, 'Pour l\'essayer, dis à ', g.assistant, ' : ', h('strong', null, `« ${x.essayer} »`));
-      const aLaMain = (raison) => { suite.replaceChildren(...[raison ? h('p', { class: 'petit' }, raison) : null, h('p', { class: 'petit' }, 'Colle cette ligne dans un terminal, puis ferme et rouvre Claude Code :'), aCopier(x.commande), h('p', { class: 'petit' }, `Ou, dans Claude Code, dis : « installe le pack ${x.titre} ».`)].filter(Boolean)); };
-      const bouton = h('button', { class: 'bouton plein', type: 'button', onclick: async () => {
-        if (!p.claude) { aLaMain(''); return; }
-        bouton.disabled = true; bouton.textContent = 'Installation…';
-        try {
-          const r = await appel('/api/packs/installer', { pack: x.id });
-          if (r.installe) { bulle(`Pack ${x.titre} installé.`); etat.packNeuf = x.id; await pagePacks(); return; }
-          aLaMain(r.cli ? `Claude Code n'a pas pu l'installer d'ici${r.raison ? ` (${r.raison})` : ''}.` : '');
-        } catch (e) { bulle(e.message, true); }
-        bouton.disabled = false; bouton.textContent = 'Installer';
-      } }, 'Installer');
-      if (x.installe) { if (etat.packNeuf === x.id) suite.append(h('p', { class: 'essai neuf' }, h('strong', null, 'Installé. '), 'Ferme puis rouvre Claude Code, et il est prêt.')); suite.append(essayer()); }
+    const autres = p.packs.filter((x) => !x.a_part); const aPart = p.packs.find((x) => x.a_part);
+    const cartes = autres.map((x) => {
+      const { bouton, suite } = installationPack(x, p, pagePacks);
       return h('article', { class: `carte pack${x.installe ? ' la' : ''}` },
         h('header', null, h('span', { class: 'embleme', 'aria-hidden': 'true' }, x.icone), h('div', { class: 'corps' }, h('h3', null, x.titre), h('div', { class: 'petit' }, `${x.skills.length} savoir-faire`)),
-          x.installe ? h('span', { class: 'etiquette ok' }, `Installé${x.version ? ` · ${x.version}` : ''}`) : x.installe === null ? h('span', { class: 'etiquette' }, 'État inconnu') : null),
+          x.installe === false ? null : etatPack(x)),
         h('p', null, x.pour_qui),
-        h('details', null, h('summary', null, 'Ce qu\'il ajoute à ton assistant'), h('ul', { class: 'liste' }, x.skills.map((s) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, s.nom.replace(/-/g, ' ')), h('div', { class: 'detail' }, s.resume)))))),
-        x.installe ? null : h('div', { class: 'rangee' }, bouton),
-        suite);
+        h('details', null, h('summary', null, 'Ce qu\'il ajoute à ton assistant'), savoirFaire(x)),
+        bouton, suite);
     });
     const guide = p.claude
       ? ['Choisis un pack et clique sur « Installer ». Rien d\'autre ne change dans ton Brain.', 'Ferme puis rouvre Claude Code : c\'est là que ton assistant prend ses nouveaux savoir-faire.', 'Dis la phrase d\'essai du pack à ton assistant. C\'est tout.']
@@ -767,10 +808,60 @@
         h('section', { class: 'carte' }, h('h2', null, 'Installer un pack, en trois étapes'), etapes(guide)),
         h('section', { class: 'carte pile' }, h('h2', null, 'Bon à savoir'),
           h('div', { class: 'paire' }, h('span', null, 'Le socle (essentiel)'), h('span', null, p.essentiel ? `installé · ${p.essentiel}` : p.etat_connu ? 'pas vu dans Claude Code' : 'état inconnu')),
-          h('div', { class: 'paire' }, h('span', null, 'Packs installés'), h('span', null, p.etat_connu ? `${p.packs.filter((x) => x.installe).length} sur ${p.packs.length}` : 'état inconnu')),
+          h('div', { class: 'paire' }, h('span', null, 'Packs installés'), h('span', null, p.etat_connu ? `${autres.filter((x) => x.installe).length} sur ${autres.length}` : 'état inconnu')),
+          aPart ? h('div', { class: 'paire' }, h('span', null, `Le pack ${aPart.titre}`), h('span', null, h('button', { class: 'relire', type: 'button', onclick: () => aller('h24') }, 'dans son onglet'))) : null,
           h('p', { class: 'petit' }, 'Un pack n\'ajoute que des savoir-faire. Tes fichiers, ta mémoire et tes données restent tels quels, et un pack se retire quand tu veux : dis « retire le pack… » à ton assistant.'),
           p.claude ? null : h('p', { class: 'petit' }, 'Cette page ne peut pas piloter Claude Code sur cet ordinateur : l\'installation se fait avec une ligne à copier.'))),
       h('div', { class: 'grille packs' }, cartes));
+  }
+
+  // ---------- 24 h sur 24 : le téléphone et le serveur, à part des autres packs ----------
+  async function page24h() {
+    await rafraichir();
+    const p = await appel('/api/packs'); const g = etat.general;
+    const x = p.packs.find((k) => k.a_part);
+    if (!x) { scene().replaceChildren(entete('24 h sur 24'), h('div', { class: 'carte' }, h('p', { class: 'vide' }, 'Ce pack n\'est pas dans le catalogue de cette version.'))); return; }
+    const { bouton, suite } = installationPack(x, p, page24h);
+    const tel = g.telegram.associe ? ['Relié', 'ok'] : g.telegram.jeton ? ['Jeton enregistré : reste à associer', 'haute'] : ['Pas encore relié', ''];
+    const points = (liste) => h('ul', { class: 'liste' }, liste.map((t) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, t))));
+    scene().replaceChildren(entete('24 h sur 24', `${g.assistant} sur ton téléphone, et des routines qui tournent même ordinateur éteint.`),
+      h('div', { class: 'grille g-2' },
+        h('div', { class: 'pile' },
+          h('section', { class: 'carte relances pile' }, h('h2', null, 'Un pack à part'),
+            h('p', { class: 'grand' }, h('span', { class: 'embleme', 'aria-hidden': 'true' }, x.icone), h('span', null, 'Ton assistant, même loin de ton ordinateur.')),
+            h('p', null, 'Les autres packs ajoutent des savoir-faire. Celui-ci fait sortir ton assistant de ton ordinateur : sur ton téléphone d\'abord, sur un serveur ensuite si tu en as besoin. C\'est pour ça qu\'il a son propre espace.'),
+            h('div', { class: 'paire' }, h('span', null, 'Le pack'), etatPack(x)),
+            bouton, suite),
+          h('section', { class: 'carte pile' }, h('header', { class: 'etage' }, h('h2', null, 'Étape 1 · Ton téléphone'), h('span', { class: `etiquette ${tel[1]}` }, tel[0])),
+            etapes([
+              'Installe le pack, puis ferme et rouvre Claude Code.',
+              'Dans Telegram, crée ton bot avec @BotFather. Colle son jeton dans les Réglages de cette page, jamais dans la conversation.',
+              'Envoie « bonjour » à ton bot, puis clique sur « Associer » dans les Réglages.',
+            ]),
+            h('div', { class: 'rangee' }, h('button', { class: 'bouton', type: 'button', onclick: () => aller('reglages') }, icone('reglage'), 'Ouvrir les réglages')),
+            h('p', { class: 'petit' }, 'Tu reçois alors ton brief et tes alertes sur ton téléphone. Pour qu\'il te réponde quand tu lui écris, dis-lui dans Claude Code : « je veux te parler depuis mon téléphone ». Sans serveur, il répond tant que ton ordinateur est allumé.'),
+            h('p', { class: 'petit' }, 'WhatsApp : un guide de mise en place seulement, pas encore branché.')),
+          h('section', { class: 'carte pile' }, h('header', { class: 'etage' }, h('h2', null, 'Étape 2 · Un serveur, si tu en as besoin'), g.serveur ? h('span', { class: 'etiquette ok' }, 'Noté dans ton Brain') : h('span', { class: 'etiquette' }, 'Facultatif')),
+            points([
+              'C\'est une petite machine louée chez un hébergeur : un abonnement en plus, et une machine de plus à entretenir.',
+              'Une copie de ton Brain y vit. Tes parties sensibles n\'y montent pas : elles restent scellées, et la clé reste sur ton ordinateur.',
+              'Rien n\'est ouvert sur internet : le serveur reste fermé, cette interface aussi.',
+              'Ton abonnement Claude ne suffit pas toujours pour tourner seul sur un serveur : ton assistant vérifie ce point avec toi avant de commencer.',
+            ]),
+            h('p', { class: 'essai' }, 'Quand tu es prêt, dis à ', g.assistant, ' dans Claude Code : ', h('strong', null, '« installe mon Brain sur un serveur »'), '. Il te guide étape par étape, et tu valides chacune.'))),
+        h('div', { class: 'pile' },
+          h('section', { class: 'carte' }, h('h2', null, 'En as-tu besoin ?'), points([
+            'Ton ordinateur allumé la journée suffit à la plupart : les routines rattrapent leur retard au démarrage.',
+            'Le téléphone sert pour recevoir ton brief et tes alertes, déposer une idée ou poser une question loin de ton ordinateur.',
+            'Le serveur sert pour avoir ton brief avant d\'allumer l\'ordinateur, une réponse sur Telegram la nuit, ou des routines à heure fixe.',
+          ])),
+          h('section', { class: 'carte' }, h('h2', null, 'Ce qui te protège'), points([
+            'Depuis ton téléphone, il lit ton Brain, te répond, range une idée ou une tâche. Il n\'envoie rien, ne paie rien, ne supprime rien : ça se valide depuis ton ordinateur.',
+            'Ton bot ne répond qu\'à toi.',
+            'Une alerte ne contient ni montant, ni donnée de santé, ni nom de client.',
+            'Téléphone perdu ? Révoque le jeton dans BotFather : tout est coupé tout de suite.',
+          ])),
+          h('section', { class: 'carte' }, h('h2', null, 'Ce qu\'il ajoute à ton assistant'), savoirFaire(x)))));
   }
 
   // ---------- Réglages ----------
@@ -814,7 +905,7 @@
             h('div', { class: 'paire' }, h('span', null, 'Couleurs'), h('span', null, 'dans 00_systeme/interface.json'))))));
   }
 
-  const PAGES = { aujourdhui: pageAujourdhui, parler: pageParler, idees: pageIdees, taches: pageTaches, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, confiance: pageConfiance, packs: pagePacks, maj: pageMaj, reglages: pageReglages };
+  const PAGES = { aujourdhui: pageAujourdhui, parler: pageParler, idees: pageIdees, taches: pageTaches, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, confiance: pageConfiance, packs: pagePacks, h24: page24h, maj: pageMaj, reglages: pageReglages };
 
   // ---------- Départ ----------
   if (!code) porte();

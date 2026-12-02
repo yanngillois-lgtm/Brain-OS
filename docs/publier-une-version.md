@@ -88,7 +88,7 @@ Une étiquette (`git tag v1.3.0 && git push origin v1.3.0`) reste utile pour toi
 ## Ajouter ou changer un pack
 
 1. Les skills dans `plugins/brain-<pack>/skills/`, le plugin dans `.claude-plugin/marketplace.json`.
-2. Sa fiche pour l'élève dans `scripts/catalogue.mjs` (`PACKS` : icône, titre, « pour qui », phrase à essayer).
+2. Sa fiche pour l'élève dans `scripts/catalogue.mjs` (`PACKS` : icône, titre, « pour qui », phrase à essayer). `a_part: true` sort un pack de la grille : l'interface lui donne son propre onglet (aujourd'hui, le pack 24 h sur 24).
 3. `node scripts/catalogue.mjs` : refait `plugins/brain/moteur/packs.json`, ce que l'onglet « Packs » affiche. Le vérificateur refuse un catalogue qui n'est plus à jour.
 
 ## Ajouter un skill

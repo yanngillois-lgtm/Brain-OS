@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 1.2.1 — 2 décembre 2026
+
+- **Le menu par grands axes.** Les rubriques de l'interface sont rangées en trois axes — Au quotidien, Mon assistant, Mon Brain — qui se replient et se déplient d'un clic. Le choix est gardé sur l'ordinateur. Un axe replié garde un signe s'il contient du nouveau, et se rouvre quand on entre dans une de ses rubriques.
+- **Le menu défile.** Quand la fenêtre est trop basse, le menu défile seul ; le nom de l'assistant et le pied restent en place. Sur téléphone, la barre du bas montre toutes les rubriques à la suite.
+- **L'onglet « 24 h sur 24 ».** Le pack du téléphone et du serveur sort de la grille des packs : il a son propre onglet, qui dit pourquoi il est à part, à qui il sert, ses deux étapes (le téléphone, puis un serveur si besoin) et ce qui protège la personne. Aucun prix n'y est annoncé.
+- Corrigé : le mot « null » pouvait s'afficher sur la page Aujourd'hui quand aucune relance n'était préparée.
+
 ## 1.2.0 — 2 décembre 2026
 
 Deux nouveaux espaces dans l'interface, pour que l'élève suive le kit sans passer par le terminal.

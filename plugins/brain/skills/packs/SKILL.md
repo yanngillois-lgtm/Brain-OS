@@ -13,6 +13,8 @@ Elle peut aussi tout faire à la souris : l'onglet **Packs** de l'interface (« 
 
 `brain packs lister` donne, pour chaque pack : `titre`, `pour_qui`, ses `skills` (nom et résumé), s'il est `installe`, et la phrase à `essayer`.
 
+Le pack « 24 h sur 24 » (`a_part: true`) est à part : il ne fait pas qu'ajouter des savoir-faire, il sort l'assistant de l'ordinateur (téléphone, puis serveur). Présente-le seul, avec ce qu'il demande, jamais dans une liste avec les autres ; dans l'interface, il a son propre onglet.
+
 Ne récite pas le catalogue. Pars de son besoin (« je veux suivre mes clients » → ERP) et présente un ou deux packs, en trois lignes chacun : à qui il sert, ce qu'il ajoute, la phrase à essayer. `installe: null` veut dire que tu ne vois pas d'ici ce qui est installé : dis-le, ne devine pas.
 
 ## Installer

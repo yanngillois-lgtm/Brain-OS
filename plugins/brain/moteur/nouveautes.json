@@ -1,5 +1,26 @@
 [
   {
+    "version": "1.2.1",
+    "date": "2026-12-02",
+    "resume": "Le menu de l'interface se range par grands axes repliables, et le pack 24 h sur 24 a son propre onglet.",
+    "elements": [
+      {
+        "id": "menu-par-axes",
+        "type": "amelioration",
+        "pack": "essentiel",
+        "titre": "Le menu de gauche est rangé en trois axes — Au quotidien, Mon assistant, Mon Brain — que tu replies ou déplies d'un clic. Il défile quand la fenêtre est petite.",
+        "actions": []
+      },
+      {
+        "id": "onglet-24h",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "L'onglet « 24 h sur 24 » : le pack du téléphone et du serveur a son propre espace, avec ce qu'il demande, ses deux étapes et ce qui te protège.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.2.0",
     "date": "2026-12-02",
     "resume": "Deux nouveaux espaces dans l'interface : « Mises à jour », pour installer une nouvelle version en deux clics, et « Packs », pour ajouter un pack d'options avec un guide en trois étapes.",
