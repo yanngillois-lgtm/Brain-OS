@@ -21,10 +21,9 @@ Présente par pack, avec une phrase par skill. Ne récite pas tout : commence pa
 | 24 h/24 | `brain-24h` | téléphone (Telegram, WhatsApp), serveur |
 | Studio | `brain-studio` | vidéo, médiathèque |
 | Patrimoine & Vie | `brain-vie` | patrimoine, finances perso, santé, apprentissage, introspection |
-| Spiritualité | `brain-spirit` | astrologie |
 
 Présenter, installer ou retirer un pack : skill `packs` (`brain packs lister`, `brain packs installer <pack>`, `brain packs retirer <pack>`). Les données d'un pack retiré restent dans le Brain.
-Un pack « Patrimoine & Vie » ou « Spiritualité » demande aussi les accords correspondants : skill `consentements`.
+Le pack « Patrimoine & Vie » demande aussi les accords correspondants : skill `consentements`.
 
 ## « Fais-en un skill »
 

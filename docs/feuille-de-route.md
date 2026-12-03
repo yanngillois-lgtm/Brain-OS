@@ -27,7 +27,6 @@ Dit franchement, pour que personne ne le découvre en route.
 - **Les vocaux sur le téléphone** ne sont pas lus : texte seulement.
 - **L'interface** affiche et permet d'ajouter une idée ou une tâche, de changer un statut, de parler à l'assistant, d'installer une mise à jour et un pack. Elle ne modifie pas encore les routines ni les agents, et ne retire pas un pack : ça se fait en parlant à l'assistant.
 - **Les Brains installés avant la 1.2.0** cherchent encore une étiquette de version : leur première mise à jour passe par « mets à jour Brain OS » dans Claude Code.
-- **Les maisons astrologiques** sont en signes entiers (pas de Placidus).
 
 ## Ensuite
 

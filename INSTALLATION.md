@@ -62,7 +62,7 @@ Et **« on commence ? »** lance ta première semaine guidée.
 claude plugin install brain-entreprise@brain-os
 ```
 
-Les packs : `brain-entreprise`, `brain-erp`, `brain-24h`, `brain-studio`, `brain-vie`, `brain-spirit`. Le détail est dans le [README](README.md#les-packs).
+Les packs : `brain-entreprise`, `brain-erp`, `brain-24h`, `brain-studio`, `brain-vie`. Le détail est dans le [README](README.md#les-packs).
 
 ## Si quelque chose bloque
 

@@ -192,7 +192,7 @@ function pageMaj() {
   const m = etatMaj(brain);
   const packs = catalogue();
   const titre = (nom) => (nom === 'brain' ? 'Le socle (essentiel)' : `Pack ${(packs.find((p) => p.plugin === nom) || { titre: nom.replace(/^brain-/, '') }).titre}`);
-  return { ...m, plugins: m.plugins && m.plugins.map((p) => ({ ...p, titre: titre(p.nom) })), claude: claudeLa(), commandes: commandesPlugins((m.plugins || [{ nom: 'brain' }]).map((p) => p.nom)) };
+  return { ...m, plugins: m.plugins && m.plugins.map((p) => ({ ...p, titre: titre(p.nom) })), claude: claudeLa(), commandes: commandesPlugins((m.plugins || [{ nom: 'brain' }]).map((p) => p.nom), (m.plugins || []).filter((p) => p.retire).map((p) => p.nom)) };
 }
 // Après un changement de moteur, ce programme tourne encore avec l'ancien. Il libère le port, relance l'interface avec
 // le moteur du Brain (le nouveau), au même endroit et avec le même code, puis ne fait plus qu'attendre la fin de celle-ci.
@@ -336,11 +336,11 @@ async function api(req, res, url) {
   if (chemin === '/api/maj/verifier') { verifierMaj(brain); return repondre(res, 200, pageMaj()); }
   if (chemin === '/api/maj/reporter') return repondre(res, 200, reporterMaj(brain, { jours: Number(corps.jours) || 7 }));
   if (chemin === '/api/maj/ajouter') return repondre(res, 200, ajouterElement(brain, String(corps.element || '')));
-  if (chemin === '/api/maj/plugins') { const r = mettreAJourPlugins(); claudeVu.quand = 0; return repondre(res, 200, r); }
+  if (chemin === '/api/maj/plugins') { const r = mettreAJourPlugins(brain); claudeVu.quand = 0; return repondre(res, 200, r); }
   if (chemin === '/api/maj/appliquer') {
     const ids = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && /^[a-z0-9-]{1,80}$/.test(x)) : []);
     const fait = appliquerMaj(brain, { elements: ids(corps.elements), refuses: ids(corps.refuses), jamais: ids(corps.jamais) });
-    let plugins; try { plugins = mettreAJourPlugins(); } catch (e) { plugins = { cli: false, commandes: commandesPlugins(['brain']), raison: e.message }; }
+    let plugins; try { plugins = mettreAJourPlugins(brain); } catch (e) { plugins = { cli: false, commandes: commandesPlugins(['brain']), raison: e.message }; }
     relancerBientot();
     return repondre(res, 200, { ...fait, plugins, relancer: true });
   }

@@ -18,7 +18,6 @@ const PACKS = [
   { id: '24h', icone: '📱', titre: '24 h sur 24', a_part: true, pour_qui: 'Tu veux ton assistant sur ton téléphone, et des routines qui tournent même ordinateur éteint.', essayer: 'Je veux te parler depuis mon téléphone' },
   { id: 'studio', icone: '🎬', titre: 'Studio', pour_qui: 'Tu crées des vidéos et des visuels, et tu veux les retrouver rangés par entreprise et par projet.', essayer: 'Fais un réel sur ma dernière idée de contenu' },
   { id: 'vie', icone: '🌿', titre: 'Patrimoine & Vie', pour_qui: 'Tu veux aussi ranger ta vie hors du travail : budget, patrimoine, administratif, énergie, projets perso. Chaque partie demande ton accord.', essayer: 'Fais mon bilan patrimonial' },
-  { id: 'spirit', icone: '✨', titre: 'Spiritualité', pour_qui: 'Tu aimes prendre du recul avec ton thème natal et les transits du mois, comme support de réflexion.', essayer: 'Fais mon thème natal' },
 ];
 
 const lire = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');

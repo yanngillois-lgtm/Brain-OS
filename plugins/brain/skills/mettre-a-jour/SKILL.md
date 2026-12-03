@@ -38,7 +38,7 @@ Elle répond « plus tard » à tout : `brain maj reporter --jours 7`. Elle veut
 1. `brain synchroniser` d'abord : une sauvegarde avant de changer quoi que ce soit.
 2. `brain maj appliquer --elements <ids choisis> --jamais <ids refusés pour toujours> --refuses <correctifs de sécurité refusés>`
    Le moteur garde l'ancien moteur dans `archives/moteur/`, remplace seulement `00_systeme/moteur/`, et ajoute les éléments choisis sans jamais écraser un de ses fichiers.
-3. `brain maj plugins` : met à jour les skills et le contrôle des actions dans Claude Code. Si la réponse dit `cli: false`, donne-lui les lignes de `commandes` à coller dans un terminal, une par une.
+3. `brain maj plugins` : met à jour les skills et le contrôle des actions dans Claude Code. Un pack qui a été retiré du kit est désinstallé à cette étape (`retires` dans la réponse) : dis-le-lui en une phrase, et que ce qu'elle a rangé dans son Brain reste en place. Si la réponse dit `cli: false`, donne-lui les lignes de `commandes` à coller dans un terminal, une par une.
 4. `brain check --rapide --rapport` : la preuve que tout va bien.
 
 ## 5. Le bilan

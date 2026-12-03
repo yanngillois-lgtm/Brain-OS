@@ -78,20 +78,33 @@ export function pluginsInstalles() {
 }
 
 // Les commandes à donner quand Claude Code ne peut pas être piloté d'ici : le guide pas à pas s'appuie dessus.
-export function commandesPlugins(plugins) {
-  return [`claude plugin marketplace update ${MARKETPLACE}`, ...plugins.map((p) => `claude plugin update ${p}@${MARKETPLACE}`)];
+export function commandesPlugins(plugins, retires = []) {
+  return [`claude plugin marketplace update ${MARKETPLACE}`, ...plugins.filter((p) => !retires.includes(p)).map((p) => `claude plugin update ${p}@${MARKETPLACE}`), ...retires.map((p) => `claude plugin uninstall ${p}@${MARKETPLACE}`)];
+}
+
+// Un plugin installé qui ne figure plus dans le kit publié a été retiré : il se désinstalle avec la mise à jour.
+// On ne se fie qu'à la liste du kit téléchargé, la plus récente ; sans elle, on ne retire rien.
+export function pluginsRetires(installes = pluginsInstalles()) {
+  const m = lireJson(path.join(dossierKit(), '.claude-plugin', 'marketplace.json'), null);
+  const publies = m && Array.isArray(m.plugins) ? m.plugins.map((p) => p.name) : [];
+  if (!installes || !publies.includes('brain')) return [];
+  return Object.keys(installes).filter((n) => !publies.includes(n));
 }
 
 // Met à jour les plugins (les skills et le contrôle des actions). C'est la moitié « Claude Code » d'une mise à jour.
-export function mettreAJourPlugins() {
+export function mettreAJourPlugins(brain) {
   if (process.env.BRAIN_OS_AUTOMATIQUE) erreur('Une mise à jour ne s\'installe que lorsque la personne est là.');
   const installes = pluginsInstalles();
-  const noms = installes ? Object.keys(installes) : ['brain'];
+  const retires = pluginsRetires(installes);
+  const noms = (installes ? Object.keys(installes) : ['brain']).filter((n) => !retires.includes(n));
   if (!noms.length) noms.push('brain');
-  if (!claudeDisponible()) return { cli: false, commandes: commandesPlugins(noms), raison: 'La commande « claude » n\'est pas accessible depuis ici.' };
+  if (!claudeDisponible()) return { cli: false, commandes: commandesPlugins(noms, retires), raison: 'La commande « claude » n\'est pas accessible depuis ici.' };
   const marche = claude(['plugin', 'marketplace', 'update', MARKETPLACE]);
   const resultats = noms.map((p) => ({ plugin: p, ...claude(['plugin', 'update', `${p}@${MARKETPLACE}`]) }));
-  return { cli: true, marketplace: marche.ok, plugins: resultats.map(({ plugin, ok, sortie }) => ({ plugin, ok, sortie })), ok: resultats.every((x) => x.ok), commandes: commandesPlugins(noms), redemarrer: 'Ferme puis rouvre Claude Code pour que les nouveaux skills soient pris en compte.' };
+  // Les plugins retirés du kit partent ; ce que la personne a rangé dans son Brain reste en place.
+  const partis = retires.map((p) => ({ plugin: p, ...claude(['plugin', 'uninstall', `${p}@${MARKETPLACE}`]) }));
+  for (const p of partis) if (p.ok) noter(brain, p.plugin.replace(/^brain-/, ''), false);
+  return { cli: true, marketplace: marche.ok, plugins: resultats.map(({ plugin, ok, sortie }) => ({ plugin, ok, sortie })), retires: partis.map(({ plugin, ok }) => ({ plugin, ok })), ok: resultats.every((x) => x.ok) && partis.every((x) => x.ok), commandes: commandesPlugins(noms, retires), redemarrer: 'Ferme puis rouvre Claude Code pour que les nouveaux skills soient pris en compte.' };
 }
 
 // ---------- Les packs ----------

@@ -60,7 +60,7 @@ Mon Brain/
 │   │   ├── identite · vision · objectifs · competences · gouts · problematiques · memoire
 │   │   ├── ma-voix/              son écriture (corrigée ou gardée telle quelle), sa voix off 🔐
 │   │   ├── consentements.md
-│   │   └── introspection/ 🔐     ikigai, valeurs, croyances, blocages, check-up, astro
+│   │   └── introspection/ 🔐     ikigai, valeurs, croyances, blocages, check-up
 │   ├── routines/                 une routine = un fichier
 │   ├── outils/                   les outils connectés, et le pas-à-pas de ce qui reste à faire à la main
 │   └── moteur/                   le moteur (remplacé par les mises à jour)

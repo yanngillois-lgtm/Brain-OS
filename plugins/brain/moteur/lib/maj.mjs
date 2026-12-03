@@ -7,7 +7,7 @@ import {
   comparerVersions, config, sauverConfig, copierDossier, dateLocale, ecrire, ecrireJson, erreur, etat, sauverEtat, existe, lire, lireJson, modele, versionMoteur,
 } from './base.mjs';
 import { regenererRegistre } from './registre.mjs';
-import { mettreAJourPlugins, pluginsInstalles, rafraichirKit, sourceDeMiseAJour } from './kit.mjs';
+import { mettreAJourPlugins, pluginsInstalles, pluginsRetires, rafraichirKit, sourceDeMiseAJour } from './kit.mjs';
 
 const moteurDuBrain = (brain) => path.join(brain, '00_systeme/moteur');
 const choix = (brain) => lireJson(path.join(brain, '00_systeme/mises-a-jour.json'), { historique: [], elements: {}, versions_ignorees: [] });
@@ -176,6 +176,7 @@ export function etatMaj(brain) {
   const e = etat(brain); const c = choix(brain);
   const n = nouveautes(brain, {});
   const plugins = pluginsInstalles();
+  const retires = pluginsRetires(plugins);
   const cible = n.a_jour ? n.installee : n.nouvelle;
   return {
     installee: n.installee, disponible: n.a_jour ? '' : n.nouvelle, a_jour: n.a_jour,
@@ -186,7 +187,8 @@ export function etatMaj(brain) {
     historique: c.historique.slice(0, 8),
     retour_possible: Boolean(c.historique[0] && !c.historique[0].retour && existe(path.join(brain, c.historique[0].archive))),
     // Les skills et le contrôle des actions vivent dans les plugins de Claude Code : ils doivent suivre le moteur.
-    plugins: plugins ? Object.entries(plugins).map(([nom, p]) => ({ nom, version: p.version, a_jour: comparerVersions(p.version, cible) >= 0 })) : null,
+    // Un plugin retiré du kit n'a plus de version à suivre : il part à la prochaine mise à jour des plugins.
+    plugins: plugins ? Object.entries(plugins).map(([nom, p]) => (retires.includes(nom) ? { nom, version: p.version, a_jour: false, retire: true } : { nom, version: p.version, a_jour: comparerVersions(p.version, cible) >= 0 })) : null,
   };
 }
 export { mettreAJourPlugins };

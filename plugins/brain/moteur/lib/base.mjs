@@ -22,7 +22,7 @@ export const CONSENTEMENTS = {
   'vie-perso': { titre: 'Vie perso et famille', chemins: ['01_domaines/vie-perso'] },
   patrimoine: { titre: 'Patrimoine', chemins: ['01_domaines/finances-patrimoine/investissements'] },
   finances: { titre: 'Finances perso', chemins: ['01_domaines/finances-patrimoine/budget', '01_domaines/finances-patrimoine/administration'] },
-  introspection: { titre: 'Introspection (ikigai, croyances, blocages, astrologie)', chemins: ['00_systeme/moi/introspection'] },
+  introspection: { titre: 'Introspection (ikigai, croyances, blocages)', chemins: ['00_systeme/moi/introspection'] },
   fonctionnement: { titre: 'État d\'esprit et intelligence émotionnelle', chemins: ['00_systeme/moi/fonctionnement.md'] },
   'voix-off': { titre: 'Voix off (enregistrement de ta voix)', chemins: ['00_systeme/moi/ma-voix/voix-off'] },
 };

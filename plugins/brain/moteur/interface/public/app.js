@@ -659,11 +659,12 @@
       } catch (e) { bulle(e.message, true); }
       lancer.disabled = false; lancer.textContent = 'Mettre à jour les skills';
     } }, 'Mettre à jour les skills');
+    if (liste.some((p) => p.retire)) zone.append(h('p', { class: 'petit' }, 'Un pack retiré du kit se désinstalle avec la mise à jour des skills. Ce que tu as rangé dans ton Brain reste en place.'));
     if (!m.plugins) zone.append(h('p', { class: 'petit' }, 'Je ne vois pas d\'ici quels plugins sont installés dans Claude Code.'), guide());
     else if (enRetard.length && m.a_jour) zone.append(m.claude ? h('div', null, lancer) : guide());
     return h('section', { class: 'carte pile' }, h('h2', null, 'Les skills, dans Claude Code'),
       h('p', { class: 'petit' }, 'Les savoir-faire de ton assistant et le contrôle de ses actions vivent dans Claude Code. Ils se mettent à jour avec le moteur.'),
-      liste.length ? h('ul', { class: 'liste' }, liste.map((p) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, p.titre || p.nom), h('div', { class: 'detail' }, `version ${p.version || 'inconnue'}`)), h('span', { class: `etiquette${p.a_jour ? ' ok' : ' retard'}` }, p.a_jour ? 'À jour' : 'À mettre à jour')))) : null,
+      liste.length ? h('ul', { class: 'liste' }, liste.map((p) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, p.titre || p.nom), h('div', { class: 'detail' }, `version ${p.version || 'inconnue'}`)), h('span', { class: `etiquette${p.a_jour ? ' ok' : ' retard'}` }, p.retire ? 'Retiré du kit' : p.a_jour ? 'À jour' : 'À mettre à jour')))) : null,
       zone);
   }
   function zoneRedemarrer() {

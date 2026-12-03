@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 1.2.2 — 3 décembre 2026
+
+- Le kit compte cinq packs d'options : Entreprise+, ERP, 24 h sur 24, Studio, Patrimoine & Vie. Le kit passe à 69 skills.
+- Un plugin installé qui ne figure plus dans le kit publié est désinstallé à la mise à jour des skills (`maj plugins`, ou le bouton de l'onglet « Mises à jour »). Ce que la personne a rangé dans son Brain n'est pas touché.
+
 ## 1.2.1 — 2 décembre 2026
 
 - **Le menu par grands axes.** Les rubriques de l'interface sont rangées en trois axes — Au quotidien, Mon assistant, Mon Brain — qui se replient et se déplient d'un clic. Le choix est gardé sur l'ordinateur. Un axe replié garde un signe s'il contient du nouveau, et se rouvre quand on entre dans une de ses rubriques.
@@ -12,9 +17,9 @@
 Deux nouveaux espaces dans l'interface, pour que l'élève suive le kit sans passer par le terminal.
 
 - **L'espace « Mises à jour ».** La version installée, la version disponible, ce qu'elle change, un choix élément par élément, et un bouton « Installer ». L'ancien moteur est gardé, l'interface redémarre toute seule avec le nouveau, les skills sont mis à jour dans Claude Code, et un bouton permet de revenir à la version d'avant. Ce qui a été décoché reste « de côté » et peut s'ajouter plus tard.
-- **L'espace « Packs ».** Les six packs d'options : à qui chacun sert, les savoir-faire qu'il ajoute, s'il est installé, un bouton « Installer », un guide en trois étapes et la première phrase à essayer. Quand la page ne peut pas piloter Claude Code, elle donne la ligne à copier.
+- **L'espace « Packs ».** Les packs d'options : à qui chacun sert, les savoir-faire qu'il ajoute, s'il est installé, un bouton « Installer », un guide en trois étapes et la première phrase à essayer. Quand la page ne peut pas piloter Claude Code, elle donne la ligne à copier.
 - **Plus besoin d'étiquette de version.** Un Brain lit la version sur la branche principale du dépôt : dès que le dépôt avance avec un nouveau numéro, la vérification quotidienne le voit. La nouvelle version est gardée dans le dossier privé de l'ordinateur, hors du Brain, jusqu'à l'accord de la personne.
-- Un skill : `packs`. Le skill `mettre-a-jour` suit le nouveau chemin. Le pack essentiel passe à 42 skills, le kit à 70.
+- Un skill : `packs`. Le skill `mettre-a-jour` suit le nouveau chemin. Le pack essentiel passe à 42 skills, le kit à 69.
 - Commandes du moteur : `maj etat`, `maj plugins`, `maj ajouter`, `packs lister | installer | retirer`.
 - Une mise à jour, un pack ou un élément ne s'installe jamais depuis une routine, la voix ou le téléphone : le moteur le refuse.
 
@@ -37,7 +42,7 @@ La confiance et la proactivité. Quatre idées reprises de [Nod](https://github.
 - **Le journal des actions.** Chaque action sortante est notée, sans son contenu, avec ce qui l'a autorisée. Une action faite n'est pas refaite toute seule ; un résultat incertain se vérifie avant.
 - **Les relances préparées.** L'assistant prépare le travail en privé, puis signale une seule fois, avec une question courte. La personne répond : montre, c'est fait, rappelle-moi ce soir, pas intéressé, pas utile.
 - **L'interface** : la carte « Ce que j'ai préparé pour toi » et la page « Confiance ».
-- Trois skills : `mes-regles`, `relances`, `journal-des-actions`. Le pack essentiel passe à 41 skills, le kit à 69.
+- Trois skills : `mes-regles`, `relances`, `journal-des-actions`. Le pack essentiel passe à 41 skills, le kit à 68.
 - Le fichier des règles ne se modifie pas à la main : le contrôle le refuse.
 
 **Non vérifié dans une vraie session Claude Code** : les hooks sont testés en leur envoyant les mêmes messages que Claude Code, pas en conditions réelles. Voir `docs/feuille-de-route.md`.
@@ -59,7 +64,7 @@ Première version de Brain OS.
 - canal Telegram
 - interface locale : cockpit, vues, voix
 
-**Les 66 skills, en 7 packs**
-- `brain` (38) · `brain-entreprise` (8) · `brain-erp` (6) · `brain-24h` (2) · `brain-studio` (2) · `brain-vie` (9) · `brain-spirit` (1)
+**Les 65 skills, en 6 packs**
+- `brain` (38) · `brain-entreprise` (8) · `brain-erp` (6) · `brain-24h` (2) · `brain-studio` (2) · `brain-vie` (9)
 
 **Limites connues** : voir `docs/feuille-de-route.md`.

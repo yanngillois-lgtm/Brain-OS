@@ -20,13 +20,13 @@ Ne récite pas le catalogue. Pars de son besoin (« je veux suivre mes clients �
 ## Installer
 
 1. Redis en une phrase ce que le pack ajoute, et demande son accord.
-2. `brain packs installer <pack>` (`entreprise`, `erp`, `24h`, `studio`, `vie`, `spirit`).
+2. `brain packs installer <pack>` (`entreprise`, `erp`, `24h`, `studio`, `vie`).
    - `installe: true` : c'est fait. Le pack est aussi noté dans `00_systeme/brain.json`.
    - `cli: false` : donne-lui la ligne de `commande` à coller dans un terminal. Rien n'a été installé.
    - `installe: false` avec une `raison` : lis-la-lui. Si elle parle d'accès au dépôt, voir le skill `mettre-a-jour`, section « Si le dépôt ne répond pas ».
 3. Le guide, en trois étapes : **c'est installé · ferme et rouvre Claude Code · dis « <la phrase à essayer> »**.
 
-Les packs « Patrimoine & Vie » et « Spiritualité » touchent à des parties sensibles : après l'installation, chaque partie demande encore son accord (skill `consentements`).
+Le pack « Patrimoine & Vie » touche à des parties sensibles : après l'installation, chaque partie demande encore son accord (skill `consentements`).
 
 ## Retirer
 

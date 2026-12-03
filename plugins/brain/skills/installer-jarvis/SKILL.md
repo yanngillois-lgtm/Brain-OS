@@ -39,7 +39,7 @@ Puis remplis, avec ce qu'elle a dit et rien d'autre : `00_systeme/moi/identite.m
 
 ### 3 · Les packs
 Dis en deux lignes ce qu'apporte chaque pack et installe ceux qu'elle veut (`claude plugin install <pack>@brain-os`) :
-`brain-entreprise` (casquettes, charte, écosystème IA), `brain-erp` (vues, clients, factures, applis), `brain-24h` (téléphone, serveur), `brain-studio` (vidéo, médiathèque), `brain-vie` (patrimoine, finances, santé, introspection), `brain-spirit` (astrologie). Conseille de commencer avec l'essentiel seul.
+`brain-entreprise` (casquettes, charte, écosystème IA), `brain-erp` (vues, clients, factures, applis), `brain-24h` (téléphone, serveur), `brain-studio` (vidéo, médiathèque), `brain-vie` (patrimoine, finances, santé, introspection). Conseille de commencer avec l'essentiel seul.
 
 ### 4 · Le coffre-fort
 Utilise le skill `coffre-fort` : chiffrement du disque, clé du coffre, kit de récupération à imprimer.

@@ -163,21 +163,6 @@
           "resume": "Tient la partie vie personnelle du Brain — les proches et les dates qui comptent, les projets de vie, les voyages, la maison, l'équilibre avec le travail."
         }
       ]
-    },
-    {
-      "id": "spirit",
-      "icone": "✨",
-      "titre": "Spiritualité",
-      "pour_qui": "Tu aimes prendre du recul avec ton thème natal et les transits du mois, comme support de réflexion.",
-      "essayer": "Fais mon thème natal",
-      "plugin": "brain-spirit",
-      "resume": "Thème natal, révolution solaire et transits, comme outil de réflexion.",
-      "skills": [
-        {
-          "nom": "astrologie",
-          "resume": "Calcule le thème natal, la révolution solaire et les transits du mois à partir de positions astronomiques réelles, puis propose une lecture symbolique reliée à ce que la personne vit, comme support de réflexion."
-        }
-      ]
     }
   ]
 }

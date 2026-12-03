@@ -34,11 +34,6 @@
       "name": "brain-vie",
       "source": "./plugins/brain-vie",
       "description": "Brain OS — pack Patrimoine & Vie : patrimoine, immobilier, budget, administratif, santé, vie perso, apprentissage, introspection, accès d'urgence."
-    },
-    {
-      "name": "brain-spirit",
-      "source": "./plugins/brain-spirit",
-      "description": "Brain OS — pack Spiritualité : thème natal, révolution solaire et transits, comme outil de réflexion."
     }
   ]
 }

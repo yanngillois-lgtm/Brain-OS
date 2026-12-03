@@ -36,7 +36,7 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   relances lister [--toutes] | repondre [id] --reponse montrer|reporter|faite|ecartee|utile|pas-utile [--jusqua ce-soir|demain|semaine|3h] | pause | reprendre
   telegram jeton @fichier | associer | envoyer --texte "…" | ecouter
   maj verifier | etat | nouveautes | appliquer [--elements a,b] [--jamais c] [--refuses d] | ajouter <élément> | plugins | revenir | reporter [--jours 7] [--ignorer X.Y.Z]
-  packs lister | installer <entreprise|erp|24h|studio|vie|spirit> | retirer <pack>
+  packs lister | installer <entreprise|erp|24h|studio|vie> | retirer <pack>
   desinstaller inventaire | demander --mode 1|2|3 --phrase "…" | annuler | confirmer
   diagnostic | interface [--port 4173] | version
 
@@ -251,7 +251,7 @@ async function principal() {
       if (sous === 'revenir') return dire(m.revenir(brain));
       if (sous === 'reporter') return dire(m.reporter(brain, { jours: opt.jours, ignorer: opt.ignorer !== true ? opt.ignorer : undefined }));
       if (sous === 'etat') return dire(m.etatMaj(brain));
-      if (sous === 'plugins') return dire(m.mettreAJourPlugins());
+      if (sous === 'plugins') return dire(m.mettreAJourPlugins(brain));
       if (sous === 'ajouter') return dire(m.ajouterElement(brain, String(reste[0] ?? opt.element ?? '')));
       erreur('Commandes : maj verifier | etat | nouveautes | appliquer | ajouter <élément> | plugins | revenir | reporter');
       break;

@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.2.2",
+    "date": "2026-12-03",
+    "resume": "Le kit compte désormais cinq packs d'options.",
+    "elements": [
+      {
+        "id": "cinq-packs",
+        "type": "amelioration",
+        "pack": "essentiel",
+        "titre": "Le kit compte désormais cinq packs d'options. Si un pack retiré du kit est installé chez toi, il se désinstalle avec la mise à jour des skills ; ce que tu as rangé dans ton Brain reste en place.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.2.1",
     "date": "2026-12-02",
     "resume": "Le menu de l'interface se range par grands axes repliables, et le pack 24 h sur 24 a son propre onglet.",

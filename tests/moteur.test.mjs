@@ -248,6 +248,7 @@ test('mises à jour sans étiquette : le dépôt avance, le Brain le voit, garde
   // Un dépôt « en avance » : le même kit, un numéro plus grand, une routine en plus. Aucune étiquette.
   fs.cpSync(path.join(RACINE, 'plugins/brain/moteur'), path.join(DEPOT, 'plugins/brain/moteur'), { recursive: true });
   fs.copyFileSync(path.join(RACINE, '.gitattributes'), path.join(DEPOT, '.gitattributes'));
+  fs.cpSync(path.join(RACINE, '.claude-plugin'), path.join(DEPOT, '.claude-plugin'), { recursive: true });
   const m = path.join(DEPOT, 'plugins/brain/moteur');
   fs.writeFileSync(path.join(m, 'VERSION'), '9.9.1\n');
   fs.writeFileSync(path.join(m, 'modeles/routines/point-du-vendredi.md'), '---\ntype: routine\nnom: point-du-vendredi\nquand: a-la-demande\nactif: oui\n---\n\nLe point du vendredi.\n');
@@ -307,7 +308,7 @@ test('mises à jour sans étiquette : le dépôt avance, le Brain le voit, garde
 
 test('les packs : le catalogue, l\'installation par Claude Code, la ligne à copier sinon, et jamais sans la personne', () => {
   const l = brain(['packs', 'lister']).json;
-  assert.deepEqual(l.packs.map((p) => p.id), ['entreprise', 'erp', '24h', 'studio', 'vie', 'spirit']);
+  assert.deepEqual(l.packs.map((p) => p.id), ['entreprise', 'erp', '24h', 'studio', 'vie']);
   for (const p of l.packs) {
     assert.ok(p.titre && p.pour_qui && p.essayer && p.skills.length > 0, `fiche incomplète : ${p.id}`);
     assert.equal(p.skills.length, fs.readdirSync(path.join(RACINE, 'plugins', p.plugin, 'skills')).length, `le catalogue ne suit plus les skills de ${p.plugin}`);
@@ -332,6 +333,24 @@ test('les packs : le catalogue, l\'installation par Claude Code, la ligne à cop
   assert.equal(brain(['packs', 'retirer', 'erp']).json.retire, true);
   assert.ok(!JSON.parse(lire('00_systeme/brain.json')).packs.includes('erp'));
   assert.equal(brain(['packs', 'lister']).json.packs.find((p) => p.id === 'erp').installe, false);
+
+  // Un plugin installé qui n'est plus dans le kit publié part à la mise à jour des skills ; les plugins d'ailleurs ne sont pas touchés.
+  const liste = path.join(REGLAGES_CLAUDE, 'plugins', 'installed_plugins.json');
+  const d = JSON.parse(fs.readFileSync(liste, 'utf8'));
+  d.plugins['brain-ancien@brain-os'] = [{ scope: 'user', installPath: 'z', version: '1.0.0' }];
+  fs.writeFileSync(liste, JSON.stringify(d));
+  const conf = JSON.parse(lire('00_systeme/brain.json')); conf.packs = [...(conf.packs || []), 'ancien'];
+  fs.writeFileSync(path.join(BRAIN, '00_systeme/brain.json'), JSON.stringify(conf, null, 2));
+  const ancien = brain(['maj', 'etat']).json.plugins.find((p) => p.nom === 'brain-ancien');
+  assert.equal(ancien.retire, true);
+  const sansClaude = brain(['maj', 'plugins'], { env: { BRAIN_OS_CLAUDE: path.join(TMP, 'pas-de-claude') } }).json;
+  assert.ok(sansClaude.commandes.includes('claude plugin uninstall brain-ancien@brain-os'));
+  const menage = brain(['maj', 'plugins']).json;
+  assert.deepEqual(menage.retires, [{ plugin: 'brain-ancien', ok: true }]);
+  const apres = JSON.parse(fs.readFileSync(liste, 'utf8')).plugins;
+  assert.ok(!apres['brain-ancien@brain-os']);
+  assert.ok(apres['brain@brain-os'] && apres['autre@ailleurs'], 'seul le plugin retiré du kit part');
+  assert.ok(!JSON.parse(lire('00_systeme/brain.json')).packs.includes('ancien'));
 
   // Sans la liste de Claude Code, on ne devine pas : l'état est « inconnu ».
   const inconnu = brain(['packs', 'lister'], { env: { CLAUDE_CONFIG_DIR: path.join(TMP, 'rien') } }).json;
@@ -537,7 +556,7 @@ test('l\'interface : fermée sans code, fermée aux autres hôtes, et elle ne se
     const h = { 'x-brain-code': code, 'content-type': 'application/json' };
     assert.equal((await fetch(`${base}/api/packs`)).status, 401);
     const packs = await (await fetch(`${base}/api/packs`, { headers: h })).json();
-    assert.equal(packs.packs.length, 6);
+    assert.equal(packs.packs.length, 5);
     const pose = await (await fetch(`${base}/api/packs/installer`, { method: 'POST', headers: h, body: JSON.stringify({ pack: 'studio' }) })).json();
     assert.equal(pose.installe, true, JSON.stringify(pose));
     const maj = await (await fetch(`${base}/api/maj`, { headers: h })).json();

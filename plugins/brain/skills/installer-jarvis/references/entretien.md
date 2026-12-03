@@ -31,7 +31,7 @@ Puis, **une partie à la fois** : l'activer ? (oui / non / plus tard). Si oui : 
 | `vie-perso` | maison, famille, proches, voyages |
 | `finances` | budget personnel, abonnements, échéances administratives |
 | `patrimoine` | immobilier, placements, bilan |
-| `introspection` | ikigai, valeurs, croyances limitantes, blocages (et l'astrologie si elle le souhaite) |
+| `introspection` | ikigai, valeurs, croyances limitantes, blocages |
 | `fonctionnement` | état d'esprit, ce qui la motive ou la freine |
 | `voix-off` | enregistrer sa voix pour la poser sur ses contenus |
 

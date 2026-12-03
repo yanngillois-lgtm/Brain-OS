@@ -58,7 +58,6 @@ Commence avec l'essentiel. Ajoute le reste quand tu en as besoin : `claude plugi
 | `brain-24h` | ton assistant sur ton téléphone (Telegram), sur un serveur | 2 |
 | `brain-studio` | studio vidéo, médiathèque | 2 |
 | `brain-vie` | patrimoine, immobilier, budget, administratif, accès d'urgence, santé et énergie, vie perso, apprentissage, introspection | 9 |
-| `brain-spirit` | thème natal, révolution solaire, transits — calculés sur des positions réelles | 1 |
 
 ## Ce qui te protège
 
