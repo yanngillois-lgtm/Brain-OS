@@ -20,6 +20,9 @@ Lis `00_systeme/moi/consentements.md`. Les `finances` ne sont pas activées : n'
 
 Écris `budget/AAAA-MM.md`. Recalcule chaque total à partir des lignes et note « déclaré ».
 
+Tiens aussi `budget/revenus.jsonl`, une ligne par source de revenu, pour la synthèse de ses revenus dans son cockpit central (lue seulement sur son ordinateur, par le pont `brain-pont/1`) :
+`{"source": "Salaire", "type": "salaire|loyer|dividende|pension|autre", "montant_mensuel_net": 0, "depuis": "AAAA-MM", "declare_le": "AAAA-MM-JJ"}` (euros). Les revenus de ses entreprises n'y vont pas : ils viennent de leur cockpit ou de leur tableau `ventes`.
+
 ## À partir d'un relevé
 
 Elle te donne un export de sa banque (CSV, PDF) : classe les lignes par catégorie, montre ce que tu n'as pas su classer, puis **ne garde que les totaux par catégorie**. Le relevé lui-même n'est pas conservé dans le Brain : propose de le supprimer du dossier de travail une fois le budget fait. Jamais de numéro de compte ni d'IBAN dans tes fichiers.

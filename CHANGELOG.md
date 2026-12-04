@@ -1,5 +1,19 @@
 # Journal des versions
 
+## 1.4.0 — 4 décembre 2026
+
+Le cockpit central : un site en ligne (le premier, l'incubateur Infopreneur 3.0) qui reprend les écrans de l'assistant et lit le Brain quand la personne l'ouvre sur son ordinateur. Contrat : `docs/brain-pont.md`.
+
+- **Le pont `brain-pont/1`** dans l'interface locale : lecture seule, une origine choisie par la personne, une clé dont le Brain ne garde que l'empreinte (dossier privé de l'ordinateur), `Access-Control-Allow-Private-Network` pour Chrome. Huit adresses : bonjour, aujourd'hui, dirigeant, revenus, outils, médias, patrimoine, vie.
+- **Rien ne passe par internet** : c'est le navigateur de la personne qui lit son ordinateur. Sur un autre appareil, le pont ne répond pas : la vie et le patrimoine restent fermés en ligne (règle 6 des niveaux d'orchestration).
+- **Réglages → Cockpit central** dans l'interface, et la commande `pont` (`activer --origine … --vers @fichier`, `retirer`, `couper`) : la clé s'affiche une fois dans la page ou s'écrit dans un fichier, jamais dans le terminal ni dans le Brain ; refusé depuis une routine.
+- **Revenus du dirigeant** : par entreprise (indicateur `ca` de son cockpit, sinon tableau `ventes` sur 30 jours ; `null` si non mesuré) et revenus perso déclarés (`budget/revenus.jsonl`, si les finances sont consenties).
+- **Médiathèque multi-IA** : le fournisseur de chaque média généré (Claude, Gemini, OpenAI, Midjourney, Higgsfield, Runway, ElevenLabs, Mistral, Canva, Base44), sans le prompt, le fichier ni les personnes.
+- Skills `bilan-patrimoine` et `budget-perso` : un petit fichier de chiffres à côté du bilan (`bilan/AAAA-MM.json`) et la liste des revenus (`revenus.jsonl`), lus par le pont.
+
+**Vérifié** : un test lance la vraie interface et contrôle l'origine, la clé, la lecture seule, la pré-vérification réseau privé, les consentements et la coupure. **Pas encore vérifié** : depuis le cockpit publié sur internet dans Chrome et Edge sous Windows et macOS (la règle « réseau privé » des navigateurs évolue).
+
+
 ## 1.3.0 — 4 décembre 2026
 
 La vue dirigeant, multi-entreprise et multi-IA. Chaque entreprise peut avoir son **cockpit** (son site, avec ses pôles et ses agents) ; le Brain s'y relie sans refaire ce que le cockpit fait.

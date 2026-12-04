@@ -19,6 +19,9 @@ Demande les grandes masses, **pas les détails de comptes** :
 
 Écris `bilan/AAAA-MM.md` : un tableau par masse, le total de l'actif, le total des dettes, le patrimoine net, et la répartition en pourcentages. **Recalcule chaque total** à partir des lignes. Chaque chiffre porte sa date et « déclaré » : tu ne vois pas ses comptes.
 
+Écris à côté `bilan/AAAA-MM.json`, les mêmes chiffres pour son cockpit central (lu seulement sur son ordinateur, par le pont `brain-pont/1`) :
+`{"date": "AAAA-MM-JJ", "source": "declare", "actifs": [{"masse": "residence|immobilier-locatif|epargne|assurance-vie|pea|compte-titres|retraite|crypto|entreprises|autre", "libelle": "…", "valeur": 0}], "dettes": [{"libelle": "…", "capital_restant": 0, "mensualite": 0, "fin": "AAAA-MM"}], "total_actif": 0, "total_dettes": 0, "net": 0}` (euros). Une valeur inconnue s'écrit `null`, jamais 0. Aucun numéro de compte ni de contrat.
+
 ## Suivre
 
 Une photo par trimestre suffit (routine à lui proposer, à la demande seulement). Compare à la précédente : ce qui a bougé, et pourquoi (un versement, un remboursement, une variation de valeur). Les placements se suivent dans `placements.md` : l'enveloppe, la date d'ouverture, les versements, la valeur déclarée.

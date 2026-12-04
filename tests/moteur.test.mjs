@@ -696,6 +696,73 @@ test('les cockpits : relier une entreprise, lire son état, y déposer une tâch
   } finally { faux.close(); fs.rmSync(fichierCle, { force: true }); }
 });
 
+test('le pont du cockpit central : une origine choisie, une clé, en lecture seule, et rien de sensible sans accord', async () => {
+  // La commande : la clé s'écrit dans un fichier hors du Brain, jamais à l'écran ; jamais depuis une routine.
+  const fichierCle = path.join(TMP, 'cle-pont.txt');
+  assert.notEqual(brain(['pont', 'activer', '--origine', 'https://cockpit.example', '--vers', `@${fichierCle}`], { env: { BRAIN_OS_AUTOMATIQUE: '1' } }).code, 0, 'pas depuis une routine');
+  assert.notEqual(brain(['pont', 'activer', '--origine', 'http://cockpit.example', '--vers', `@${fichierCle}`]).code, 0, 'https obligatoire');
+  const act = brain(['pont', 'activer', '--origine', 'https://cockpit.example/une/page', '--vers', `@${fichierCle}`]);
+  assert.equal(act.code, 0, act.erreur);
+  const cle = fs.readFileSync(fichierCle, 'utf8').trim();
+  assert.ok(cle.length >= 40);
+  assert.ok(!act.sortie.includes(cle), 'la clé ne s\'affiche jamais');
+  assert.deepEqual(act.json.origines, ['https://cockpit.example']);
+  assert.ok(!fs.readFileSync(path.join(PRIVE, 'pont.json'), 'utf8').includes(cle), 'seule l\'empreinte est gardée');
+  for (const f of fs.readdirSync(BRAIN, { recursive: true })) assert.ok(!String(f).includes('pont.json'), 'rien du pont dans le Brain');
+
+  // De quoi lire : une vente, un média généré.
+  brain(['donnees', 'ajouter', 'ventes', JSON.stringify({ date: new Date().toISOString().slice(0, 10), client: 'Client A', domaine: 'entreprise-coaching-lea', offre: 'Séance', montant: 120 })]);
+  fs.mkdirSync(path.join(BRAIN, '02_partage/mediatheque/entreprise-coaching-lea/lancement'), { recursive: true });
+  fs.writeFileSync(path.join(BRAIN, '02_partage/mediatheque/entreprise-coaching-lea/lancement/catalogue.jsonl'),
+    JSON.stringify({ fichier: 'images/2026-12-01-affiche.png', type: 'image', sujet: 'Affiche', origine: 'genere', outil: 'Gemini 3 (Nano Banana)', prompt: 'secret de fabrication', personnes: true, date: '2026-12-01' }) + '\n');
+
+  const { spawn } = await import('node:child_process');
+  const port = 4800 + Math.floor(Math.random() * 300);
+  const serveur = spawn(process.execPath, [path.join(BRAIN, '00_systeme/moteur/brain.mjs'), 'interface', '--port', String(port), '--sans-ouvrir'], { cwd: BRAIN, env: { ...process.env, ...ISOLE } });
+  try {
+    const code = await new Promise((ok, ko) => {
+      let s = ''; const t = setTimeout(() => ko(new Error(`l'interface n'a pas démarré : ${s}`)), 8000);
+      serveur.stdout.on('data', (d) => { s += d; const m = /code=([a-f0-9]+)/.exec(s); if (m) { clearTimeout(t); ok(m[1]); } });
+      serveur.stderr.on('data', (d) => { s += d; });
+    });
+    const base = `http://127.0.0.1:${port}`;
+    const bon = { origin: 'https://cockpit.example', 'x-brain-pont': cle };
+    assert.equal((await fetch(`${base}/pont/v1/bonjour`, { headers: { ...bon, origin: 'https://ailleurs.example' } })).status, 403, 'autre site : refusé');
+    assert.equal((await fetch(`${base}/pont/v1/bonjour`, { headers: { origin: 'https://cockpit.example' } })).status, 401, 'sans clé : refusé');
+    assert.equal((await fetch(`${base}/pont/v1/bonjour`, { headers: { ...bon, 'x-brain-pont': 'x'.repeat(43) } })).status, 401, 'mauvaise clé : refusé');
+    const pre = await fetch(`${base}/pont/v1/bonjour`, { method: 'OPTIONS', headers: { origin: 'https://cockpit.example', 'access-control-request-method': 'GET', 'access-control-request-private-network': 'true' } });
+    assert.equal(pre.status, 204);
+    assert.equal(pre.headers.get('access-control-allow-origin'), 'https://cockpit.example');
+    assert.equal(pre.headers.get('access-control-allow-private-network'), 'true');
+    assert.equal((await fetch(`${base}/pont/v1/bonjour`, { method: 'POST', headers: bon, body: '{}' })).status, 405, 'le pont ne fait que lire');
+    assert.equal((await fetch(`${base}/api/etat`, { headers: bon })).status, 403, 'la clé du pont n\'ouvre pas l\'interface');
+
+    const bonjour = await (await fetch(`${base}/pont/v1/bonjour`, { headers: bon })).json();
+    assert.equal(bonjour.contrat, 'brain-pont/1');
+    assert.equal(bonjour.prenom, 'Léa');
+    assert.equal(bonjour.parties.finances, false);
+    const auj = await (await fetch(`${base}/pont/v1/aujourdhui`, { headers: bon })).json();
+    assert.ok(auj.compteurs && Array.isArray(auj.priorites));
+    const rev = await (await fetch(`${base}/pont/v1/revenus`, { headers: bon })).json();
+    assert.equal(rev.entreprises.find((e) => e.domaine === 'entreprise-coaching-lea').centimes, 12000);
+    assert.equal(rev.perso, null, 'finances non consenties : rien de perso');
+    const medias = await (await fetch(`${base}/pont/v1/medias`, { headers: bon })).json();
+    assert.equal(medias.medias[0].fournisseur, 'google');
+    assert.equal(medias.medias[0].projet, 'lancement');
+    assert.ok(!JSON.stringify(medias).includes('secret de fabrication'), 'ni le prompt, ni les personnes ne sortent');
+    assert.equal((await (await fetch(`${base}/pont/v1/patrimoine`, { headers: bon })).json()).consentement, false);
+    const vie = await (await fetch(`${base}/pont/v1/vie`, { headers: bon })).json();
+    assert.equal(vie.consentement, true); assert.equal(vie.parties['vie-perso'], false, 'seule la santé est consentie');
+    assert.equal((await fetch(`${base}/pont/v1/inconnu`, { headers: bon })).status, 404);
+
+    // Couper le lien depuis l'interface : la clé ne marche plus.
+    const h = { 'x-brain-code': code, 'content-type': 'application/json' };
+    assert.equal((await (await fetch(`${base}/api/pont`, { headers: h })).json()).actif, true);
+    await fetch(`${base}/api/pont/retirer`, { method: 'POST', headers: h, body: '{}' });
+    assert.equal((await fetch(`${base}/pont/v1/bonjour`, { headers: bon })).status, 403);
+  } finally { serveur.kill(); }
+});
+
 test('désinstaller : les quatre verrous tiennent', () => {
   assert.equal(brain(['desinstaller', 'demander', '--mode', '3', '--phrase', 'oui'], {}).code, 1, 'sans la phrase exacte, refus');
   assert.equal(brain(['desinstaller', 'demander', '--mode', '3', '--phrase', 'J\'EFFACE TOUT MON BRAIN'], { env: { BRAIN_OS_AUTOMATIQUE: '1' } }).code, 1, 'jamais par une routine');

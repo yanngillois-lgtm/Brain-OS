@@ -943,6 +943,7 @@
   // ---------- Réglages ----------
   async function pageReglages() {
     await rafraichir(); const g = etat.general;
+    const pont = await appel('/api/pont').catch(() => ({ actif: false, origines: [] }));
     const listeVoix = h('select', { class: 'champ', 'aria-label': 'Voix' });
     const remplirVoix = () => {
       const v = ('speechSynthesis' in window ? speechSynthesis.getVoices() : []).filter((x) => x.lang && x.lang.startsWith('fr'));
@@ -956,6 +957,22 @@
 
     const jeton = h('input', { class: 'champ', type: 'password', autocomplete: 'off', placeholder: 'Le jeton donné par BotFather', 'aria-label': 'Jeton du bot Telegram' });
     const action = (texte, fait) => h('button', { class: 'bouton', type: 'button', onclick: async (e) => { e.currentTarget.disabled = true; try { await fait(); } catch (err) { bulle(err.message, true); } e.currentTarget.disabled = false; } }, texte);
+    // Le cockpit central (brain-pont/1) : un site en ligne qui lit ce Brain depuis CET ordinateur, en lecture seule.
+    const adresseCockpit = h('input', { class: 'champ', type: 'url', autocomplete: 'off', placeholder: 'https://mon-cockpit.fr', 'aria-label': 'Adresse du cockpit central' });
+    const cleMontree = h('div', { class: 'pile' });
+    const carteCockpit = h('section', { class: 'carte pile' }, h('h2', null, 'Cockpit central'),
+      h('p', { class: 'petit' }, pont.actif
+        ? `Relié à : ${pont.origines.join(', ') || 'aucun site'}${pont.dernier_acces ? ` · dernière lecture le ${pont.dernier_acces}` : ''}. Il lit ton Brain seulement quand tu l'ouvres sur cet ordinateur, et ne peut rien modifier.`
+        : 'Ton cockpit central (en ligne) peut lire ce Brain quand tu l’ouvres sur cet ordinateur : rien ne passe par internet, et ta vie et ton patrimoine ne s’ouvrent qu’ici.'),
+      h('div', { class: 'formulaire' }, adresseCockpit, action(pont.actif ? 'Nouvelle clé' : 'Relier', async () => {
+        if (!adresseCockpit.value.trim()) return bulle('Indique l’adresse du cockpit.', true);
+        const r = await appel('/api/pont/activer', { origine: adresseCockpit.value.trim() });
+        const champ = h('input', { class: 'champ', type: 'text', readonly: true, value: r.cle, 'aria-label': 'Clé du pont' });
+        cleMontree.replaceChildren(h('p', { class: 'petit' }, 'Copie cette clé dans ton cockpit (page Brain OS → Connexion). Elle ne sera plus jamais affichée : ton Brain n’en garde que l’empreinte.'), champ);
+        champ.select();
+      })),
+      cleMontree,
+      pont.actif ? h('div', null, action('Couper le lien', async () => { await appel('/api/pont/retirer', {}); bulle('Le cockpit central ne peut plus lire ton Brain.'); await pageReglages(); })) : null);
     scene().replaceChildren(entete('Réglages'),
       h('div', { class: 'grille g-2' },
         h('div', { class: 'pile' },
@@ -966,7 +983,8 @@
           h('section', { class: 'carte pile' }, h('h2', null, 'Ton téléphone (Telegram)'),
             h('p', { class: 'petit' }, g.telegram.associe ? 'Ton bot est relié : tu reçois le brief et les alertes sur ton téléphone.' : g.telegram.jeton ? 'Le jeton est enregistré. Envoie « bonjour » à ton bot dans Telegram, puis clique sur « Associer ».' : 'Crée ton bot avec @BotFather dans Telegram, puis colle son jeton ici. Il est gardé dans le dossier privé de cet ordinateur, jamais dans ton Brain.'),
             h('div', { class: 'formulaire' }, jeton, action('Enregistrer', async () => { if (!jeton.value.trim()) return; await appel('/api/reglages/telegram', { jeton: jeton.value.trim() }); jeton.value = ''; bulle('Jeton enregistré.'); await pageReglages(); })),
-            h('div', { class: 'formulaire' }, action('Associer', async () => { await appel('/api/reglages/telegram/associer', {}); bulle('Téléphone relié.'); await pageReglages(); }), g.telegram.associe ? action('Envoyer un test', async () => { await appel('/api/reglages/telegram/tester', {}); bulle('Message envoyé.'); }) : null))),
+            h('div', { class: 'formulaire' }, action('Associer', async () => { await appel('/api/reglages/telegram/associer', {}); bulle('Téléphone relié.'); await pageReglages(); }), g.telegram.associe ? action('Envoyer un test', async () => { await appel('/api/reglages/telegram/tester', {}); bulle('Message envoyé.'); }) : null)),
+          carteCockpit),
         h('div', { class: 'pile' },
           h('section', { class: 'carte' }, h('h2', null, 'Ce que cette page peut faire'),
             h('ul', { class: 'liste' }, [

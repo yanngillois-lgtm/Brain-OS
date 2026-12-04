@@ -39,6 +39,7 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   packs lister | installer <entreprise|erp|24h|studio|vie> | retirer <pack>
   cockpits lister | ajouter --domaine … --url … --cle @fichier | cle <id> --cle @fichier | retirer <id>
   cockpits etat [<id>] [--periode 7j|30j|90j] | vue | tache <id> --titre "…" [--pole …] [--priorite …] [--echeance AAAA-MM-JJ] [--ref …]
+  pont [etat] | activer --origine https://… --vers @fichier | retirer --origine https://… | couper
   desinstaller inventaire | demander --mode 1|2|3 --phrase "…" | annuler | confirmer
   diagnostic | interface [--port 4173] | version
 
@@ -282,6 +283,23 @@ async function principal() {
       if (sous === 'vue') return dire(k.vueDirigeant(brain));
       if (sous === 'tache') return dire(await k.deposerTache(brain, reste[0] || opt.id, { titre: lireValeur(opt.titre), description: lireValeur(opt.description), pole: opt.pole, priorite: opt.priorite, echeance: opt.echeance, ref: opt.ref }));
       erreur('Commandes : cockpits lister | ajouter | cle | retirer | etat | vue | tache');
+      break;
+    }
+    case 'pont': {
+      // Le pont du cockpit central (brain-pont/1). La clé s'écrit dans le fichier choisi, jamais à l'écran.
+      const p = await import('./lib/pont.mjs');
+      if (!sous || sous === 'etat') return dire(p.etatPont());
+      if (sous === 'activer') {
+        if (typeof opt.vers !== 'string' || !opt.vers.startsWith('@')) erreur("Indique où écrire la clé : --vers @chemin-du-fichier (hors du Brain). Elle ne s'affiche jamais à l'écran.");
+        const cible = path.resolve(opt.vers.slice(1));
+        if (path.relative(brain, cible).split(path.sep)[0] !== '..' && !path.isAbsolute(path.relative(brain, cible))) erreur('Écris la clé hors du Brain : elle ne doit pas partir dans la sauvegarde.');
+        const { cle, ...reste2 } = p.activerPont({ origine: opt.origine });
+        fs.writeFileSync(cible, `${cle}\n`, { mode: 0o600 });
+        return dire({ ...reste2, cle_ecrite_dans: cible, consigne: 'Colle cette clé dans ton cockpit central (page Brain OS → Connexion), puis supprime le fichier.' });
+      }
+      if (sous === 'retirer') return dire(p.retirerOrigine(opt.origine));
+      if (sous === 'couper') return dire(p.couperPont());
+      erreur('Commandes : pont etat | activer | retirer | couper');
       break;
     }
     case 'desinstaller': {

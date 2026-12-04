@@ -1,167 +1,195 @@
 [
-  {
-    "version": "1.3.0",
-    "date": "2026-12-04",
-    "resume": "Ton Brain se relie au cockpit de chacune de tes entreprises : une vue dirigeant pour toutes tes entreprises et toutes tes IA, sans rien faire en double.",
-    "elements": [
-      {
-        "id": "niveaux-orchestration",
-        "type": "nouveau",
-        "pack": "essentiel",
-        "titre": "Qui pilote quoi : ton assistant pour les priorités entre tes entreprises, ta vie et ton patrimoine ; le cockpit de chaque entreprise pour son travail courant ; leurs agents pour l'exécution. Une seule source pour chaque chose.",
-        "actions": [
-          {
-            "type": "fichier",
-            "modele": "systeme/niveaux-orchestration.md",
-            "vers": "00_systeme/niveaux-orchestration.md"
-          }
-        ]
-      },
-      {
-        "id": "vue-dirigeant",
-        "type": "nouveau",
-        "pack": "essentiel",
-        "titre": "La page « Dirigeant » de l'interface : chaque entreprise, ses chiffres clés, ses alertes, ce qui attend ta décision, et toutes les IA qui travaillent pour toi.",
-        "actions": []
-      },
-      {
-        "id": "cockpit-entreprise",
-        "type": "nouveau",
-        "pack": "essentiel",
-        "titre": "Relier le cockpit de chaque entreprise (Base44 ou un autre outil) : ton assistant lit son état pour le brief et le pouls, et y dépose des tâches. La clé reste sur ton ordinateur, hors de ton Brain.",
-        "actions": []
-      },
-      {
-        "id": "une-seule-source",
-        "type": "amelioration",
-        "pack": "essentiel",
-        "titre": "Une entreprise reliée à son cockpit y garde ses clients, ses ventes et ses tâches courantes : ton Brain n'en fait plus de copie, et ses agents ne doublent pas ceux du cockpit.",
-        "actions": []
-      }
+ {
+  "version": "1.4.0",
+  "date": "2026-12-04",
+  "resume": "Ton cockpit central en ligne lit ton Brain quand tu l'ouvres sur ton ordinateur : tes revenus, tes outils, tes créations IA, et ta vie et ton patrimoine seulement chez toi.",
+  "elements": [
+   {
+    "id": "pont-cockpit-central",
+    "type": "nouveau",
+    "pack": "essentiel",
+    "titre": "Le pont du cockpit central : un site que tu choisis lit ton Brain depuis ton ordinateur, en lecture seule, avec une clé que tu crées dans les réglages. Rien ne passe par internet, et rien ne s'ouvre sur un autre appareil.",
+    "actions": []
+   },
+   {
+    "id": "revenus-dirigeant",
+    "type": "nouveau",
+    "pack": "vie",
+    "titre": "La synthèse de tes revenus : ceux de chaque entreprise, lus dans son cockpit ou ses ventes, et tes revenus perso déclarés, visibles seulement sur ton ordinateur.",
+    "actions": []
+   },
+   {
+    "id": "mediatheque-multi-ia",
+    "type": "amelioration",
+    "pack": "studio",
+    "titre": "La médiathèque sait quelle IA a créé chaque média (Claude, Gemini, OpenAI, Midjourney…) : ton cockpit central les range par fournisseur.",
+    "actions": []
+   }
+  ]
+ },
+ {
+  "version": "1.3.0",
+  "date": "2026-12-04",
+  "resume": "Ton Brain se relie au cockpit de chacune de tes entreprises : une vue dirigeant pour toutes tes entreprises et toutes tes IA, sans rien faire en double.",
+  "elements": [
+   {
+    "id": "niveaux-orchestration",
+    "type": "nouveau",
+    "pack": "essentiel",
+    "titre": "Qui pilote quoi : ton assistant pour les priorités entre tes entreprises, ta vie et ton patrimoine ; le cockpit de chaque entreprise pour son travail courant ; leurs agents pour l'exécution. Une seule source pour chaque chose.",
+    "actions": [
+     {
+      "type": "fichier",
+      "modele": "systeme/niveaux-orchestration.md",
+      "vers": "00_systeme/niveaux-orchestration.md"
+     }
     ]
-  },
-  {
-    "version": "1.2.2",
-    "date": "2026-12-03",
-    "resume": "Le kit compte désormais cinq packs d'options.",
-    "elements": [
-      {
-        "id": "cinq-packs",
-        "type": "amelioration",
-        "pack": "essentiel",
-        "titre": "Le kit compte désormais cinq packs d'options. Si un pack retiré du kit est installé chez toi, il se désinstalle avec la mise à jour des skills ; ce que tu as rangé dans ton Brain reste en place.",
-        "actions": []
-      }
+   },
+   {
+    "id": "vue-dirigeant",
+    "type": "nouveau",
+    "pack": "essentiel",
+    "titre": "La page « Dirigeant » de l'interface : chaque entreprise, ses chiffres clés, ses alertes, ce qui attend ta décision, et toutes les IA qui travaillent pour toi.",
+    "actions": []
+   },
+   {
+    "id": "cockpit-entreprise",
+    "type": "nouveau",
+    "pack": "essentiel",
+    "titre": "Relier le cockpit de chaque entreprise (Base44 ou un autre outil) : ton assistant lit son état pour le brief et le pouls, et y dépose des tâches. La clé reste sur ton ordinateur, hors de ton Brain.",
+    "actions": []
+   },
+   {
+    "id": "une-seule-source",
+    "type": "amelioration",
+    "pack": "essentiel",
+    "titre": "Une entreprise reliée à son cockpit y garde ses clients, ses ventes et ses tâches courantes : ton Brain n'en fait plus de copie, et ses agents ne doublent pas ceux du cockpit.",
+    "actions": []
+   }
+  ]
+ },
+ {
+  "version": "1.2.2",
+  "date": "2026-12-03",
+  "resume": "Le kit compte désormais cinq packs d'options.",
+  "elements": [
+   {
+    "id": "cinq-packs",
+    "type": "amelioration",
+    "pack": "essentiel",
+    "titre": "Le kit compte désormais cinq packs d'options. Si un pack retiré du kit est installé chez toi, il se désinstalle avec la mise à jour des skills ; ce que tu as rangé dans ton Brain reste en place.",
+    "actions": []
+   }
+  ]
+ },
+ {
+  "version": "1.2.1",
+  "date": "2026-12-02",
+  "resume": "Le menu de l'interface se range par grands axes repliables, et le pack 24 h sur 24 a son propre onglet.",
+  "elements": [
+   {
+    "id": "menu-par-axes",
+    "type": "amelioration",
+    "pack": "essentiel",
+    "titre": "Le menu de gauche est rangé en trois axes — Au quotidien, Mon assistant, Mon Brain — que tu replies ou déplies d'un clic. Il défile quand la fenêtre est petite.",
+    "actions": []
+   },
+   {
+    "id": "onglet-24h",
+    "type": "nouveau",
+    "pack": "essentiel",
+    "titre": "L'onglet « 24 h sur 24 » : le pack du téléphone et du serveur a son propre espace, avec ce qu'il demande, ses deux étapes et ce qui te protège.",
+    "actions": []
+   }
+  ]
+ },
+ {
+  "version": "1.2.0",
+  "date": "2026-12-02",
+  "resume": "Deux nouveaux espaces dans l'interface : « Mises à jour », pour installer une nouvelle version en deux clics, et « Packs », pour ajouter un pack d'options avec un guide en trois étapes.",
+  "elements": [
+   {
+    "id": "espace-mises-a-jour",
+    "type": "nouveau",
+    "pack": "essentiel",
+    "titre": "L'espace « Mises à jour » de l'interface : tu vois quand une nouvelle version est sortie, ce qu'elle change, tu choisis ce que tu ajoutes, et tu l'installes d'un clic. L'interface redémarre toute seule, et tu peux revenir à la version d'avant.",
+    "actions": []
+   },
+   {
+    "id": "espace-packs",
+    "type": "nouveau",
+    "pack": "essentiel",
+    "titre": "L'espace « Packs » de l'interface : chaque pack d'options avec ce qu'il ajoute à ton assistant, un bouton pour l'installer, et la première phrase à essayer.",
+    "actions": []
+   },
+   {
+    "id": "detection-sans-etiquette",
+    "type": "amelioration",
+    "pack": "essentiel",
+    "titre": "Ton Brain repère une nouvelle version dès qu'elle est publiée, et met aussi à jour les skills dans Claude Code.",
+    "actions": []
+   }
+  ]
+ },
+ {
+  "version": "1.1.1",
+  "date": "2026-12-01",
+  "resume": "Dans l'interface, tes tâches se déplacent d'une colonne à l'autre en cliquer-glisser.",
+  "elements": [
+   {
+    "id": "taches-glisser",
+    "type": "amelioration",
+    "pack": "essentiel",
+    "titre": "L'onglet Tâches devient un tableau en trois étapes — À faire, En cours, Fait — où une carte se déplace en cliquer-glisser. Les vues en colonnes du pack ERP aussi.",
+    "actions": []
+   }
+  ]
+ },
+ {
+  "version": "1.1.0",
+  "date": "2026-12-01",
+  "resume": "Ton assistant devient plus fiable quand tu ne regardes pas : un contrôle vérifie ses actions avant qu'elles partent, et il prépare le travail avant de te déranger.",
+  "elements": [
+   {
+    "id": "controle-des-actions",
+    "type": "securite",
+    "pack": "essentiel",
+    "titre": "Le contrôle des actions : avant d'envoyer, publier, payer ou supprimer dans tes applications, ton accord est demandé par un programme, plus seulement par une consigne. Tu peux lui donner tes règles : « demande-moi toujours avant de… », « tu peux… sans demander ».",
+    "actions": [
+     {
+      "type": "fichier",
+      "modele": "systeme/confiance.md",
+      "vers": "00_systeme/confiance.md"
+     }
     ]
-  },
-  {
-    "version": "1.2.1",
-    "date": "2026-12-02",
-    "resume": "Le menu de l'interface se range par grands axes repliables, et le pack 24 h sur 24 a son propre onglet.",
-    "elements": [
-      {
-        "id": "menu-par-axes",
-        "type": "amelioration",
-        "pack": "essentiel",
-        "titre": "Le menu de gauche est rangé en trois axes — Au quotidien, Mon assistant, Mon Brain — que tu replies ou déplies d'un clic. Il défile quand la fenêtre est petite.",
-        "actions": []
-      },
-      {
-        "id": "onglet-24h",
-        "type": "nouveau",
-        "pack": "essentiel",
-        "titre": "L'onglet « 24 h sur 24 » : le pack du téléphone et du serveur a son propre espace, avec ce qu'il demande, ses deux étapes et ce qui te protège.",
-        "actions": []
-      }
-    ]
-  },
-  {
-    "version": "1.2.0",
-    "date": "2026-12-02",
-    "resume": "Deux nouveaux espaces dans l'interface : « Mises à jour », pour installer une nouvelle version en deux clics, et « Packs », pour ajouter un pack d'options avec un guide en trois étapes.",
-    "elements": [
-      {
-        "id": "espace-mises-a-jour",
-        "type": "nouveau",
-        "pack": "essentiel",
-        "titre": "L'espace « Mises à jour » de l'interface : tu vois quand une nouvelle version est sortie, ce qu'elle change, tu choisis ce que tu ajoutes, et tu l'installes d'un clic. L'interface redémarre toute seule, et tu peux revenir à la version d'avant.",
-        "actions": []
-      },
-      {
-        "id": "espace-packs",
-        "type": "nouveau",
-        "pack": "essentiel",
-        "titre": "L'espace « Packs » de l'interface : chaque pack d'options avec ce qu'il ajoute à ton assistant, un bouton pour l'installer, et la première phrase à essayer.",
-        "actions": []
-      },
-      {
-        "id": "detection-sans-etiquette",
-        "type": "amelioration",
-        "pack": "essentiel",
-        "titre": "Ton Brain repère une nouvelle version dès qu'elle est publiée, et met aussi à jour les skills dans Claude Code.",
-        "actions": []
-      }
-    ]
-  },
-  {
-    "version": "1.1.1",
-    "date": "2026-12-01",
-    "resume": "Dans l'interface, tes tâches se déplacent d'une colonne à l'autre en cliquer-glisser.",
-    "elements": [
-      {
-        "id": "taches-glisser",
-        "type": "amelioration",
-        "pack": "essentiel",
-        "titre": "L'onglet Tâches devient un tableau en trois étapes — À faire, En cours, Fait — où une carte se déplace en cliquer-glisser. Les vues en colonnes du pack ERP aussi.",
-        "actions": []
-      }
-    ]
-  },
-  {
-    "version": "1.1.0",
-    "date": "2026-12-01",
-    "resume": "Ton assistant devient plus fiable quand tu ne regardes pas : un contrôle vérifie ses actions avant qu'elles partent, et il prépare le travail avant de te déranger.",
-    "elements": [
-      {
-        "id": "controle-des-actions",
-        "type": "securite",
-        "pack": "essentiel",
-        "titre": "Le contrôle des actions : avant d'envoyer, publier, payer ou supprimer dans tes applications, ton accord est demandé par un programme, plus seulement par une consigne. Tu peux lui donner tes règles : « demande-moi toujours avant de… », « tu peux… sans demander ».",
-        "actions": [
-          {
-            "type": "fichier",
-            "modele": "systeme/confiance.md",
-            "vers": "00_systeme/confiance.md"
-          }
-        ]
-      },
-      {
-        "id": "consignes-permanentes",
-        "type": "nouveau",
-        "pack": "essentiel",
-        "titre": "Les consignes permanentes : « dès qu'une facture d'Ana arrive, transfère-la à la compta ». Ton assistant ne fait seul que ce que tu as nommé, vers la destination que tu as nommée.",
-        "actions": []
-      },
-      {
-        "id": "relances-preparees",
-        "type": "nouveau",
-        "pack": "essentiel",
-        "titre": "Les relances préparées : ton assistant fait d'abord le travail, puis te pose une seule question courte. Tu réponds « montre », « c'est fait », « rappelle-moi ce soir » ou « pas intéressé ».",
-        "actions": []
-      },
-      {
-        "id": "journal-des-actions",
-        "type": "nouveau",
-        "pack": "essentiel",
-        "titre": "Le journal des actions : tout ce que ton assistant a fait dans tes applications, avec ce qui l'a autorisé. Une action au résultat incertain n'est jamais relancée toute seule.",
-        "actions": []
-      }
-    ]
-  },
-  {
-    "version": "1.0.0",
-    "date": "2026-11-30",
-    "resume": "Première version de Brain OS.",
-    "elements": []
-  }
+   },
+   {
+    "id": "consignes-permanentes",
+    "type": "nouveau",
+    "pack": "essentiel",
+    "titre": "Les consignes permanentes : « dès qu'une facture d'Ana arrive, transfère-la à la compta ». Ton assistant ne fait seul que ce que tu as nommé, vers la destination que tu as nommée.",
+    "actions": []
+   },
+   {
+    "id": "relances-preparees",
+    "type": "nouveau",
+    "pack": "essentiel",
+    "titre": "Les relances préparées : ton assistant fait d'abord le travail, puis te pose une seule question courte. Tu réponds « montre », « c'est fait », « rappelle-moi ce soir » ou « pas intéressé ».",
+    "actions": []
+   },
+   {
+    "id": "journal-des-actions",
+    "type": "nouveau",
+    "pack": "essentiel",
+    "titre": "Le journal des actions : tout ce que ton assistant a fait dans tes applications, avec ce qui l'a autorisé. Une action au résultat incertain n'est jamais relancée toute seule.",
+    "actions": []
+   }
+  ]
+ },
+ {
+  "version": "1.0.0",
+  "date": "2026-11-30",
+  "resume": "Première version de Brain OS.",
+  "elements": []
+ }
 ]

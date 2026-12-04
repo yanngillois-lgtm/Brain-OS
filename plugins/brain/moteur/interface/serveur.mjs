@@ -27,6 +27,7 @@ import { ajouterElement, appliquer as appliquerMaj, etatMaj, mettreAJourPlugins,
 import { catalogue, claudeDisponible, commandesPlugins, installerPack, listerPacks } from '../lib/kit.mjs';
 import { lister as listerRelances, regler as reglerRelances, repondre as repondreRelance } from '../lib/relances.mjs';
 import { ajouterCockpit, etatCockpits, listerCockpits, retirerCockpit, vueDirigeant } from '../lib/cockpits.mjs';
+import { activerPont, cleValide, couperPont, donneesPont, etatPont, noterAcces, origineAutorisee, retirerOrigine } from '../lib/pont.mjs';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ICI, 'public');
@@ -58,6 +59,35 @@ const ENTETES = {
   'Cache-Control': 'no-store',
   'Permissions-Policy': 'microphone=(self), camera=(), geolocation=()',
 };
+
+// Le pont du cockpit central (brain-pont/1) : lecture seule, une origine choisie par la personne, une clé.
+// Le navigateur d'une page de cet ordinateur lit le Brain ; rien n'est envoyé ailleurs.
+function entetesPont(origine) {
+  return {
+    'Access-Control-Allow-Origin': origine, Vary: 'Origin', 'Access-Control-Allow-Methods': 'GET',
+    'Access-Control-Allow-Headers': 'X-Brain-Pont', 'Access-Control-Max-Age': '600', 'Access-Control-Allow-Private-Network': 'true',
+  };
+}
+async function servirPont(req, res, url) {
+  const origine = String(req.headers.origin || '');
+  if (!origineAutorisee(origine)) return refuser(res, 403, 'Ce site n\'est pas autorisé à lire ce Brain.');
+  const sortir = (statut, corps) => {
+    const donnees = Buffer.from(JSON.stringify(corps));
+    res.writeHead(statut, { ...ENTETES, ...entetesPont(origine), 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': donnees.length });
+    res.end(donnees);
+  };
+  if (req.method === 'OPTIONS') { res.writeHead(204, { ...ENTETES, ...entetesPont(origine) }); return res.end(); }
+  if (req.method !== 'GET') return sortir(405, { erreur: 'Le pont ne fait que lire.' });
+  if (!cleValide(req.headers['x-brain-pont'])) return sortir(401, { erreur: 'Clé du pont absente ou périmée. Crée-en une dans ton assistant, page Réglages.' });
+  try {
+    const corps = await donneesPont(brain, url.pathname, { etatGeneral });
+    noterAcces();
+    return sortir(200, corps);
+  } catch (e) {
+    if (e instanceof ErreurBrain) return sortir(404, { erreur: e.message });
+    throw e;
+  }
+}
 
 function repondre(res, statut, corps, type = 'application/json; charset=utf-8') {
   const donnees = Buffer.isBuffer(corps) ? corps : Buffer.from(typeof corps === 'string' ? corps : JSON.stringify(corps));
@@ -299,6 +329,7 @@ async function api(req, res, url) {
       return repondre(res, 200, calculerVue(v));
     }
     if (chemin === '/api/applis') return repondre(res, 200, lireApplis());
+    if (chemin === '/api/pont') return repondre(res, 200, etatPont());
     if (chemin === '/api/maj') return repondre(res, 200, pageMaj());
     if (chemin === '/api/packs') return repondre(res, 200, listerPacks(brain));
     // La vue dirigeant : le dernier relevé de chaque cockpit, sans appel réseau ; jamais une clé.
@@ -355,6 +386,9 @@ async function api(req, res, url) {
   if (chemin === '/api/dirigeant/actualiser') { await etatCockpits(brain, {}); return repondre(res, 200, { ...vueDirigeant(brain), cockpits: listerCockpits(brain) }); }
   if (chemin === '/api/cockpits/ajouter') return repondre(res, 200, await ajouterCockpit(brain, { domaine: String(corps.domaine || ''), url: String(corps.url || ''), cle: String(corps.cle || '') }));
   if (chemin === '/api/cockpits/retirer') return repondre(res, 200, retirerCockpit(brain, String(corps.id || '')));
+  // La clé du pont est rendue une seule fois, à la page de l'interface : elle ne s'écrit nulle part dans le Brain.
+  if (chemin === '/api/pont/activer') return repondre(res, 200, activerPont({ origine: String(corps.origine || '') }));
+  if (chemin === '/api/pont/retirer') return repondre(res, 200, corps.origine ? retirerOrigine(String(corps.origine)) : couperPont());
   if (chemin === '/api/relances/pause') return repondre(res, 200, reglerRelances(brain, { pause: Boolean(corps.pause) }));
   if (chemin === '/api/voix/dire') return repondre(res, 200, await dire(corps.texte || ''), 'audio/wav');
   if (chemin === '/api/reglages/telegram') return repondre(res, 200, enregistrerJeton(String(corps.jeton || '')));
@@ -367,6 +401,7 @@ const serveur = http.createServer(async (req, res) => {
   try {
     if (!hotes.has(String(req.headers.host || ''))) return refuser(res, 403, 'Hôte refusé.');
     const url = new URL(req.url, `http://127.0.0.1:${port}`);
+    if (url.pathname.startsWith('/pont/v1/')) return await servirPont(req, res, url);
     if (url.pathname.startsWith('/api/')) {
       if (req.headers.origin && !origines.has(req.headers.origin)) return refuser(res, 403, 'Origine refusée.');
       if (!memeCode(req.headers['x-brain-code'])) return refuser(res, 401, 'Code d\'accès manquant ou périmé. Rouvre le lien affiché au lancement de l\'interface.');
