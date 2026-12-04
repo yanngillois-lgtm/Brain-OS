@@ -64,7 +64,7 @@ function appliquerAction(brain, source, action) {
   if (action.type === 'fichier') {
     const f = path.join(source, 'modeles', action.modele);
     const cible = path.join(brain, action.vers);
-    if (existe(f) && !existe(cible)) { ecrire(cible, lire(f).replace(/\{\{date\}\}/g, dateLocale())); return `fichier ajouté : ${action.vers}`; }
+    if (existe(f) && !existe(cible)) { ecrire(cible, lire(f).replace(/\{\{date\}\}/g, dateLocale()).replace(/\{\{assistant\}\}/g, config(brain).assistant || 'Ton assistant')); return `fichier ajouté : ${action.vers}`; }
     return `fichier déjà là : ${action.vers}`;
   }
   if (action.type === 'pack') {

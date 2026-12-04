@@ -1,11 +1,11 @@
 ---
 name: registre-applis
-description: Tient le registre de toutes les applications créées avec des outils de vibe coding (Lovable, Base44, Bolt, v0, Replit, Claude Code…) — où elles sont, à quoi elles servent, leur état, leurs accès — et les ouvre depuis le cockpit. À utiliser pour « liste mes applis », « ajoute mon appli Lovable », « où en est mon appli… ? », « quelles applis je paie ? ».
+description: Tient le registre de toutes les applications créées avec des outils de vibe coding (Lovable, Base44, Bolt, v0, Replit, Claude Code…) — où elles sont, à quoi elles servent, leur état, leurs accès — et les ouvre depuis l'interface. À utiliser pour « liste mes applis », « ajoute mon appli Lovable », « où en est mon appli… ? », « quelles applis je paie ? ».
 ---
 
 # Le registre des applis
 
-Dossier : `02_partage/applis/`. Une appli, une fiche `02_partage/applis/<nom>.md`. Le cockpit les affiche dans l'onglet « Applis », avec un bouton pour les ouvrir.
+Dossier : `02_partage/applis/`. Une appli, une fiche `02_partage/applis/<nom>.md`. L'interface les affiche dans l'onglet « Applis », avec un bouton pour les ouvrir.
 
 ## Une fiche
 

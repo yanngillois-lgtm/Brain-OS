@@ -37,6 +37,8 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   telegram jeton @fichier | associer | envoyer --texte "…" | ecouter
   maj verifier | etat | nouveautes | appliquer [--elements a,b] [--jamais c] [--refuses d] | ajouter <élément> | plugins | revenir | reporter [--jours 7] [--ignorer X.Y.Z]
   packs lister | installer <entreprise|erp|24h|studio|vie> | retirer <pack>
+  cockpits lister | ajouter --domaine … --url … --cle @fichier | cle <id> --cle @fichier | retirer <id>
+  cockpits etat [<id>] [--periode 7j|30j|90j] | vue | tache <id> --titre "…" [--pole …] [--priorite …] [--echeance AAAA-MM-JJ] [--ref …]
   desinstaller inventaire | demander --mode 1|2|3 --phrase "…" | annuler | confirmer
   diagnostic | interface [--port 4173] | version
 
@@ -262,6 +264,24 @@ async function principal() {
       if (sous === 'installer') return dire(k.installerPack(brain, reste[0] || opt.pack));
       if (sous === 'retirer') return dire(k.retirerPack(brain, reste[0] || opt.pack));
       erreur('Commandes : packs lister | installer <pack> | retirer <pack>');
+      break;
+    }
+    case 'cockpits': {
+      // Les cockpits d'entreprise (contrat cockpit-bridge/1) : la clé se lit dans un fichier, jamais sur la ligne de commande.
+      const k = await import('./lib/cockpits.mjs');
+      const cleLue = () => { if (typeof opt.cle !== 'string' || !opt.cle.startsWith('@')) erreur('Donne la clé dans un fichier : --cle @chemin (ou colle-la dans l\'interface, page Dirigeant). Jamais dans la conversation.'); return lireValeur(opt.cle); };
+      if (!sous || sous === 'lister') return dire(k.listerCockpits(brain));
+      if (sous === 'ajouter') return dire(await k.ajouterCockpit(brain, { domaine: opt.domaine, url: opt.url, cle: cleLue() }));
+      if (sous === 'cle') return dire(await k.changerCle(brain, reste[0] || opt.id, cleLue()));
+      if (sous === 'retirer') return dire(k.retirerCockpit(brain, reste[0] || opt.id));
+      if (sous === 'etat') {
+        const r = await k.etatCockpits(brain, { id: reste[0] || (opt.id !== true ? opt.id : undefined), periode: opt.periode });
+        if (routine) return notification(k.notificationCockpits(r));
+        return dire(r);
+      }
+      if (sous === 'vue') return dire(k.vueDirigeant(brain));
+      if (sous === 'tache') return dire(await k.deposerTache(brain, reste[0] || opt.id, { titre: lireValeur(opt.titre), description: lireValeur(opt.description), pole: opt.pole, priorite: opt.priorite, echeance: opt.echeance, ref: opt.ref }));
+      erreur('Commandes : cockpits lister | ajouter | cle | retirer | etat | vue | tache');
       break;
     }
     case 'desinstaller': {

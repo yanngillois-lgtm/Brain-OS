@@ -52,9 +52,9 @@ Commence avec l'essentiel. Ajoute le reste quand tu en as besoin : `claude plugi
 
 | Pack | Ce qu'il apporte | Skills |
 | --- | --- | --- |
-| `brain` — l'essentiel | l'installation, l'assistant, le profil du dirigeant, les idées 💡, les tâches, le journal, la mémoire, les agents créés à la demande, les routines, le brief, la rétrospective, le check, le nettoyage, les outils, le coffre-fort, la sauvegarde chiffrée, les mises à jour, les packs, l'interface et la voix, la désinstallation, **le contrôle des actions, les règles, les relances préparées** | 42 |
+| `brain` — l'essentiel | l'installation, l'assistant, le profil du dirigeant, les idées 💡, les tâches, le journal, la mémoire, les agents créés à la demande, les routines, le brief, la rétrospective, le check, le nettoyage, les outils, le coffre-fort, la sauvegarde chiffrée, les mises à jour, les packs, l'interface et la voix, la désinstallation, **le contrôle des actions, les règles, les relances préparées**, **les cockpits de tes entreprises et la vue dirigeant** | 43 |
 | `brain-entreprise` | casquettes, charte graphique, tableau de bord, écosystème IA (méthode SCALE), notes d'appel, réseau, archivage | 8 |
-| `brain-erp` | vues du cockpit, clients et ventes, registre des applis, vibe coding, facturation électronique, RGPD | 6 |
+| `brain-erp` | vues de l'interface, clients et ventes, registre des applis, vibe coding, facturation électronique, RGPD | 6 |
 | `brain-24h` | ton assistant sur ton téléphone (Telegram), sur un serveur | 2 |
 | `brain-studio` | studio vidéo, médiathèque | 2 |
 | `brain-vie` | patrimoine, immobilier, budget, administratif, accès d'urgence, santé et énergie, vie perso, apprentissage, introspection | 9 |

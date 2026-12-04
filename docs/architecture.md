@@ -71,7 +71,7 @@ Mon Brain/
 │   └── finances-patrimoine/ 🔐
 ├── 02_partage/
 │   ├── donnees/                  les tableaux (.jsonl) : idees, contenus, taches, clients…
-│   ├── vues/                     les vues du cockpit
+│   ├── vues/                     les vues de l'interface
 │   ├── reseau/                   personnes et organisations
 │   ├── connaissances/            méthodes, notes, apprentissage
 │   ├── mediatheque/              images, vidéos, sons, par entreprise et par projet
@@ -162,6 +162,31 @@ Le tableau `relances` tient une ligne par **affaire**, repérée par une clé st
 - **Dans l'interface**, l'onglet « Mises à jour » enchaîne ces étapes ; après l'installation, le serveur libère son port et relance l'interface avec le nouveau moteur, sur le même port et avec le même code d'accès : la page ouverte revient d'elle-même.
 - **Les packs.** `packs.json` (fabriqué par `scripts/catalogue.mjs` à partir des skills) décrit chaque pack. `packs installer` appelle `claude plugin install` ; si la commande `claude` n'est pas accessible, l'interface et le skill donnent la ligne à copier. L'état installé se lit dans `installed_plugins.json` de Claude Code.
 - **Jamais sans la personne** : `maj appliquer`, `maj plugins`, `maj ajouter`, `packs installer` et `packs retirer` refusent de tourner depuis une routine, la voix ou le téléphone.
+
+### Les cockpits d'entreprise (version 1.3)
+
+Un cockpit = une entreprise = un nom de domaine. C'est le site de l'entreprise, avec ses pôles, ses processus et ses agents, construit avec n'importe quel outil qui parle le contrat ouvert `cockpit-bridge/1` (le premier est construit avec Base44). Il fait foi pour son entreprise.
+
+| Où | Quoi |
+| --- | --- |
+| `00_systeme/cockpits.json` (dans le Brain) | quelle entreprise a quel cockpit, et l'adresse de son pont. Rien de secret. |
+| `~/.brain-os/cockpits/cles.json` (hors du Brain) | la clé de chaque cockpit, lisible par le seul compte de la personne |
+| `~/.brain-os/cockpits/releve-<id>.json` (hors du Brain) | le dernier relevé de son état : les chiffres d'une entreprise ne se recopient pas dans le Brain |
+
+- `cockpits etat` lit `bridge.etat` de chaque cockpit (brief, pouls, page « Dirigeant ») et repère les alertes nouvelles depuis le dernier relevé.
+- `cockpits tache` appelle `bridge.tache`.
+- `cockpits vue` assemble la vue dirigeant sans appel réseau.
+- Relier, changer une clé, retirer et déposer une tâche refusent de tourner depuis une routine, la voix ou le téléphone.
+
+Les niveaux d'orchestration (`00_systeme/niveaux-orchestration.md`) :
+
+```
+Niveau 1 · Dirigeant    Jarvis (le Brain)          priorités entre entreprises, vie, patrimoine
+Niveau 2 · Entreprise   le cockpit + Super Agent   missions qui traversent les pôles d'UNE entreprise
+Niveau 3 · Exécution    agents de pôle / du Brain  une tâche précise
+```
+
+Jarvis lit l'état d'un cockpit et y dépose des tâches ; il ne pilote pas ses agents. Le moteur refuse les tableaux `clients`, `opportunites`, `ventes` et `produits` d'une entreprise reliée.
 
 ## Les liens entre skills
 

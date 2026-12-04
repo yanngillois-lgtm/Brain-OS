@@ -23,7 +23,11 @@
       "Bash(node 00_systeme/moteur/brain.mjs consignes regler*)",
       "Bash(node 00_systeme/moteur/brain.mjs actions verifier*)",
       "Edit(/00_systeme/regles.json)",
-      "Edit(/04_espace-de-travail/actions.jsonl)"
+      "Edit(/04_espace-de-travail/actions.jsonl)",
+      "Bash(node 00_systeme/moteur/brain.mjs cockpits ajouter*)",
+      "Bash(node 00_systeme/moteur/brain.mjs cockpits cle*)",
+      "Bash(node 00_systeme/moteur/brain.mjs cockpits retirer*)",
+      "Bash(node 00_systeme/moteur/brain.mjs cockpits tache*)"
     ]
   }
 }

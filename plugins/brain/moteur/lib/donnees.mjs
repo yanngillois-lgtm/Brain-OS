@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { config, dateLocale, heureLocale, ecrire, ecrireJson, erreur, existe, lire, lireJson, slug, modele, remplir } from './base.mjs';
 import { regenererRegistre } from './registre.mjs';
+import { TABLES_DU_COCKPIT, cockpitDuDomaine } from './cockpits.mjs';
 
 const DOSSIER = '02_partage/donnees';
 // Les tableaux où deux lignes de même titre sont un doublon : on renforce la ligne existante au lieu d'en ajouter une.
@@ -36,6 +37,13 @@ function analyser(json) {
 export function ajouter(brain, table, json) {
   const entree = analyser(json);
   const nouvelles = Array.isArray(entree) ? entree : [entree];
+  // Niveaux d'orchestration : une entreprise qui a son cockpit y garde ses clients, ses ventes et ses offres.
+  if (TABLES_DU_COCKPIT.includes(slug(table))) {
+    for (const x of nouvelles) {
+      const c = x && typeof x === 'object' && x.domaine ? cockpitDuDomaine(brain, x.domaine) : null;
+      if (c) erreur(`« ${c.nom} » a son cockpit : ses ${slug(table)} se tiennent là-bas, pas dans le Brain (une seule source). Demande « l'état de ${c.nom} » pour les voir.`);
+    }
+  }
   const lignes = lireTable(brain, table);
   const id = prochainId(table, lignes);
   const cle = SANS_DOUBLON[slug(table)];
@@ -60,7 +68,9 @@ export function ajouter(brain, table, json) {
     ajoutees.push(ligne);
   }
   ecrireTable(brain, table, lignes);
-  return { table: slug(table), ajoutees, doublons, total: lignes.length };
+  const relie = slug(table) === 'taches' ? ajoutees.map((l) => l.domaine && cockpitDuDomaine(brain, l.domaine)).find(Boolean) : null;
+  return { table: slug(table), ajoutees, doublons, total: lignes.length,
+    ...(relie ? { rappel: `« ${relie.nom} » a son cockpit : une tâche d'exécution de l'entreprise va plutôt là-bas (cockpits tache ${relie.id}). Ici restent tes décisions et ce qui touche plusieurs domaines.` } : {}) };
 }
 
 export function lister(brain, table, filtres = []) {

@@ -12,7 +12,7 @@ description: Le point d'entrée de l'assistant — fait le point, reprend là o�
 1. Lis la dernière session : `brain journal dernieres`, puis sa partie « Pour reprendre la prochaine fois ».
 2. Lis `04_espace-de-travail/notifications.md` (ce que les routines ont signalé) et `04_espace-de-travail/missions-en-cours.md`.
    Regarde aussi ce qui l'attend : `brain relances lister` (ce que tu as préparé pour elle) et `brain actions lister --statut incertain` (une action dont on ne sait pas si elle est partie).
-3. Liste les 3 tâches prioritaires : `brain donnees lister taches statut=ouvert priorite=haute`.
+3. Liste les 3 tâches prioritaires : `brain donnees lister taches statut=ouvert priorite=haute`. Si des cockpits sont reliés, ajoute en une ligne ce qui attend sa décision dans chacun (`brain cockpits etat`).
 4. Réponds en cinq lignes au plus : où on en était, ce qui s'est passé depuis, les 3 priorités, ce qui attend sa décision, et une proposition pour commencer.
 
 ## Toute autre demande
@@ -20,7 +20,7 @@ description: Le point d'entrée de l'assistant — fait le point, reprend là o�
 Suis les 8 étapes de `00_systeme/orchestrateur.md` :
 
 1. Comprends la demande. Claire : agis. Ambiguë : une seule question.
-2. Domaine : celui qu'elle nomme, sinon le domaine par défaut (`00_systeme/brain.md`).
+2. Domaine : celui qu'elle nomme, sinon le domaine par défaut (`00_systeme/brain.md`). S'il a son cockpit (`brain cockpits lister`), le travail courant de cette entreprise se fait là-bas : lis son état ou déposes-y une tâche (skill `cockpit-entreprise`), sans refaire ici ce que le cockpit fait. Les niveaux sont dans `00_systeme/niveaux-orchestration.md`.
 3. Regarde `00_systeme/routage.md` : si une phrase type correspond, utilise ce skill.
 4. Sinon cherche l'agent dans `05_registre/agents.md`, par les mots-déclencheurs. **Un seul fichier à lire. Ne fouille pas les dossiers.**
 5. Un agent convient : lance-le (c'est un sous-agent de Claude Code, il porte le même nom) avec une mission : `brain mission creer --agent <nom> --titre "…"`.

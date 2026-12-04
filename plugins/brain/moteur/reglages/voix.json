@@ -17,6 +17,8 @@
       "Bash(node 00_systeme/moteur/brain.mjs relances reprendre*)",
       "Bash(node 00_systeme/moteur/brain.mjs actions lister*)",
       "Bash(node 00_systeme/moteur/brain.mjs regles lister*)",
+      "Bash(node 00_systeme/moteur/brain.mjs cockpits lister*)",
+      "Bash(node 00_systeme/moteur/brain.mjs cockpits vue*)",
       "Skill"
     ],
     "deny": [

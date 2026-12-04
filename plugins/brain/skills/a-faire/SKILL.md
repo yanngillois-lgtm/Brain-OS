@@ -16,6 +16,8 @@ Quand elle dit « je dois… », « il faudrait que… », « rappelle-moi… »
 
 Rattache-la toi-même au bon domaine et au bon projet. `origine` garde le lien vers la session d'où elle vient. Ne demande une échéance que si elle compte.
 
+**Une tâche vit à un seul endroit.** Si le domaine a son cockpit (`brain cockpits lister`) et que c'est du travail courant de l'entreprise (préparer, produire, relancer un client, publier), dépose-la dans son cockpit avec `brain cockpits tache` (skill `cockpit-entreprise`) au lieu de l'ajouter ici. Restent ici : ce qu'elle décide elle-même, ce qui touche plusieurs domaines, ce qui est perso. Le moteur te le rappelle (`rappel`) quand une tâche d'une entreprise reliée arrive dans ce tableau.
+
 ## « Qu'est-ce qui traîne ? »
 
 1. `brain donnees lister taches statut=ouvert`.

@@ -14,7 +14,7 @@ description: Prépare le brief du jour — les 3 priorités, les échéances, ce
 3. **L'agenda** du jour, si un outil d'agenda est connecté (`05_registre/outils.md`). Sinon, n'en parle pas.
 4. **Ce qui s'est passé** : `04_espace-de-travail/notifications.md` (les routines de la nuit) et la partie « Pour reprendre » de la dernière session.
 5. **Ce qui attend sa décision** : les idées `a_confirmer`, les validations demandées par un agent.
-6. **Les chiffres**, seulement si le skill `tableau-de-bord` est installé et un outil de paiement connecté.
+6. **Les chiffres** : pour chaque entreprise reliée à son cockpit, `brain cockpits etat` (ses chiffres clés, ses nouvelles alertes, ce qui attend sa validation : une ligne par entreprise ; les montants `eur` sont en centimes). Pour une entreprise sans cockpit, seulement si le skill `tableau-de-bord` est installé et un outil de paiement connecté. Un cockpit injoignable : son dernier relevé, avec sa date.
 7. **Le lundi** : l'idée la plus mûre du tableau `idees` (signal le plus haut).
 
 ## Comment tu le rends

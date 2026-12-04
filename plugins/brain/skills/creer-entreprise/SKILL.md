@@ -12,7 +12,7 @@ description: Ajoute une entreprise ou une activité au Brain, comme un nouveau d
 3. **Crée** : `brain domaine creer --nom "<Nom>" --resume "<une ligne>" --niveau <niveau>`
    Le moteur installe les départements et les casquettes du niveau. Pour choisir toi-même : `--casquettes "ceo, marketing, ventes"` et `--departements "direction, produits, clients, gestion"`.
 4. **Remplis** `domaine.md` et les fiches de département avec ce qu'elle a dit. Rien d'inventé : « À remplir » sinon.
-5. Dis-lui en trois lignes ce qui est créé et propose la suite : un premier projet (`creer-projet`), sa charte (`charte-graphique`), son écosystème (`ecosysteme-ia`).
+5. Dis-lui en trois lignes ce qui est créé et propose la suite : un premier projet (`creer-projet`), sa charte (`charte-graphique`), son écosystème (`ecosysteme-ia`). Si l'entreprise a déjà un site avec son cockpit : relie-le (skill `cockpit-entreprise`) ; ses clients, ventes et tâches courantes se tiendront alors là-bas.
 
 ## Règles
 

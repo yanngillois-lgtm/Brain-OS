@@ -14,6 +14,7 @@ Dit franchement, pour que personne ne le découvre en route.
 - **Une installation complète dans Claude Code**, de la première question au premier brief. Les skills n'ont pas encore été joués de bout en bout par un élève.
 - **L'assistant lancé par une routine** : les options de Claude Code utilisées existent et sont acceptées, mais aucun appel réel n'a été fait depuis le moteur (les tests utilisent un assistant de substitution).
 - **Telegram** en conditions réelles (le code est testé jusqu'à l'appel au service).
+- **Les cockpits d'entreprise** (version 1.3) : testés avec un faux cockpit local qui parle le contrat `cockpit-bridge/1`, pas encore avec un cockpit publié sur internet (premier branchement prévu : le cockpit de yann-assistant-web.fr). Le contrat v1 ne permet ni de confier une mission au Super Agent, ni de lire le fil des événements : ce sera `cockpit-bridge/2`.
 - **La voix** : la lecture et la dictée du navigateur dépendent du navigateur de chacun ; la voix locale (Whisper, Piper) a été testée avec des programmes de substitution, pas avec les vrais outils.
 
 ### Écarts avec le tableau blanc
@@ -38,3 +39,4 @@ Dit franchement, pour que personne ne le découvre en route.
 6. Un pack « community manager » branché sur la banque de contenus et la veille.
 7. Les agents de pilotage sauvegardés et rejouables (l'alternative aux nœuds d'un outil d'automatisation) : aujourd'hui, une routine et un agent font ce travail ; un format de « flux » en plusieurs étapes reste à écrire.
 8. Un audit de sécurité par un tiers avant une diffusion large.
+9. `cockpit-bridge/2` : confier une mission au Super Agent d'un cockpit depuis le Brain (avec l'accord du dirigeant), le fil des événements, la revue mensuelle multi-entreprise.

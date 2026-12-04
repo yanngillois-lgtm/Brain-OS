@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Brain OS — l'interface locale : le cockpit et la voix de l'assistant, dans le navigateur.
+// Brain OS — l'interface locale : le tableau de bord et la voix de l'assistant, dans le navigateur.
 //
 // Sécurité, par construction :
 // - le serveur n'écoute que sur 127.0.0.1 : il est invisible depuis le réseau et depuis internet ;
@@ -26,6 +26,7 @@ import { lireActions, lireRegles } from '../lib/garde.mjs';
 import { ajouterElement, appliquer as appliquerMaj, etatMaj, mettreAJourPlugins, reporter as reporterMaj, revenir as revenirMaj, verifier as verifierMaj } from '../lib/maj.mjs';
 import { catalogue, claudeDisponible, commandesPlugins, installerPack, listerPacks } from '../lib/kit.mjs';
 import { lister as listerRelances, regler as reglerRelances, repondre as repondreRelance } from '../lib/relances.mjs';
+import { ajouterCockpit, etatCockpits, listerCockpits, retirerCockpit, vueDirigeant } from '../lib/cockpits.mjs';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ICI, 'public');
@@ -300,6 +301,8 @@ async function api(req, res, url) {
     if (chemin === '/api/applis') return repondre(res, 200, lireApplis());
     if (chemin === '/api/maj') return repondre(res, 200, pageMaj());
     if (chemin === '/api/packs') return repondre(res, 200, listerPacks(brain));
+    // La vue dirigeant : le dernier relevé de chaque cockpit, sans appel réseau ; jamais une clé.
+    if (chemin === '/api/dirigeant') return repondre(res, 200, { ...vueDirigeant(brain), cockpits: listerCockpits(brain) });
     if (chemin === '/api/relance') return repondre(res, 200, repondreRelance(brain, url.searchParams.get('id') || '', 'montrer'));
     if (chemin === '/api/confiance') {
       const r = lireRegles(brain);
@@ -348,6 +351,10 @@ async function api(req, res, url) {
   if (chemin === '/api/packs/installer') {
     return repondre(res, 200, installerPack(brain, String(corps.pack || '')));
   }
+  // Les cockpits : chaque geste part d'un clic de la personne ; la clé est collée ici, jamais dans la conversation.
+  if (chemin === '/api/dirigeant/actualiser') { await etatCockpits(brain, {}); return repondre(res, 200, { ...vueDirigeant(brain), cockpits: listerCockpits(brain) }); }
+  if (chemin === '/api/cockpits/ajouter') return repondre(res, 200, await ajouterCockpit(brain, { domaine: String(corps.domaine || ''), url: String(corps.url || ''), cle: String(corps.cle || '') }));
+  if (chemin === '/api/cockpits/retirer') return repondre(res, 200, retirerCockpit(brain, String(corps.id || '')));
   if (chemin === '/api/relances/pause') return repondre(res, 200, reglerRelances(brain, { pause: Boolean(corps.pause) }));
   if (chemin === '/api/voix/dire') return repondre(res, 200, await dire(corps.texte || ''), 'audio/wav');
   if (chemin === '/api/reglages/telegram') return repondre(res, 200, enregistrerJeton(String(corps.jeton || '')));

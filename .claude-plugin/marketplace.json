@@ -18,7 +18,7 @@
     {
       "name": "brain-erp",
       "source": "./plugins/brain-erp",
-      "description": "Brain OS — pack ERP : vues du cockpit, clients et ventes, facturation électronique, applis vibe-codées, RGPD des clients."
+      "description": "Brain OS — pack ERP : vues de l'interface, clients et ventes, facturation électronique, applis vibe-codées, RGPD des clients."
     },
     {
       "name": "brain-24h",

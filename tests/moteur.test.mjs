@@ -66,7 +66,7 @@ test('installer crée le squelette, sans les parties non consenties', () => {
   assert.equal(r.code, 0, r.erreur);
   for (const f of ['AGENTS.md', 'CLAUDE.md', '.gitignore', '00_systeme/brain.json', '00_systeme/moteur/brain.mjs', '00_systeme/moi/identite.md',
     '00_systeme/moi/consentements.md', '01_domaines/entreprise-coaching-lea/domaine.md', '01_domaines/entreprise-coaching-lea/casquettes/marketing/role.md',
-    '01_domaines/entreprise-coaching-lea/projets/programme-6-semaines/feuille-de-route.md', '01_domaines/vie-perso/sante/_index.md', '05_registre/agents.md']) {
+    '01_domaines/entreprise-coaching-lea/projets/programme-6-semaines/feuille-de-route.md', '01_domaines/vie-perso/sante/_index.md', '05_registre/agents.md', '00_systeme/niveaux-orchestration.md']) {
     assert.ok(existe(f), `manque ${f}`);
   }
   assert.ok(!existe('01_domaines/finances-patrimoine'), 'les finances n\'ont pas été consenties');
@@ -552,6 +552,12 @@ test('l\'interface : fermée sans code, fermée aux autres hôtes, et elle ne se
     assert.match(reponse.texte, /Fait/);
     assert.equal(reponse.session, 's1');
 
+    // La vue dirigeant : aucune clé ni aucun cockpit n'est servi, seulement ce qui est relié
+    const dirigeant = await (await fetch(`${base}/api/dirigeant`, { headers: { 'x-brain-code': code } })).json();
+    assert.equal(dirigeant.entreprises[0].pilotee, 'dans le Brain');
+    assert.deepEqual(dirigeant.cockpits, []);
+    assert.match(lire('00_systeme/niveaux-orchestration.md'), /Jarvis, dans ce Brain/);
+
     // Les espaces « Packs » et « Mises à jour »
     const h = { 'x-brain-code': code, 'content-type': 'application/json' };
     assert.equal((await fetch(`${base}/api/packs`)).status, 401);
@@ -580,6 +586,114 @@ test('l\'interface : fermée sans code, fermée aux autres hôtes, et elle ne se
     // L'interface relancée s'arrête quand celle qui l'a lancée disparaît : on attend qu'elle ait rendu le dossier.
     for (let i = 0; i < 40; i += 1) { try { await fetch(`http://127.0.0.1:${port}/`); await new Promise((ok) => { setTimeout(ok, 250); }); } catch { break; } }
   }
+});
+
+test('les cockpits : relier une entreprise, lire son état, y déposer une tâche, sans rien recopier ni dédoubler', async () => {
+  const http = await import('node:http');
+  const { execFile } = await import('node:child_process');
+  const brainA = (args, env = {}) => new Promise((ok) => execFile(process.execPath, [MOTEUR, ...args], { cwd: BRAIN, env: { ...process.env, ...ISOLE, ...env } }, (e, sortie, err) => {
+    let json = null; try { json = JSON.parse(sortie); } catch { /* texte */ }
+    ok({ code: e ? e.code : 0, sortie, erreur: err, json });
+  }));
+  // Un faux cockpit qui parle le contrat cockpit-bridge/1
+  const CLE = `ckb_${'a1'.repeat(22)}`;
+  const recu = []; let arret = false; let alertes = [{ id: 'kpi:taches_en_retard', priority: 'haute', title: 'Tâches en retard : 2', pole: 'communication-interne', axis: 'ceo', category: 'indicateur' }];
+  const faux = http.createServer((req, res) => {
+    let corps = ''; req.on('data', (d) => { corps += d; }); req.on('end', () => {
+      const b = JSON.parse(corps || '{}'); recu.push({ cle: req.headers['x-cockpit-key'], action: b.action, corps: b });
+      const r = (s, o) => { res.writeHead(s, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
+      if (req.headers['x-cockpit-key'] !== CLE) return r(401, { success: false, error: 'Clé invalide ou révoquée.', code: 'INVALID_KEY' });
+      if (arret) return r(423, { success: false, error: 'Arrêt d\'urgence.', code: 'COCKPIT_STOPPED' });
+      if (b.action === 'bridge.hello') return r(200, { success: true, contract: 'cockpit-bridge/1', entreprise: { name: 'Coaching Léa SAS', domain: 'coaching-lea.fr' }, cle: { name: 'Brain', scopes: ['lire', 'taches'] }, actions: ['bridge.hello', 'bridge.etat', 'bridge.tache'] });
+      if (b.action === 'bridge.etat') return r(200, { success: true, contract: 'cockpit-bridge/1', emergency_stop: false, periode: { days: 30 },
+        indicateurs: [{ id: 'nouveaux_contacts', label: 'Nouveaux contacts', unit: 'count', kind: 'periode', value: 12 }, { id: 'ca', label: 'Encaissé', unit: 'eur', kind: 'periode', value: 99700 }, { id: 'inconnu', label: 'Inconnu', unit: 'count', kind: 'instant', value: null }],
+        alertes, objectifs: [{ title: 'Lancer le programme', progress_pct: 40, deadline: '2027-02-01', late: false }],
+        travail: { taches_ouvertes: 5, taches_en_retard: 2, validations_en_attente: 1, missions_a_arbitrer: 1 }, automatisations: { total: 2, en_erreur: [{ label: 'Rappels', pole: 'x' }] }, agents: { actifs: 3, en_pause: 0, brouillons: 1 } });
+      if (b.action === 'bridge.tache') return r(201, { success: true, contract: 'cockpit-bridge/1', tache: { id: 't1', status: 'a_faire', deja_presente: false } });
+      return r(400, { success: false, error: 'Action inconnue.', code: 'UNKNOWN_ACTION' });
+    });
+  });
+  await new Promise((ok) => faux.listen(0, '127.0.0.1', ok));
+  const url = `http://127.0.0.1:${faux.address().port}/functions/cockpit`;
+  const fichierCle = path.join(TMP, 'cle-cockpit.txt'); fs.writeFileSync(fichierCle, CLE);
+  try {
+    // La clé ne se donne jamais sur la ligne de commande
+    let r = await brainA(['cockpits', 'ajouter', '--domaine', 'Coaching Léa', '--url', url, '--cle', CLE]);
+    assert.notEqual(r.code, 0); assert.match(r.erreur, /fichier/);
+    r = await brainA(['cockpits', 'ajouter', '--domaine', 'Inconnue', '--url', url, '--cle', `@${fichierCle}`]);
+    assert.notEqual(r.code, 0);
+    r = await brainA(['cockpits', 'ajouter', '--domaine', 'vie-perso', '--url', url, '--cle', `@${fichierCle}`]);
+    assert.match(r.erreur, /Seule une entreprise/);
+    r = await brainA(['cockpits', 'ajouter', '--domaine', 'Coaching Léa', '--url', 'https://site.fr/', '--cle', `@${fichierCle}`]);
+    assert.match(r.erreur, /adresse du site/);
+    r = await brainA(['cockpits', 'ajouter', '--domaine', 'Coaching Léa', '--url', url, '--cle', `@${fichierCle}`], { BRAIN_OS_AUTOMATIQUE: '1' });
+    assert.match(r.erreur, /jamais depuis une routine/);
+    r = await brainA(['cockpits', 'ajouter', '--domaine', 'Coaching Léa', '--url', url, '--cle', `@${fichierCle}`]);
+    assert.equal(r.code, 0, r.erreur);
+    assert.equal(r.json.id, 'coaching-lea-sas'); assert.deepEqual(r.json.droits, ['lire', 'taches']);
+    assert.equal(recu.at(-1).action, 'bridge.hello');
+    // La clé reste dans le dossier privé : nulle part dans le Brain
+    assert.ok(fs.readFileSync(path.join(PRIVE, 'cockpits/cles.json'), 'utf8').includes(CLE));
+    for (const f of fs.readdirSync(BRAIN, { recursive: true })) {
+      const abs = path.join(BRAIN, f);
+      if (fs.statSync(abs).isFile() && fs.statSync(abs).size < 2e6) assert.ok(!fs.readFileSync(abs, 'utf8').includes(CLE), `la clé traîne dans ${f}`);
+    }
+    assert.match(lire('00_systeme/cockpits.json'), /entreprise-coaching-lea/);
+    // Une entreprise = un cockpit
+    r = await brainA(['cockpits', 'ajouter', '--domaine', 'entreprise-coaching-lea', '--url', `${url}2`, '--cle', `@${fichierCle}`]);
+    assert.match(r.erreur, /déjà son cockpit/);
+
+    // L'état : chiffres clés (montants d'abord, jamais une valeur inconnue), alertes, IA
+    r = await brainA(['cockpits', 'etat']);
+    const c = r.json.cockpits[0];
+    assert.equal(c.statut, 'ok');
+    assert.deepEqual(c.chiffres_cles.map((k) => k.id), ['ca', 'nouveaux_contacts']);
+    assert.equal(c.ia.agents.actifs, 3); assert.deepEqual(c.ia.automatisations_en_erreur, ['Rappels']);
+    assert.deepEqual(c.nouvelles_alertes, [], 'premier relevé : rien de « nouveau »');
+    assert.ok(!fs.readdirSync(path.join(BRAIN, '00_systeme')).some((f) => f.startsWith('releve')), 'le relevé reste hors du Brain');
+    alertes = [...alertes, { id: 'automatisation:rappels', priority: 'haute', title: 'Rappels : en erreur', pole: 'x' }];
+    r = await brainA(['cockpits', 'etat', '--routine']);
+    assert.match(r.sortie, /NOTIFICATION: Coaching Léa SAS : 1 nouvelle\(s\) alerte/);
+    r = await brainA(['cockpits', 'etat', '--routine']);
+    assert.match(r.sortie, /NOTIFICATION: RIEN/, 'une alerte déjà vue ne se répète pas');
+
+    // Une seule source : pas de clients ni de ventes dans le Brain pour une entreprise reliée
+    r = await brainA(['donnees', 'ajouter', 'clients', '{"nom":"Marie","domaine":"coaching-lea"}']);
+    assert.match(r.erreur, /se tiennent là-bas/);
+    r = await brainA(['donnees', 'ajouter', 'taches', '{"titre":"Préparer la newsletter","domaine":"entreprise-coaching-lea","statut":"ouvert"}']);
+    assert.match(r.json.rappel, /cockpits tache coaching-lea-sas/);
+
+    // Déposer une tâche : seulement quand la personne est là
+    r = await brainA(['cockpits', 'tache', 'coaching-lea-sas', '--titre', 'Préparer la revue', '--ref', 'revue-01'], { BRAIN_OS_AUTOMATIQUE: '1' });
+    assert.notEqual(r.code, 0);
+    r = await brainA(['cockpits', 'tache', 'coaching-lea-sas', '--titre', 'Préparer la revue', '--pole', 'systeme-pilotage', '--priorite', 'haute', '--echeance', '2027-01-05', '--ref', 'revue-01']);
+    assert.equal(r.json.deposee, true);
+    assert.deepEqual(recu.at(-1).corps.tache, { title: 'Préparer la revue', description: '', pole: 'systeme-pilotage', priority: 'haute', due_date: '2027-01-05', ref: 'revue-01' });
+    assert.equal(recu.at(-1).cle, CLE);
+
+    // La vue dirigeant : sans réseau, toutes les entreprises et toutes les IA
+    const avant = recu.length;
+    r = await brainA(['cockpits', 'vue']);
+    assert.equal(recu.length, avant, 'la vue ne rappelle pas les cockpits');
+    assert.equal(r.json.entreprises[0].pilotee, 'par son cockpit');
+    assert.equal(r.json.a_arbitrer.validations + r.json.a_arbitrer.missions, 2);
+    assert.ok(r.json.autres_domaines.some((d) => d.domaine === 'vie-perso'));
+
+    // Arrêt d'urgence : dit une fois, sans réessayer
+    arret = true;
+    r = await brainA(['cockpits', 'etat', '--routine']);
+    assert.match(r.sortie, /arrêt d'urgence/);
+    r = await brainA(['cockpits', 'etat']);
+    assert.equal(r.json.cockpits[0].statut, 'arret-urgence');
+    assert.equal(r.json.cockpits[0].chiffres_cles.length, 2, 'le dernier relevé réussi reste lisible');
+    arret = false;
+
+    // Retirer
+    r = await brainA(['cockpits', 'retirer', 'coaching-lea-sas']);
+    assert.equal(r.json.retire, true);
+    assert.ok(!fs.readFileSync(path.join(PRIVE, 'cockpits/cles.json'), 'utf8').includes(CLE));
+    assert.doesNotMatch(lire('00_systeme/cockpits.json'), /coaching/);
+  } finally { faux.close(); fs.rmSync(fichierCle, { force: true }); }
 });
 
 test('désinstaller : les quatre verrous tiennent', () => {

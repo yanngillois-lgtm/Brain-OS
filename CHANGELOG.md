@@ -1,5 +1,33 @@
 # Journal des versions
 
+## 1.3.0 — 4 décembre 2026
+
+La vue dirigeant, multi-entreprise et multi-IA. Chaque entreprise peut avoir son **cockpit** (son site, avec ses pôles et ses agents) ; le Brain s'y relie sans refaire ce que le cockpit fait.
+
+- **Les niveaux d'orchestration** (`00_systeme/niveaux-orchestration.md`, ajouté aux Brains existants par la mise à jour) :
+  - le dirigeant et son assistant décident des priorités entre les entreprises, la vie perso et le patrimoine ;
+  - le cockpit d'une entreprise et son Super Agent prennent en charge son travail courant ;
+  - les agents d'un pôle exécutent.
+
+  Chaque chose a une seule source, et un rôle n'a qu'un seul agent.
+- **Le skill `cockpit-entreprise`** : relier le cockpit d'une entreprise (contrat ouvert `cockpit-bridge/1`, Base44 ou un autre outil), lire l'état de toutes les entreprises, déposer une tâche dans le bon cockpit.
+- **La page « Dirigeant »** de l'interface, avec pour chaque entreprise :
+  - ses chiffres clés et ses alertes ;
+  - ce qui attend une validation ou un arbitrage ;
+  - les IA du Brain et de chaque cockpit.
+
+  Un cockpit s'y relie en collant sa clé, jamais dans la conversation.
+- **Commandes du moteur** : `cockpits lister | ajouter | cle | retirer | etat | vue | tache`. La clé se lit dans un fichier ou dans l'interface et va dans le dossier privé de l'ordinateur ; le relevé d'un cockpit aussi : les chiffres d'une entreprise ne se recopient pas dans le Brain.
+- **Une seule source** :
+  - le moteur refuse d'ajouter des clients, opportunités, ventes ou offres pour une entreprise qui a son cockpit ;
+  - une tâche ajoutée au Brain pour une telle entreprise reçoit un rappel ;
+  - le brief, le pouls, Jarvis, le tableau de bord, les tâches, l'atelier des agents et la création d'entreprise suivent ces niveaux.
+- **Le pouls** ne signale qu'un cockpit à l'arrêt d'urgence, une clé refusée et les nouvelles alertes, une fois, sans relance en double.
+- **Relier, changer une clé, retirer, déposer une tâche** : jamais depuis une routine, la voix ou le téléphone (le moteur le refuse).
+- Le mot « cockpit » désigne désormais le cockpit d'une entreprise ; l'interface du Brain s'appelle l'interface, et ses vues, les vues de l'interface. Le pack essentiel passe à 43 skills, le kit à 70.
+
+**Vérifié** avec un faux cockpit local qui parle le contrat (tests automatiques). **Pas encore vérifié** avec un vrai cockpit publié : à faire au premier branchement.
+
 ## 1.2.2 — 3 décembre 2026
 
 - Le kit compte cinq packs d'options : Entreprise+, ERP, 24 h sur 24, Studio, Patrimoine & Vie. Le kit passe à 69 skills.

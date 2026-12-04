@@ -10,6 +10,7 @@ description: Crée, améliore, teste et archive les agents du Brain, rangés par
 ## Créer un agent
 
 1. **Cherche d'abord.** Lis `05_registre/agents.md`. Un agent fait déjà ce travail : utilise-le. Il le fait presque : améliore sa fiche (et augmente `version`) au lieu d'en créer un autre. Pas de doublon.
+   **Un rôle, un agent.** Si le domaine a son cockpit (`brain cockpits lister`) et que le rôle est un travail courant de l'entreprise (marketing, ventes, support, contenus, commandes…), il a sa place dans un pôle du cockpit : propose-lui de l'y créer, depuis son cockpit, au lieu d'en faire un agent ici. Le Brain garde les agents du niveau dirigeant : préparer une décision, comparer ses entreprises, revue mensuelle, vie perso (`00_systeme/niveaux-orchestration.md`).
 2. **Choisis la casquette** du bon domaine (`05_registre/casquettes.md`). Elle manque : `brain casquette creer --id <id>`.
 3. **Permanent ou temporaire ?** Permanent si la demande va revenir. Temporaire (`--temporaire`) pour une mission unique : il sera archivé ensuite.
 4. **Peut-il agir ?** Un agent qui lit, cherche ou prépare : crée-le et préviens-la en une phrase. Un agent qui devrait envoyer, publier, payer ou supprimer : **demande son accord d'abord**, puis crée-le avec `--agit --accord`. Même alors, chaque action reste validée par elle.

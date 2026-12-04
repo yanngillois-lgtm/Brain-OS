@@ -10,6 +10,7 @@ description: Donne les chiffres d'une entreprise — chiffre d'affaires, ventes,
 ## D'où viennent les chiffres
 
 Dans cet ordre :
+0. **Le cockpit de l'entreprise**, si elle en a un (`brain cockpits lister`) : il fait foi. `brain cockpits etat <id> --periode 7j|30j|90j` ; les montants `eur` sont en centimes. Ne recalcule pas ses chiffres à partir d'un autre outil : deux sources pour un même chiffre, c'est deux chiffres différents.
 1. **Un outil connecté** (`05_registre/outils.md`) : l'outil de paiement, la boutique, l'outil de formation. Interroge-le en lecture seule, sur la période demandée.
 2. **Les tableaux du Brain** : `ventes`, `clients` (pack ERP), `contenus`.
 3. **Ce qu'elle te dit** : note-le dans `departements/finances/chiffres.md` avec la date et « source : déclaré ».

@@ -1,6 +1,6 @@
 ---
 name: interface-vocale
-description: Lance et règle l'interface locale de l'assistant — le cockpit dans le navigateur, le micro, la voix, le raccourci sur le bureau. À utiliser pour « lance l'interface », « ouvre mon cockpit », « je veux te parler », « change ta voix », « installe la voix locale ».
+description: Lance et règle l'interface locale de l'assistant — le tableau de bord dans le navigateur, le micro, la voix, le raccourci sur le bureau. À utiliser pour « lance l'interface », « ouvre mon cockpit », « je veux te parler », « change ta voix », « installe la voix locale ».
 ---
 
 # L'interface et la voix

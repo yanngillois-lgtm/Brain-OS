@@ -23,6 +23,7 @@
     serveur: 'M4 5h16v6H4z M4 13h16v6H4z M7.5 8h.01 M7.5 16h.01 M11 8h5 M11 16h5',
     paquet: 'M3 8l9-5 9 5v8l-9 5-9-5z M3 8l9 5 9-5 M12 13v8',
     maj: 'M12 4v11 M7 11l5 5 5-5 M5 20h14',
+    dirigeant: 'M3 21h18 M5 21V7l7-4 7 4v14 M9 21v-5h6v5 M9 10h.01 M15 10h.01 M12 10h.01',
   };
   function icone(nom) {
     const s = document.createElementNS(SVG, 'svg');
@@ -111,12 +112,12 @@
   // ---------- L'état ----------
   const etat = { onglet: 'aujourdhui', packNeuf: '', general: null, session: '', fil: [], sousIdees: 'idees', vue: '', moisVue: null, registre: null };
   const ONGLETS = [
-    ['aujourdhui', 'Aujourd\'hui', 'accueil'], ['parler', 'Parler', 'micro'], ['idees', 'Idées', 'idee'], ['taches', 'Tâches', 'tache'],
+    ['aujourdhui', 'Aujourd\'hui', 'accueil'], ['dirigeant', 'Dirigeant', 'dirigeant'], ['parler', 'Parler', 'micro'], ['idees', 'Idées', 'idee'], ['taches', 'Tâches', 'tache'],
     ['vues', 'Vues', 'vues'], ['equipe', 'Équipe', 'equipe'], ['routines', 'Routines', 'routine'], ['outils', 'Outils', 'outil'], ['confiance', 'Confiance', 'bouclier'], ['packs', 'Packs', 'paquet'], ['h24', '24 h sur 24', 'serveur'], ['maj', 'Mises à jour', 'maj'], ['reglages', 'Réglages', 'reglage'],
   ];
   // Le menu est rangé par grands axes, que l'on replie ou déplie d'un clic. Le choix est gardé sur cet ordinateur.
   const GROUPES = [
-    ['quotidien', 'Au quotidien', ['aujourdhui', 'parler', 'idees', 'taches', 'vues']],
+    ['quotidien', 'Au quotidien', ['aujourdhui', 'dirigeant', 'parler', 'idees', 'taches', 'vues']],
     ['assistant', 'Mon assistant', ['equipe', 'routines', 'outils', 'confiance']],
     ['brain', 'Mon Brain', ['packs', 'h24', 'maj', 'reglages']],
   ];
@@ -865,6 +866,80 @@
           h('section', { class: 'carte' }, h('h2', null, 'Ce qu\'il ajoute à ton assistant'), savoirFaire(x)))));
   }
 
+
+  // ---------- Dirigeant : toutes les entreprises et toutes les IA ----------
+  // Chaque entreprise reliée est pilotée par son cockpit (il fait foi) ; le Brain en montre le dernier relevé et ce qui
+  // attend une décision. Les clés des cockpits restent dans le dossier privé de l'ordinateur : cette page ne les relit jamais.
+  const ETATS_COCKPIT = { ok: ['À jour', 'ok'], 'jamais-lu': ['Pas encore lu', ''], injoignable: ['Injoignable', 'retard'], 'cle-refusee': ['Clé refusée', 'danger'], 'sans-cle': ['Clé absente ici', 'danger'], 'arret-urgence': ['Arrêt d\'urgence', 'danger'], 'droit-manquant': ['Droit manquant', 'retard'], 'limite-du-jour': ['Limite du jour', 'retard'], erreur: ['Erreur', 'retard'] };
+  const valeurCockpit = (c) => (c.unite === 'eur' ? `${fr(c.valeur / 100)} €` : c.unite === 'pct' ? `${fr(c.valeur)} %` : c.unite === 'note' ? `${fr(c.valeur)}/5` : fr(c.valeur));
+  async function pageDirigeant() {
+    const d = await appel('/api/dirigeant');
+    const actualiser = h('button', { class: 'bouton plein', type: 'button', onclick: async (e) => {
+      e.currentTarget.disabled = true;
+      try { await appel('/api/dirigeant/actualiser', {}); bulle('Cockpits relus.'); await pageDirigeant(); } catch (err) { bulle(err.message, true); e.currentTarget.disabled = false; }
+    } }, 'Relire les cockpits');
+    const a = d.a_arbitrer;
+    const tuile = (valeur, titre) => h('div', { class: 'chiffre fixe' }, h('span', { class: 'valeur' }, String(valeur)), h('span', { class: 'titre' }, titre));
+    const carteEntreprise = (e) => {
+      const c = e.cockpit;
+      if (!c) {
+        return h('article', { class: 'carte pile' }, h('header', { class: 'etage' }, h('h2', null, e.nom), h('span', { class: 'etiquette' }, 'Pilotée dans le Brain')),
+          h('p', { class: 'petit' }, 'Pas encore de cockpit relié. Ses clients, ventes et tâches vivent dans ton Brain.'),
+          e.agents_brain ? h('div', { class: 'paire' }, h('span', null, 'Agents du Brain'), h('span', null, e.agents_brain)) : null);
+      }
+      const [libelle, ton] = ETATS_COCKPIT[c.statut] || [c.statut, ''];
+      const t = c.travail || {}; const ia = c.ia || { agents: {}, automatisations_en_erreur: [] };
+      return h('article', { class: 'carte pile' },
+        h('header', { class: 'etage' }, h('h2', null, e.nom), h('span', { class: `etiquette ${ton}` }, libelle)),
+        h('p', { class: 'petit' }, c.releve_le ? `Relevé ${ilYA(c.releve_le)}${c.periode ? ` · ${c.periode.days} derniers jours` : ''}${c.statut !== 'ok' && c.message ? ` · ${c.message}` : ''}` : 'Clique sur « Relire les cockpits » pour un premier relevé.'),
+        c.arret_urgence ? h('p', { class: 'etiquette danger' }, 'Le cockpit est à l\'arrêt d\'urgence : ses agents sont en pause.') : null,
+        (c.chiffres_cles || []).length ? h('div', null, c.chiffres_cles.map((k) => h('div', { class: 'paire' }, h('span', null, k.label), h('span', null, valeurCockpit(k))))) : null,
+        c.travail ? h('div', null,
+          h('div', { class: 'paire' }, h('span', null, 'Tâches ouvertes'), h('span', null, `${t.taches_ouvertes || 0}${t.taches_en_retard ? ` · ${t.taches_en_retard} en retard` : ''}`)),
+          h('div', { class: 'paire' }, h('span', null, 'À valider ou arbitrer'), h('span', null, (t.validations_en_attente || 0) + (t.missions_a_arbitrer || 0))),
+          h('div', { class: 'paire' }, h('span', null, 'IA du cockpit'), h('span', null, `${ia.agents.actifs || 0} active(s)${ia.agents.en_pause ? ` · ${ia.agents.en_pause} en pause` : ''}${ia.automatisations_en_erreur.length ? ` · ${ia.automatisations_en_erreur.length} automatisation(s) en erreur` : ''}`)),
+          e.agents_brain ? h('div', { class: 'paire' }, h('span', null, 'Agents du Brain'), h('span', null, e.agents_brain)) : null) : null,
+        (c.alertes || []).length ? h('ul', { class: 'liste' }, c.alertes.slice(0, 5).map((x) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, x.titre), x.priorite === 'haute' ? h('span', { class: 'etiquette haute' }, 'Haute') : null))) : null);
+    };
+    // Relier un cockpit : la clé est collée ici, envoyée à ce seul ordinateur, puis rangée dans son dossier privé.
+    const libres = d.entreprises.filter((e) => !e.cockpit);
+    let formulaire = null;
+    if (libres.length) {
+      const domaine = h('select', { class: 'champ', 'aria-label': 'Entreprise' }, libres.map((e) => h('option', { value: e.domaine }, e.nom)));
+      const url = h('input', { class: 'champ', type: 'url', autocomplete: 'off', placeholder: 'Adresse du pont (page « Connexion du Brain » du cockpit)', 'aria-label': 'Adresse du pont' });
+      const cle = h('input', { class: 'champ', type: 'password', autocomplete: 'off', placeholder: 'La clé ckb_… créée dans le cockpit', 'aria-label': 'Clé du cockpit' });
+      formulaire = h('section', { class: 'carte pile' }, h('h2', null, 'Relier un cockpit'),
+        h('p', { class: 'petit' }, 'Un cockpit = une entreprise = un nom de domaine. Crée la clé dans le cockpit, puis colle-la ici, jamais dans la conversation : elle est gardée dans le dossier privé de cet ordinateur.'),
+        domaine, url, cle,
+        h('div', null, h('button', { class: 'bouton plein', type: 'button', onclick: async (e) => {
+          e.currentTarget.disabled = true;
+          try { const r = await appel('/api/cockpits/ajouter', { domaine: domaine.value, url: url.value.trim(), cle: cle.value.trim() }); cle.value = ''; bulle(`${r.nom} est relié.`); await appel('/api/dirigeant/actualiser', {}); await pageDirigeant(); }
+          catch (err) { bulle(err.message, true); e.currentTarget.disabled = false; }
+        } }, 'Relier')));
+    }
+    const relies = d.cockpits.length ? h('section', { class: 'carte' }, h('h2', null, 'Cockpits reliés'), d.cockpits.map((c) => h('div', { class: 'paire' },
+      h('span', null, `${c.nom} · ${c.cle}`),
+      h('span', null, h('button', { class: 'relire', type: 'button', onclick: async () => {
+        if (!window.confirm(`Retirer le lien avec le cockpit de ${c.nom} ? Pense aussi à révoquer sa clé dans le cockpit.`)) return;
+        try { await appel('/api/cockpits/retirer', { id: c.id }); bulle('Cockpit retiré.'); await pageDirigeant(); } catch (err) { bulle(err.message, true); }
+      } }, 'Retirer'))))) : null;
+    scene().replaceChildren(...[
+      entete('Dirigeant', 'Toutes tes entreprises et toutes tes IA, au même endroit. Chaque cockpit fait foi pour son entreprise.', d.cockpits.length ? actualiser : null),
+      h('div', { class: 'grille g-4' }, tuile(a.validations + a.missions, 'À valider ou arbitrer'), tuile(a.alertes_hautes, 'Alertes hautes'), tuile(d.ia.brain.agents + d.ia.cockpits.reduce((s, c) => s + c.agents_actifs, 0), 'IA à ton service'), tuile(d.entreprises.length, 'Entreprises')),
+      a.arrets_urgence ? h('p', { class: 'etiquette danger' }, `${a.arrets_urgence} cockpit(s) à l'arrêt d'urgence.`) : null,
+      h('div', { class: 'grille g-2' },
+        h('div', { class: 'pile' }, d.entreprises.length ? d.entreprises.map(carteEntreprise) : h('div', { class: 'carte' }, h('p', { class: 'vide' }, 'Aucune entreprise dans ton Brain pour le moment. Dis « nouvelle entreprise : … » à ton assistant.'))),
+        h('div', { class: 'pile' }, formulaire, relies,
+          h('section', { class: 'carte' }, h('h2', null, 'Qui fait quoi'), h('ul', { class: 'liste' }, [
+            'Toi et ton assistant : les priorités entre tes entreprises, ta vie et ton patrimoine.',
+            'Le cockpit d\'une entreprise : ses clients, ses ventes, ses processus et ses agents. Il fait foi.',
+            'Le Super Agent d\'un cockpit : les missions qui traversent plusieurs pôles de cette entreprise.',
+            'Ton assistant lit l\'état de chaque cockpit et y dépose des tâches ; il ne recopie rien et ne pilote pas ses agents.',
+          ].map((x) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, x))))),
+          d.autres_domaines.length ? h('section', { class: 'carte' }, h('h2', null, 'Pilotés dans le Brain'), d.autres_domaines.map((x) => h('div', { class: 'paire' }, h('span', null, x.nom), h('span', null, 'jamais dans un cockpit')))) : null)),
+    ].filter(Boolean));
+  }
+
   // ---------- Réglages ----------
   async function pageReglages() {
     await rafraichir(); const g = etat.general;
@@ -906,7 +981,7 @@
             h('div', { class: 'paire' }, h('span', null, 'Couleurs'), h('span', null, 'dans 00_systeme/interface.json'))))));
   }
 
-  const PAGES = { aujourdhui: pageAujourdhui, parler: pageParler, idees: pageIdees, taches: pageTaches, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, confiance: pageConfiance, packs: pagePacks, h24: page24h, maj: pageMaj, reglages: pageReglages };
+  const PAGES = { aujourdhui: pageAujourdhui, dirigeant: pageDirigeant, parler: pageParler, idees: pageIdees, taches: pageTaches, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, confiance: pageConfiance, packs: pagePacks, h24: page24h, maj: pageMaj, reglages: pageReglages };
 
   // ---------- Départ ----------
   if (!code) porte();

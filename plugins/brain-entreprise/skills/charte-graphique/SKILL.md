@@ -35,7 +35,7 @@ Montre-lui un aperçu (une page avec les couleurs, les typographies et deux comp
 
 ## 4. S'en servir
 
-Tout ce qui se voit suit la charte du domaine concerné : les visuels, les vidéos, les pages, les vues du cockpit. Ajoute le lien vers `charte/README.md` dans le `contexte.md` des agents qui créent du visuel. Pour l'interface de l'assistant : recopie les couleurs principales dans `00_systeme/interface.json`.
+Tout ce qui se voit suit la charte du domaine concerné : les visuels, les vidéos, les pages, les vues de l'interface, le cockpit de l'entreprise. Ajoute le lien vers `charte/README.md` dans le `contexte.md` des agents qui créent du visuel. Pour l'interface de l'assistant : recopie les couleurs principales dans `00_systeme/interface.json`.
 
 Exporter vers Claude, Figma ou Canva : avec le connecteur correspondant, à sa demande.
 

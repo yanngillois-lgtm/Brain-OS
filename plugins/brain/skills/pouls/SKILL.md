@@ -16,7 +16,8 @@ D'abord `00_systeme/pouls.md` s'il existe : c'est sa liste à elle. Sinon, par d
 3. les outils dont la connexion a expiré (`05_registre/outils.md`) ;
 4. le budget d'IA (`brain budget`) ;
 5. les routines en échec (`brain routines lister`) ;
-6. une idée au signal élevé qui dort depuis longtemps, une fois par semaine au plus.
+6. une idée au signal élevé qui dort depuis longtemps, une fois par semaine au plus ;
+7. les cockpits reliés : `brain cockpits etat`. Seuls comptent un cockpit à l'arrêt d'urgence, une clé refusée et les **nouvelles** alertes : une ligne par entreprise, qui renvoie vers son cockpit. N'en fais pas de relance préparée : le cockpit les suit déjà (`00_systeme/niveaux-orchestration.md`).
 
 Si un outil de messagerie ou d'agenda est connecté **et** qu'elle a ouvert sa lecture aux routines (skill `mes-regles`, « tu peux regarder mes mails pendant tes tours ») : les demandes restées sans réponse, les engagements, le prochain rendez-vous. Sans cet accord, le contrôle des actions refuse la lecture : ne réessaie pas.
 

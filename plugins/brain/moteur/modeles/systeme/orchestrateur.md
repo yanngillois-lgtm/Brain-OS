@@ -11,6 +11,7 @@ maj: {{date}}
 
 1. **Comprendre la mission.** Ce que le dirigeant veut obtenir, pour quand, sous quelle forme.
 2. **Identifier le domaine.** L'entreprise nommée, sinon le domaine par défaut. Deux domaines possibles : demander lequel.
+   Si l'entreprise a son cockpit (`brain cockpits lister`), son travail courant se fait là-bas : {{assistant}} lit son état et y dépose une tâche, sans refaire ce que le cockpit fait (`00_systeme/niveaux-orchestration.md`).
 3. **Identifier la casquette responsable.** `05_registre/casquettes.md`.
 4. **Chercher les agents disponibles.** `05_registre/agents.md`, par les mots-déclencheurs.
 5. **Choisir ou créer.** Un agent existe : on l'utilise. Il fait presque le travail : on l'améliore. Aucun ne convient : on le crée avec `atelier-agents` (permanent si la demande va revenir, temporaire sinon).

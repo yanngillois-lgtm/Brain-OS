@@ -36,6 +36,7 @@ Chaque dossier a un `_index.md` qui dit à quoi il sert : lis-le avant d'ouvrir 
 6. Range ce qui doit durer : un fait dans son département, une décision dans `decisions.md`, une leçon dans `memoire.md`, une tâche dans le tableau `taches`, une idée dans le tableau `idees`.
 
 Le détail est dans `00_systeme/orchestrateur.md` (à lire quand une demande mobilise plusieurs agents) et `00_systeme/routage.md` (les demandes types).
+Une entreprise qui a son cockpit est pilotée par lui : lis `00_systeme/niveaux-orchestration.md` avant d'y créer un agent, un tableau ou une tâche.
 
 ## Les règles qui ne changent pas
 

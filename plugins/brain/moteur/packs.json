@@ -50,7 +50,7 @@
       "pour_qui": "Tu veux suivre tes clients, tes ventes et tes applis dans des vues sur mesure, comme un petit ERP à toi.",
       "essayer": "Fais-moi une vue de mon pipeline de ventes",
       "plugin": "brain-erp",
-      "resume": "Vues du cockpit, clients et ventes, facturation électronique, applis vibe-codées, RGPD des clients.",
+      "resume": "Vues de l'interface, clients et ventes, facturation électronique, applis vibe-codées, RGPD des clients.",
       "skills": [
         {
           "nom": "donnees-erp",
@@ -62,7 +62,7 @@
         },
         {
           "nom": "registre-applis",
-          "resume": "Tient le registre de toutes les applications créées avec des outils de vibe coding (Lovable, Base44, Bolt, v0, Replit, Claude Code…) — où elles sont, à quoi elles servent, leur état, leurs accès — et les ouvre depuis le cockpit."
+          "resume": "Tient le registre de toutes les applications créées avec des outils de vibe coding (Lovable, Base44, Bolt, v0, Replit, Claude Code…) — où elles sont, à quoi elles servent, leur état, leurs accès — et les ouvre depuis l'interface."
         },
         {
           "nom": "rgpd-clients",
@@ -74,7 +74,7 @@
         },
         {
           "nom": "vues",
-          "resume": "Crée et affiche des vues sur mesure dans le cockpit — tableau, kanban, calendrier, cartes de chiffres — à partir des tableaux du Brain, comme un petit ERP interne."
+          "resume": "Crée et affiche des vues sur mesure dans l'interface du Brain — tableau, kanban, calendrier, cartes de chiffres — à partir des tableaux du Brain, comme un petit ERP interne."
         }
       ]
     },

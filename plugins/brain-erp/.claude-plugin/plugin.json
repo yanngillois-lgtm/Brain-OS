@@ -1,7 +1,7 @@
 {
   "name": "brain-erp",
-  "version": "1.2.2",
-  "description": "Brain OS — pack ERP : vues du cockpit, clients et ventes, facturation électronique, applis vibe-codées, RGPD des clients.",
+  "version": "1.3.0",
+  "description": "Brain OS — pack ERP : vues de l'interface, clients et ventes, facturation électronique, applis vibe-codées, RGPD des clients.",
   "author": {
     "name": "Yann Gillois — yann.assistant.web"
   }

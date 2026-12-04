@@ -1,9 +1,11 @@
 ---
 name: vues
-description: Crée et affiche des vues sur mesure dans le cockpit — tableau, kanban, calendrier, cartes de chiffres — à partir des tableaux du Brain, comme un petit ERP interne. À utiliser pour « montre-moi mon pipeline », « fais-moi une vue de mes clients », « affiche mes contenus en calendrier », « je veux un tableau de bord de… ».
+description: Crée et affiche des vues sur mesure dans l'interface du Brain — tableau, kanban, calendrier, cartes de chiffres — à partir des tableaux du Brain, comme un petit ERP interne. À utiliser pour « montre-moi mon pipeline », « fais-moi une vue de mes clients », « affiche mes contenus en calendrier », « je veux un tableau de bord de… ».
 ---
 
-# Les vues du cockpit
+# Les vues de l'interface
+
+À ne pas confondre avec le cockpit d'une entreprise (son site, skill `cockpit-entreprise`) : une entreprise reliée à son cockpit y a déjà ses vues, ses clients et ses ventes. Une vue du Brain sert aux tableaux qui vivent dans le Brain.
 
 `brain` désigne `node 00_systeme/moteur/brain.mjs`.
 

@@ -20,6 +20,8 @@ description: Crée et tient les tableaux de gestion de l'entreprise — clients,
 
 Ne crée que ceux dont elle a besoin aujourd'hui. Un tableau vide n'aide personne.
 
+**Une entreprise qui a son cockpit** (`brain cockpits lister`) y garde ses clients, opportunités, ventes et offres : le Brain n'en tient pas de copie, et le moteur refuse d'en ajouter pour elle. Pour les voir : skill `cockpit-entreprise`. Ces tableaux servent aux entreprises sans cockpit.
+
 ## Les gestes
 
 - **Ajouter** : `brain donnees ajouter <tableau> '<json>'` (ou `@fichier` pour plusieurs lignes). Dans `clients`, deux lignes de même nom sont un doublon : le moteur le signale au lieu de recopier.

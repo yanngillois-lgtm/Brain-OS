@@ -23,7 +23,7 @@ Regarde `02_partage/applis/` : une appli existante fait peut-être déjà 80 % d
 | Une appli complète avec comptes et base de données, sans toucher au code | Lovable, Base44 |
 | Une interface ou un prototype rapide | v0, Bolt |
 | Garder la main sur le code, l'héberger soi-même | Claude Code, Replit |
-| Un outil interne relié au Brain | une vue du cockpit suffit souvent (skill `vues`) |
+| Un outil interne relié au Brain | une vue de l'interface suffit souvent (skill `vues`) |
 
 Ces outils évoluent vite : vérifie leurs possibilités et leurs prix du moment avant de recommander, et dis ce que tu n'as pas pu vérifier. Elle a déjà un abonnement à l'un d'eux (`05_registre/outils.md`) : commence par celui-là.
 
