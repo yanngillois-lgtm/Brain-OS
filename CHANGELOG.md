@@ -2,9 +2,10 @@
 
 ## 1.4.0 — 4 décembre 2026
 
-Le cockpit central : un site en ligne (le premier, l'incubateur Infopreneur 3.0) qui reprend les écrans de l'assistant et lit le Brain quand la personne l'ouvre sur son ordinateur. Contrat : `docs/brain-pont.md`.
+Le cockpit central : un site en ligne (le premier, l'incubateur Infopreneur 3.0) **devient l'interface de l'assistant**. Il lit le Brain et y fait les gestes du quotidien quand la personne l'ouvre sur son ordinateur. Contrat : `docs/brain-pont.md`.
 
-- **Le pont `brain-pont/1`** dans l'interface locale : lecture seule, une origine choisie par la personne, une clé dont le Brain ne garde que l'empreinte (dossier privé de l'ordinateur), `Access-Control-Allow-Private-Network` pour Chrome. Huit adresses : bonjour, aujourd'hui, dirigeant, revenus, outils, médias, patrimoine, vie.
+- **L'interface, c'est le cockpit** : une fois relié, le raccourci de l'assistant ouvre le cockpit central ; la page locale devient un lanceur (ouvrir le cockpit, gérer le lien) avec une interface de secours. Le cockpit fait les gestes du quotidien par les routes de l'interface, ouvertes une à une (`/pont/v1/api/…`) ; installer une mise à jour ou un pack, une clé, Telegram, le pont et le micro lui restent refusés.
+- **Le pont `brain-pont/1`** dans l'interface locale : une origine choisie par la personne, une clé dont le Brain ne garde que l'empreinte (dossier privé de l'ordinateur), `Access-Control-Allow-Private-Network` pour Chrome. Huit adresses : bonjour, aujourd'hui, dirigeant, revenus, outils, médias, patrimoine, vie.
 - **Rien ne passe par internet** : c'est le navigateur de la personne qui lit son ordinateur. Sur un autre appareil, le pont ne répond pas : la vie et le patrimoine restent fermés en ligne (règle 6 des niveaux d'orchestration).
 - **Réglages → Cockpit central** dans l'interface, et la commande `pont` (`activer --origine … --vers @fichier`, `retirer`, `couper`) : la clé s'affiche une fois dans la page ou s'écrit dans un fichier, jamais dans le terminal ni dans le Brain ; refusé depuis une routine.
 - **Revenus du dirigeant** : par entreprise (indicateur `ca` de son cockpit, sinon tableau `ventes` sur 30 jours ; `null` si non mesuré) et revenus perso déclarés (`budget/revenus.jsonl`, si les finances sont consenties).

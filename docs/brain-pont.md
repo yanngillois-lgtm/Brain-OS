@@ -1,8 +1,11 @@
-# Le contrat `brain-pont/1` : le cockpit central lit le Brain
+# Le contrat `brain-pont/1` : le cockpit central est l'interface de l'assistant
 
-Le **cockpit central** est un site en ligne (le premier : l'incubateur Infopreneur 3.0) qui reprend les écrans de
-l'assistant et y ajoute la synthèse de tout le dirigeant. Il ne garde **aucune** donnée du Brain : quand la personne
-l'ouvre sur son ordinateur, la page lit le Brain directement par l'interface locale.
+Le **cockpit central** est un site en ligne (le premier : l'incubateur Infopreneur 3.0) qui **devient l'interface de
+l'assistant** : toutes ses pages (Aujourd'hui, Dirigeant, Parler, Idées, Tâches, Vues, Équipe, Routines, Outils,
+Confiance, Packs, Mises à jour, Réglages) plus la synthèse du dirigeant (revenus, médiathèque multi-IA, placements, vie).
+Il ne garde **aucune** donnée du Brain : quand la personne l'ouvre sur son ordinateur, la page lit le Brain et y fait
+les gestes du quotidien directement par l'interface locale. Une fois le cockpit relié, l'interface locale n'est plus
+qu'un **lanceur** (ouvrir le cockpit, gérer le lien) avec une interface de secours, et le raccourci ouvre le cockpit.
 
 ```
 navigateur de la personne (page du cockpit central, https://…)
@@ -14,7 +17,8 @@ interface locale de l'assistant (127.0.0.1 seulement) ──► le Brain (fichie
 - Rien ne passe par internet : la requête va du navigateur à l'ordinateur lui-même. Le serveur du cockpit ne reçoit rien.
 - Sur un autre appareil (téléphone, autre ordinateur), le pont ne répond pas : le cockpit le dit et garde fermées les
   parties qui viennent du Brain. C'est voulu : la vie et le patrimoine ne s'affichent que sur l'ordinateur de la personne.
-- Lecture seule : aucune adresse du pont ne modifie le Brain.
+- Les gestes du quotidien passent par les mêmes routes que l'interface locale, ouvertes une à une (voir plus bas).
+  Ce qui touche à l'ordinateur ou aux secrets reste refusé au cockpit.
 
 ## Relier
 
@@ -32,7 +36,7 @@ interface locale de l'assistant (127.0.0.1 seulement) ──► le Brain (fichie
 | --- | --- |
 | Une origine choisie | `Origin` doit être dans la liste ; sinon 403, sans en-tête CORS |
 | Une clé | en-tête `X-Brain-Pont`, comparée à l'empreinte en temps constant ; sinon 401 |
-| Lecture seule | `GET` (et le `OPTIONS` du navigateur) ; sinon 405 |
+| Gestes limités | les adresses de lecture en `GET` ; les routes de l'interface sous `/pont/v1/api/…`, une liste fermée (ci-dessous) ; le reste : 403 |
 | Réseau privé | `Access-Control-Allow-Private-Network: true` sur la pré-vérification (Chrome) |
 | Hôte | `127.0.0.1` ou `localhost` seulement, comme toute l'interface |
 | Parties sensibles | servies seulement si la personne y a consenti (`00_systeme/moi/consentements.md`) |
@@ -52,3 +56,15 @@ interface locale de l'assistant (127.0.0.1 seulement) ──► le Brain (fichie
 | `/pont/v1/vie` | si `vie-perso` ou `sante` consenti : les titres des notes récentes de la vie perso (et de la santé si consentie) |
 
 Les montants des entreprises sont en **centimes** ; ceux de la photo de patrimoine en euros, comme le bilan.
+
+## Les routes de l'interface ouvertes au cockpit (`/pont/v1/api/…`)
+
+| Méthode | Routes | Pour |
+| --- | --- | --- |
+| `GET` | `etat`, `tables`, `table`, `registre`, `vues`, `vue`, `applis`, `maj`, `packs`, `dirigeant`, `relance`, `confiance` | lire toutes les pages |
+| `POST` | `demande` (parler), `table/ajouter`, `table/modifier`, `relance/repondre`, `relances/pause`, `dirigeant/actualiser`, `maj/verifier`, `maj/reporter`, `maj/ajouter` | les gestes du quotidien |
+
+**Refusés au cockpit** (403), parce qu'ils touchent à l'ordinateur ou à des secrets : installer ou annuler une mise à
+jour, installer un pack (ils lancent Claude Code ou remplacent le moteur), relier ou retirer le cockpit d'une
+entreprise (une clé), Telegram (un jeton), le pont lui-même (sa clé), le micro. Ils se font dans Claude Code (« mets à
+jour Brain OS », « installe le pack … ») ou dans l'interface de secours.

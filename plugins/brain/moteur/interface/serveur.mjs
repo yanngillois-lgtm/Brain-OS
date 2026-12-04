@@ -60,12 +60,19 @@ const ENTETES = {
   'Permissions-Policy': 'microphone=(self), camera=(), geolocation=()',
 };
 
-// Le pont du cockpit central (brain-pont/1) : lecture seule, une origine choisie par la personne, une clé.
-// Le navigateur d'une page de cet ordinateur lit le Brain ; rien n'est envoyé ailleurs.
+// Le pont du cockpit central (brain-pont/1) : une origine choisie par la personne, une clé.
+// Le cockpit central est l'interface de l'assistant : il lit le Brain et y fait les gestes du quotidien (parler, ranger une
+// idée, déplacer une tâche…) par les mêmes routes que cette interface. Ce qui touche à l'ordinateur ou aux secrets
+// (installer une mise à jour ou un pack, une clé de cockpit, Telegram, le pont lui-même, le micro) reste ici ou dans
+// Claude Code : le pont le refuse.
+const PONT_API = {
+  GET: new Set(['/api/etat', '/api/tables', '/api/table', '/api/registre', '/api/vues', '/api/vue', '/api/applis', '/api/maj', '/api/packs', '/api/dirigeant', '/api/relance', '/api/confiance']),
+  POST: new Set(['/api/demande', '/api/table/ajouter', '/api/table/modifier', '/api/relance/repondre', '/api/relances/pause', '/api/dirigeant/actualiser', '/api/maj/verifier', '/api/maj/reporter', '/api/maj/ajouter']),
+};
 function entetesPont(origine) {
   return {
-    'Access-Control-Allow-Origin': origine, Vary: 'Origin', 'Access-Control-Allow-Methods': 'GET',
-    'Access-Control-Allow-Headers': 'X-Brain-Pont', 'Access-Control-Max-Age': '600', 'Access-Control-Allow-Private-Network': 'true',
+    'Access-Control-Allow-Origin': origine, Vary: 'Origin', 'Access-Control-Allow-Methods': 'GET, POST',
+    'Access-Control-Allow-Headers': 'X-Brain-Pont, Content-Type', 'Access-Control-Max-Age': '600', 'Access-Control-Allow-Private-Network': 'true',
   };
 }
 async function servirPont(req, res, url) {
@@ -77,8 +84,17 @@ async function servirPont(req, res, url) {
     res.end(donnees);
   };
   if (req.method === 'OPTIONS') { res.writeHead(204, { ...ENTETES, ...entetesPont(origine) }); return res.end(); }
-  if (req.method !== 'GET') return sortir(405, { erreur: 'Le pont ne fait que lire.' });
   if (!cleValide(req.headers['x-brain-pont'])) return sortir(401, { erreur: 'Clé du pont absente ou périmée. Crée-en une dans ton assistant, page Réglages.' });
+  // Les routes de l'interface, ouvertes une à une au cockpit central.
+  if (url.pathname.startsWith('/pont/v1/api/')) {
+    const chemin = url.pathname.slice('/pont/v1'.length);
+    if (!(PONT_API[req.method] || new Set()).has(chemin)) return sortir(403, { erreur: 'Ce geste se fait dans Claude Code ou sur ton ordinateur, pas depuis le cockpit.' });
+    const ecrireEntete = res.writeHead.bind(res);
+    res.writeHead = (statut, entetes = {}) => ecrireEntete(statut, { ...entetes, ...entetesPont(origine) });
+    noterAcces();
+    return api(req, res, new URL(chemin + url.search, url.origin));
+  }
+  if (req.method !== 'GET') return sortir(405, { erreur: 'Ces adresses du pont ne font que lire.' });
   try {
     const corps = await donneesPont(brain, url.pathname, { etatGeneral });
     noterAcces();
@@ -169,6 +185,8 @@ function etatGeneral() {
     telegram: { jeton: telegramExiste(), associe: telegramConfigure() },
     serveur: existe(path.join(brain, '00_systeme/outils/serveur.md')),
     voix: { ecoute_locale: v.ecoute, parole_locale: v.parole },
+    // Le cockpit central relié (s'il y en a un) : c'est alors lui, l'interface ; cette page devient un lanceur.
+    cockpit_central: (etatPont().origines || [])[0] || '',
   };
 }
 
@@ -428,6 +446,9 @@ serveur.listen(port, '127.0.0.1', () => {
   const adresse = `http://127.0.0.1:${port}/?code=${code}`;
   process.stdout.write(`\n  ${config(brain).assistant || 'Ton assistant'} t'attend ici :\n\n    ${adresse}\n\n  Cette page n'est visible que depuis cet ordinateur.\n  Garde cette fenêtre ouverte ; Ctrl+C pour arrêter l'interface.\n\n`);
   if (opt['sans-ouvrir'] || process.env.BRAIN_OS_AUTOMATIQUE) return;
-  const [commande, args] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', adresse]] : process.platform === 'darwin' ? ['open', [adresse]] : ['xdg-open', [adresse]];
+  // Un cockpit central est relié : c'est lui qu'on ouvre, cette fenêtre ne fait que le relier au Brain.
+  const cockpit = (etatPont().origines || [])[0];
+  const ouvrir = cockpit ? `${cockpit}/BrainOS` : adresse;
+  const [commande, args] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', ouvrir]] : process.platform === 'darwin' ? ['open', [ouvrir]] : ['xdg-open', [ouvrir]];
   try { spawn(commande, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref(); } catch { /* le lien est affiché, cela suffit */ }
 });

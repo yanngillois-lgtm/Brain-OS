@@ -1001,11 +1001,30 @@
 
   const PAGES = { aujourdhui: pageAujourdhui, dirigeant: pageDirigeant, parler: pageParler, idees: pageIdees, taches: pageTaches, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, confiance: pageConfiance, packs: pagePacks, h24: page24h, maj: pageMaj, reglages: pageReglages };
 
+  // ---------- Le lanceur : quand un cockpit central est relié, c'est LUI l'interface ----------
+  // Cette page ne sert plus qu'à l'ouvrir et à gérer le lien ; l'interface complète reste là en secours.
+  let secours = false;
+  try { secours = sessionStorage.getItem('brain.secours') === '1'; } catch { /* stockage indisponible */ }
+  function lanceur(g) {
+    const cockpit = `${g.cockpit_central}/BrainOS`;
+    const ouvrirSecours = (onglet) => { try { sessionStorage.setItem('brain.secours', '1'); } catch { /* rien */ } garde.ecrire('onglet-secours', onglet); location.reload(); };
+    document.getElementById('app').replaceChildren(h('div', { class: 'porte' }, h('div', { class: 'carte pile' },
+      h('div', { class: 'pastille' }), h('h1', null, `${g.assistant} vit dans ton cockpit`),
+      h('p', null, `Ton interface, c’est ton cockpit : ${g.cockpit_central}. Cette fenêtre doit seulement rester ouverte, c’est elle qui relie ton cockpit à ton Brain.`),
+      h('div', { class: 'rangee' }, h('a', { class: 'bouton plein', href: cockpit, rel: 'noopener' }, 'Ouvrir mon cockpit')),
+      h('p', { class: 'petit' }, h('button', { class: 'relire', type: 'button', onclick: () => ouvrirSecours('reglages') }, 'Gérer le lien (nouvelle clé, couper)'), ' · ',
+        h('button', { class: 'relire', type: 'button', onclick: () => ouvrirSecours('aujourdhui') }, 'Interface de secours')))));
+  }
+
   // ---------- Départ ----------
   if (!code) porte();
   else {
     dessinerBarre();
-    rafraichir().then(() => aller(garde.lire('apres-maj', null) ? 'maj' : 'aujourdhui')).catch((e) => { if (document.getElementById('scene')) scene().replaceChildren(h('div', { class: 'carte' }, h('h2', null, 'Un souci'), h('p', null, e.message))); });
+    rafraichir().then(() => {
+      if (etat.general.cockpit_central && !secours) return lanceur(etat.general);
+      const onglet = garde.lire('onglet-secours', null); if (onglet) garde.ecrire('onglet-secours', null);
+      return aller(garde.lire('apres-maj', null) ? 'maj' : onglet || 'aujourdhui');
+    }).catch((e) => { if (document.getElementById('scene')) scene().replaceChildren(h('div', { class: 'carte' }, h('h2', null, 'Un souci'), h('p', null, e.message))); });
     // Les nouvelles notifications arrivent sans recharger la page.
     setInterval(() => { if (document.visibilityState === 'visible' && etat.onglet === 'aujourdhui') pageAujourdhui().catch(() => {}); }, 60000);
   }

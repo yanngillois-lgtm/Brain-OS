@@ -696,7 +696,7 @@ test('les cockpits : relier une entreprise, lire son état, y déposer une tâch
   } finally { faux.close(); fs.rmSync(fichierCle, { force: true }); }
 });
 
-test('le pont du cockpit central : une origine choisie, une clé, en lecture seule, et rien de sensible sans accord', async () => {
+test('le pont du cockpit central : une origine choisie, une clé, les gestes du quotidien seulement, et rien de sensible sans accord', async () => {
   // La commande : la clé s'écrit dans un fichier hors du Brain, jamais à l'écran ; jamais depuis une routine.
   const fichierCle = path.join(TMP, 'cle-pont.txt');
   assert.notEqual(brain(['pont', 'activer', '--origine', 'https://cockpit.example', '--vers', `@${fichierCle}`], { env: { BRAIN_OS_AUTOMATIQUE: '1' } }).code, 0, 'pas depuis une routine');
@@ -754,6 +754,24 @@ test('le pont du cockpit central : une origine choisie, une clé, en lecture seu
     const vie = await (await fetch(`${base}/pont/v1/vie`, { headers: bon })).json();
     assert.equal(vie.consentement, true); assert.equal(vie.parties['vie-perso'], false, 'seule la santé est consentie');
     assert.equal((await fetch(`${base}/pont/v1/inconnu`, { headers: bon })).status, 404);
+
+    // Le cockpit central est l'interface : il fait les gestes du quotidien par les routes de l'interface…
+    const etatPont = await fetch(`${base}/pont/v1/api/etat`, { headers: bon });
+    assert.equal(etatPont.status, 200);
+    assert.equal(etatPont.headers.get('access-control-allow-origin'), 'https://cockpit.example');
+    assert.equal((await etatPont.json()).cockpit_central, 'https://cockpit.example', 'cette page devient un lanceur');
+    const preAjout = await fetch(`${base}/pont/v1/api/table/ajouter`, { method: 'OPTIONS', headers: { origin: 'https://cockpit.example', 'access-control-request-method': 'POST', 'access-control-request-headers': 'x-brain-pont,content-type' } });
+    assert.match(preAjout.headers.get('access-control-allow-methods'), /POST/);
+    const jsonBon = { ...bon, 'content-type': 'application/json' };
+    const idee = await (await fetch(`${base}/pont/v1/api/table/ajouter`, { method: 'POST', headers: jsonBon, body: JSON.stringify({ table: 'idees', ligne: { titre: 'Idée venue du cockpit', statut: 'nouvelle' } }) })).json();
+    assert.equal(idee.ajoutees.length, 1);
+    const reponse = await (await fetch(`${base}/pont/v1/api/demande`, { method: 'POST', headers: jsonBon, body: JSON.stringify({ texte: 'Où en suis-je ?' }) })).json();
+    assert.match(reponse.texte, /Fait/);
+    // … mais ce qui touche à l'ordinateur ou aux secrets reste ici ou dans Claude Code.
+    for (const [m, r] of [['POST', 'maj/appliquer'], ['POST', 'maj/revenir'], ['POST', 'packs/installer'], ['POST', 'cockpits/ajouter'], ['POST', 'reglages/telegram'], ['POST', 'pont/activer'], ['POST', 'pont/retirer'], ['POST', 'voix/ecouter'], ['GET', 'pont']]) {
+      assert.equal((await fetch(`${base}/pont/v1/api/${r}`, { method: m, headers: jsonBon, body: m === 'POST' ? '{}' : undefined })).status, 403, r);
+    }
+    assert.equal((await fetch(`${base}/pont/v1/api/table/ajouter`, { method: 'POST', headers: { ...jsonBon, 'x-brain-pont': 'x'.repeat(43) }, body: '{}' })).status, 401, 'pas sans la clé');
 
     // Couper le lien depuis l'interface : la clé ne marche plus.
     const h = { 'x-brain-code': code, 'content-type': 'application/json' };

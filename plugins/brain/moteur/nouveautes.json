@@ -2,13 +2,13 @@
  {
   "version": "1.4.0",
   "date": "2026-12-04",
-  "resume": "Ton cockpit central en ligne lit ton Brain quand tu l'ouvres sur ton ordinateur : tes revenus, tes outils, tes créations IA, et ta vie et ton patrimoine seulement chez toi.",
+  "resume": "Ton cockpit central en ligne devient l'interface de ton assistant : toutes ses pages, plus tes revenus, tes créations IA, et ta vie et ton patrimoine seulement chez toi.",
   "elements": [
    {
     "id": "pont-cockpit-central",
     "type": "nouveau",
     "pack": "essentiel",
-    "titre": "Le pont du cockpit central : un site que tu choisis lit ton Brain depuis ton ordinateur, en lecture seule, avec une clé que tu crées dans les réglages. Rien ne passe par internet, et rien ne s'ouvre sur un autre appareil.",
+    "titre": "Le cockpit central devient ton interface : un site que tu choisis ouvre toutes les pages de ton assistant et lit ton Brain depuis ton ordinateur, avec une clé que tu crées dans les réglages. Rien ne passe par internet ; installer une mise à jour ou un pack reste dans Claude Code.",
     "actions": []
    },
    {
