@@ -340,7 +340,7 @@ async function principal() {
       const jour = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : new Date().toLocaleDateString('sv-SE'));
       const plus = (j, n) => { const d = new Date(`${j}T12:00:00`); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv-SE'); };
       const court = (e) => ({ debut: e.debut, fin: e.fin, journee: e.journee, titre: e.titre, agenda: e.calendrier_nom, compte: e.compte, lieu: e.lieu, visio: Boolean(e.visio), participants: e.participants, id: e.id, calendrier: e.calendrier });
-      if (sous === 'synchroniser') return dire(await a.synchroniserTousLesAgendas());
+      if (sous === 'synchroniser') { const k = await import('./lib/cockpits.mjs'); const r = await a.synchroniserTousLesAgendas(); const c = await k.synchroniserAgendasCockpits(brain); return dire({ ...r, cockpits: c.faits, erreurs: [...r.erreurs, ...c.erreurs] }); }
       if (!sous || sous === 'jour') { const j = jour(opt.date); const l = a.evenements({ du: j, au: plus(j, 1) }); return dire({ date: j, rendez_vous: l.map(court), conflits: a.conflits(l).map((c) => ({ a: c.a.titre, b: c.b.titre, minutes: c.minutes })), agendas: a.etatAgendas().map((x) => ({ email: x.email, derniere: x.derniere })) }); }
       if (sous === 'semaine') { const j = jour(opt.date); const l = a.evenements({ du: j, au: plus(j, 7) }); return dire({ du: j, au: plus(j, 7), rendez_vous: l.map(court), conflits: a.conflits(l).length }); }
       if (sous === 'conflits') { const du = jour(opt.du); const l = a.evenements({ du, au: typeof opt.au === 'string' ? opt.au : plus(du, 14) }); return dire(a.conflits(l).map((c) => ({ a: court(c.a), b: court(c.b), minutes: c.minutes }))); }

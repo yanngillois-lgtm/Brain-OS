@@ -10,6 +10,7 @@
 import path from 'node:path';
 import { dossierPrive, erreur, lireJson } from './base.mjs';
 import { URLS, appelGoogle, cleCompte, ecrirePrive, listerComptes, sert } from './google.mjs';
+import { evenementsCockpits } from './cockpits.mjs';
 
 const fichier = (email) => path.join(dossierPrive(), 'agenda', `${cleCompte(email)}.json`);
 const JOURS_AVANT = 7;
@@ -104,6 +105,8 @@ export function evenements({ du, au } = {}) {
       vus.set(cle, { ...e, domaine: c.domaine || '', aussi: [] });
     }
   }
+  // Les agendas des cockpits d'entreprise (lecture seule), recopiés par synchroniserAgendasCockpits.
+  for (const e of evenementsCockpits()) if (local(e.debut) < b && local(e.fin) > a && !vus.has(e.ical)) vus.set(e.ical, { ...e, aussi: [] });
   return [...vus.values()].sort((x, y) => local(x.debut) - local(y.debut) || Number(y.journee) - Number(x.journee));
 }
 

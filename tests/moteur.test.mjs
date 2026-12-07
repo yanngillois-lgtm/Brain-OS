@@ -609,6 +609,13 @@ test('les cockpits : relier une entreprise, lire son état, y déposer une tâch
         indicateurs: [{ id: 'nouveaux_contacts', label: 'Nouveaux contacts', unit: 'count', kind: 'periode', value: 12 }, { id: 'ca', label: 'Encaissé', unit: 'eur', kind: 'periode', value: 99700 }, { id: 'inconnu', label: 'Inconnu', unit: 'count', kind: 'instant', value: null }],
         alertes, objectifs: [{ title: 'Lancer le programme', progress_pct: 40, deadline: '2027-02-01', late: false }],
         travail: { taches_ouvertes: 5, taches_en_retard: 2, validations_en_attente: 1, missions_a_arbitrer: 1 }, automatisations: { total: 2, en_erreur: [{ label: 'Rappels', pole: 'x' }] }, agents: { actifs: 3, en_pause: 0, brouillons: 1 } });
+      if (b.action === 'bridge.agenda') {
+        const h = (n) => new Date(Date.now() + n * 36e5).toISOString();
+        return r(200, { success: true, contract: 'cockpit-bridge/1', agenda: { timezone: 'Europe/Paris', events: [
+          { id: 'agenda:1', source: 'reservation', title: 'Séance découverte (réservation)', type: 'rdv', status: 'confirmed', starts_at: h(1), ends_at: h(2), meeting_url: 'https://meet.exemple/x', blocking: true },
+          { id: 'agenda:2', source: 'agenda', title: 'Pas une date', starts_at: 'demain' },
+        ] } });
+      }
       if (b.action === 'bridge.tache') return r(201, { success: true, contract: 'cockpit-bridge/1', tache: { id: 't1', status: 'a_faire', deja_presente: false } });
       return r(400, { success: false, error: 'Action inconnue.', code: 'UNKNOWN_ACTION' });
     });
@@ -656,6 +663,17 @@ test('les cockpits : relier une entreprise, lire son état, y déposer une tâch
     assert.match(r.sortie, /NOTIFICATION: Coaching Léa SAS : 1 nouvelle\(s\) alerte/);
     r = await brainA(['cockpits', 'etat', '--routine']);
     assert.match(r.sortie, /NOTIFICATION: RIEN/, 'une alerte déjà vue ne se répète pas');
+
+    // L'agenda du cockpit : recopié hors du Brain, en lecture seule, et mêlé à l'agenda général
+    r = await brainA(['agenda', 'synchroniser']);
+    assert.equal(r.code, 0, r.erreur);
+    assert.deepEqual(r.json.cockpits, [{ cockpit: 'coaching-lea-sas', evenements: 1 }], 'une date illisible est écartée');
+    assert.ok(fs.existsSync(path.join(PRIVE, 'cockpits/agenda-coaching-lea-sas.json')));
+    process.env.BRAIN_OS_PRIVE = PRIVE;
+    const { evenements: tousLesRdv } = await import(pathToFileURL(path.join(RACINE, 'plugins/brain/moteur/lib/agenda.mjs')).href);
+    const vus = tousLesRdv({ du: new Date(Date.now() - 864e5).toLocaleDateString('sv-SE'), au: new Date(Date.now() + 2 * 864e5).toLocaleDateString('sv-SE') }).filter((e) => e.cockpit);
+    assert.equal(vus.length, 1);
+    assert.equal(vus[0].calendrier_nom, 'Cockpit · Coaching Léa SAS'); assert.equal(vus[0].modifiable, false, 'jamais modifiable depuis le Brain');
 
     // Une seule source : pas de clients ni de ventes dans le Brain pour une entreprise reliée
     r = await brainA(['donnees', 'ajouter', 'clients', '{"nom":"Marie","domaine":"coaching-lea"}']);

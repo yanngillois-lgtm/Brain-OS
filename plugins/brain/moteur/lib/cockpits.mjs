@@ -23,6 +23,7 @@ const fichierLiens = (brain) => path.join(brain, '00_systeme', 'cockpits.json');
 const dossierCockpits = () => path.join(dossierPrive(), 'cockpits');
 const fichierCles = () => path.join(dossierCockpits(), 'cles.json');
 const fichierReleve = (id) => path.join(dossierCockpits(), `releve-${id}.json`);
+export const fichierAgenda = (id) => path.join(dossierCockpits(), `agenda-${id}.json`);
 
 function lireLiens(brain) { const l = lireJson(fichierLiens(brain), { cockpits: [] }); return Array.isArray(l.cockpits) ? l.cockpits : []; }
 function ecrireLiens(brain, cockpits) { ecrireJson(fichierLiens(brain), { cockpits }); }
@@ -128,6 +129,7 @@ export function retirerCockpit(brain, id) {
   ecrireLiens(brain, liens.filter((c) => c.id !== id));
   const cles = lireCles(); delete cles[id]; ecrireCles(cles);
   fs.rmSync(fichierReleve(id), { force: true });
+  fs.rmSync(fichierAgenda(id), { force: true });
   return { retire: true, id, note: 'Pense à révoquer aussi la clé dans le cockpit (« Connexion du Brain »).' };
 }
 
@@ -194,6 +196,42 @@ export async function etatCockpits(brain, { id, periode } = {}) {
     resultats.push(resumer(lien, releve));
   }
   return { periode: p, cockpits: resultats };
+}
+
+// ---------- L'agenda de chaque cockpit (action bridge.agenda, droit « lire ») ----------
+// Recopié dans le dossier privé de cet ordinateur, comme les agendas Google, pour s'afficher dans l'agenda général et y
+// repérer les conflits. En lecture seule : le Brain n'écrit rien dans l'agenda d'un cockpit.
+const https = (u) => (/^https:\/\//.test(String(u || '')) ? String(u).slice(0, 300) : '');
+export async function synchroniserAgendasCockpits(brain) {
+  const cles = lireCles();
+  const faits = []; const erreurs = [];
+  for (const lien of lireLiens(brain)) {
+    if (!cles[lien.id]) { erreurs.push({ cockpit: lien.id, erreur: 'Aucune clé sur cet ordinateur.' }); continue; }
+    const r = await appeler(lien.url, cles[lien.id].cle, { action: 'bridge.agenda' });
+    if (!r.ok) {
+      const pasEncore = r.code === 'UNKNOWN_ACTION' || /inconnue|unknown/i.test(r.message || '');
+      erreurs.push({ cockpit: lien.id, erreur: pasEncore ? 'Ce cockpit ne partage pas encore son agenda (action bridge.agenda absente).' : r.message });
+      continue;
+    }
+    const a = (r.corps && r.corps.agenda) || {};
+    const evenements = (Array.isArray(a.events) ? a.events : []).slice(0, 1500).filter((e) => e && e.starts_at && !Number.isNaN(Date.parse(e.starts_at))).map((e) => ({
+      id: String(e.id || '').slice(0, 120), ical: `cockpit:${lien.id}:${String(e.id || '').slice(0, 120)}`, calendrier: `cockpit:${lien.id}`,
+      calendrier_nom: `Cockpit · ${lien.nom}`, couleur: '#8b5cf6', compte: `cockpit:${lien.id}`, cockpit: lien.id, domaine: lien.domaine,
+      titre: String(e.title || 'Rendez-vous').slice(0, 300), debut: String(e.starts_at), fin: String(e.ends_at || e.starts_at), journee: e.all_day === true,
+      lieu: String(e.location || '').slice(0, 300), visio: https(e.meeting_url), lien: '', reponse: '', occupe: e.blocking !== false, participants: 0,
+      organisateur: '', moi_organisateur: true, recurrent: false, modifiable: false, source: String(e.source || 'agenda').slice(0, 30), maj: '',
+    }));
+    fs.mkdirSync(dossierCockpits(), { recursive: true, mode: 0o700 });
+    ecrireJson(fichierAgenda(lien.id), { releve_le: new Date().toISOString(), cockpit: lien.id, nom: lien.nom, domaine: lien.domaine, evenements });
+    faits.push({ cockpit: lien.id, evenements: evenements.length });
+  }
+  return { faits, erreurs };
+}
+/** Tous les rendez-vous recopiés des cockpits (sans appel réseau). */
+export function evenementsCockpits() {
+  let fichiers = [];
+  try { fichiers = fs.readdirSync(dossierCockpits()).filter((f) => /^agenda-[\w-]+\.json$/.test(f)); } catch { return []; }
+  return fichiers.flatMap((f) => ((lireJson(path.join(dossierCockpits(), f), {}) || {}).evenements) || []);
 }
 
 // Pour la routine : ne parler que de ce qui a changé et qui compte.

@@ -26,7 +26,7 @@ import { lireActions, lireRegles } from '../lib/garde.mjs';
 import { ajouterElement, appliquer as appliquerMaj, etatMaj, mettreAJourPlugins, reporter as reporterMaj, revenir as revenirMaj, verifier as verifierMaj } from '../lib/maj.mjs';
 import { catalogue, claudeDisponible, commandesPlugins, installerPack, listerPacks } from '../lib/kit.mjs';
 import { lister as listerRelances, regler as reglerRelances, repondre as repondreRelance } from '../lib/relances.mjs';
-import { ajouterCockpit, etatCockpits, listerCockpits, retirerCockpit, vueDirigeant } from '../lib/cockpits.mjs';
+import { ajouterCockpit, etatCockpits, listerCockpits, retirerCockpit, synchroniserAgendasCockpits, vueDirigeant } from '../lib/cockpits.mjs';
 import { clientConfigure, deconnecter as deconnecterGoogle, demarrerConnexion, enregistrerClient, listerComptes, reglerCompte } from '../lib/google.mjs';
 import { annulerEvenement, conflits, creerEvenement, creneaux, deplacerEvenement, etatAgendas, evenements, suivreCalendrier, synchroniserTousLesAgendas } from '../lib/agenda.mjs';
 import {
@@ -174,7 +174,11 @@ function synchroniserTout({ analyser = true } = {}) {
   synchro.enCours = (async () => {
     const erreurs = [];
     try {
-      if (!listerComptes().length) return synchro.etat;
+      // L'agenda des cockpits d'entreprise passe aussi par ici, même sans compte Google.
+      if (listerCockpits(brain).length) {
+        try { const k = await synchroniserAgendasCockpits(brain); erreurs.push(...k.erreurs.map((x) => ({ email: `cockpit ${x.cockpit}`, erreur: x.erreur }))); } catch (e) { erreurs.push({ email: 'cockpits', erreur: e.message }); }
+      }
+      if (!listerComptes().length) { synchro.etat = { derniere: erreurs.length ? synchro.etat.derniere : new Date().toISOString(), tentative: new Date().toISOString(), erreurs }; return synchro.etat; }
       const a = await synchroniserTousLesAgendas(); erreurs.push(...a.erreurs);
       const m = await synchroniserTousLesCourriers(brain); erreurs.push(...m.erreurs);
       if (analyser && reglagesCourrier(brain).analyse_auto) {
