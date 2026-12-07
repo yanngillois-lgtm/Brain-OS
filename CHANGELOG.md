@@ -13,6 +13,7 @@ Ton agenda et ta boîte mail dans l'interface, depuis ton ordinateur. (La 1.4.0,
   - deux modes : observation (par défaut, rien ne bouge) et assisté (Jarvis propose, tu valides d'un clic) ;
   - lu, archiver, ranger dans un libellé `Jarvis/…`, corbeille (récupérable 30 jours) ;
   - **jamais de suppression définitive, jamais d'envoi** : une réponse proposée devient un brouillon dans Gmail.
+- **Le grand tri** (page Mails → « Grand tri de toute la boîte ») : un inventaire de toute la boîte Gmail (des milliers de mails ; seuls l'adresse de l'expéditeur et des chiffres sont gardés), qui t'écrit le plus, les grands paquets (promotions, réseaux sociaux, notifications, vieux non lus, vieux mails, gros mails). Archiver, marquer lus ou mettre à la corbeille un expéditeur ou un paquet entier d'un clic, après le nombre exact ; les mails suivis d'une étoile ou jugés importants ne vont jamais à la corbeille ; le dernier geste s'annule.
 - **Synchronisation** au démarrage de l'interface puis toutes les 10 minutes ; la dernière synchronisation réussie et la dernière erreur sont affichées.
 - **Commandes du moteur** : `google`, `agenda`, `courrier`. La routine du matin, la voix et le téléphone peuvent seulement lire l'agenda et le résumé des mails.
 - Le brief du matin lit l'agenda et les mails quand un compte est relié.

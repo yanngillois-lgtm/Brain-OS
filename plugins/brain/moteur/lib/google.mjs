@@ -103,6 +103,7 @@ export async function deconnecter(email) {
   try { await fetch(URLS.revoquer, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ token: c.jeton }), signal: AbortSignal.timeout(10000) }); } catch { /* hors ligne : l'accès reste révocable depuis le compte Google */ }
   ecrireComptes(lireComptes().filter((x) => x.email !== c.email));
   for (const d of ['agenda', 'courrier']) fs.rmSync(path.join(dossierPrive(), d, `${cleCompte(c.email)}.json`), { force: true });
+  for (const f of ['inventaire', 'dernier-geste']) fs.rmSync(path.join(dossierPrive(), 'courrier', `${cleCompte(c.email)}-${f}.json`), { force: true });
   acces.delete(c.email);
   return { retire: c.email };
 }

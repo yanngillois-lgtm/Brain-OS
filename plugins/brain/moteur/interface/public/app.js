@@ -491,6 +491,7 @@
       poser(entete('Mails', 'Toutes tes boîtes, triées par ton assistant.'), await carteGoogle(pageMails));
       return;
     }
+    if (etat.vueMails === 'grand-tri') { await pageGrandTri(); return; }
     const vue = etat.vueMails || 'prioritaires';
     const recherche = etat.rechercheMails || '';
     const d = await appel(`/api/courrier?vue=${encodeURIComponent(vue)}${etat.compteMails ? `&compte=${encodeURIComponent(etat.compteMails)}` : ''}${recherche ? `&recherche=${encodeURIComponent(recherche)}` : ''}`);
@@ -575,13 +576,100 @@
         h('ul', { class: 'liste' }, d.propositions.map((p) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, p.titre)),
           h('button', { class: 'bouton', type: 'button', onclick: () => agir(p.action, p.cibles) }, 'Valider')))),
         h('p', { class: 'petit' }, 'Rien n\'est fait sans ton clic. La corbeille de Gmail garde tout 30 jours.')) : null,
-      h('div', { class: 'sous-onglets defile', role: 'group', 'aria-label': 'Vues' }, d.vues.map((v) => h('button', { type: 'button', 'aria-pressed': String(v.id === vue), onclick: () => { etat.vueMails = v.id; pageMails().catch((x) => bulle(x.message, true)); } }, v.titre))),
+      h('div', { class: 'sous-onglets defile', role: 'group', 'aria-label': 'Vues' }, d.vues.map((v) => h('button', { type: 'button', 'aria-pressed': String(v.id === vue), onclick: () => { etat.vueMails = v.id; pageMails().catch((x) => bulle(x.message, true)); } }, v.titre)),
+        h('button', { type: 'button', 'aria-pressed': 'false', class: 'vers-tri', onclick: () => { etat.vueMails = 'grand-tri'; pageMails().catch((x) => bulle(x.message, true)); } }, 'Grand tri de toute la boîte')),
       h('div', { class: 'grille g-2 mails' },
         h('section', { class: 'carte' }, h('div', { class: 'tete' }, h('label', { class: 'case' }, toutChoisir, h('span', null, `${d.messages.length} mail${d.messages.length > 1 ? 's' : ''}`)), barreSelection),
           d.messages.length ? h('ul', { class: 'liste liste-mails' }, lignes) : h('p', { class: 'vide' }, vue === 'prioritaires' ? 'Rien d\'important en attente. Bravo.' : 'Aucun mail ici.')),
         h('div', { class: 'pile' }, lecteur, await carteGoogle(pageMails))),
     );
     if (etat.mailOuvert) { const m = d.messages.find((x) => x.compte === etat.mailOuvert.compte && x.id === etat.mailOuvert.id) || { ...etat.mailOuvert, non_lu: false }; etat.mailOuvert = null; ouvrir(m); }
+  }
+
+  // ---------- Le grand tri : toute la boîte, par expéditeur et par paquets ----------
+  const GESTES_TRI = { archiver: 'Archiver', lu: 'Marquer lus', corbeille: 'Corbeille' };
+  const EXPLIQUE_TRI = {
+    archiver: 'sortir de la boîte de réception (ils restent dans Gmail, dans « Tous les messages »)',
+    lu: 'marquer comme lus',
+    corbeille: 'mettre à la corbeille de Gmail (récupérables 30 jours ; les mails suivis d\'une étoile ou jugés importants par Gmail ne sont pas touchés)',
+  };
+  const nombre = (n) => Number(n || 0).toLocaleString('fr-FR');
+  async function pageGrandTri() {
+    const jeton = {}; etat.triJeton = jeton;
+    const recherche = etat.rechercheTri || '';
+    const d = await appel(`/api/tri${recherche ? `?recherche=${encodeURIComponent(recherche)}` : ''}`);
+    const ici = () => etat.triJeton === jeton && etat.onglet === 'mails' && etat.vueMails === 'grand-tri';
+    const recharger = () => pageGrandTri().catch((x) => bulle(x.message, true));
+    const geste = async (compte, cible, action, bouton) => {
+      const libelle = cible.expediteur ? `de ${cible.nom || cible.expediteur}` : `du paquet « ${cible.titre} »`;
+      const avant = bouton.textContent; bouton.disabled = true; bouton.textContent = 'Je compte…';
+      try {
+        const c = await appel('/api/tri/compter', { compte, expediteur: cible.expediteur, paquet: cible.paquet, action });
+        if (!c.nombre) { bulle('Aucun mail à changer ici.'); return; }
+        if (!window.confirm(`${nombre(c.nombre)} mail${c.nombre > 1 ? 's' : ''} ${libelle}\n\nGeste : ${EXPLIQUE_TRI[action]}.\n\nTu pourras annuler ce geste juste après. On y va ?`)) return;
+        bouton.textContent = 'Je range…';
+        const r = await appel('/api/tri/agir', { compte, expediteur: cible.expediteur, paquet: cible.paquet, action, attendu: c.nombre });
+        bulle(`C'est fait : ${nombre(r.faits)} mail${r.faits > 1 ? 's' : ''}.`);
+        await recharger();
+      } catch (e) { bulle(e.message, true); } finally { bouton.disabled = false; bouton.textContent = avant; }
+    };
+    const boutons = (compte, cible) => h('div', { class: 'formulaire' }, Object.entries(GESTES_TRI).map(([action, nom]) => {
+      const b = h('button', { class: 'bouton', type: 'button' }, nom);
+      b.addEventListener('click', () => geste(compte, cible, action, b));
+      return b;
+    }));
+    const champ = h('input', { class: 'champ', type: 'search', placeholder: 'Chercher un expéditeur (nom ou adresse)…', value: recherche });
+    champ.addEventListener('keydown', (e) => { if (e.key === 'Enter') { etat.rechercheTri = champ.value; recharger(); } });
+    let attendre = false;
+    const blocs = d.comptes.map((c) => {
+      const lancer = h('button', { class: 'bouton plein', type: 'button' }, c.inventaire ? 'Refaire l\'inventaire' : 'Faire l\'inventaire de toute ma boîte');
+      lancer.addEventListener('click', async () => {
+        lancer.disabled = true;
+        try { await appel('/api/tri/inventaire', { compte: c.email }); bulle('Inventaire lancé : quelques minutes pour des milliers de mails.'); await recharger(); } catch (e) { bulle(e.message, true); lancer.disabled = false; }
+      });
+      const erreurTri = d.erreurs && d.erreurs[c.email];
+      if (c.en_cours) attendre = true;
+      const enCours = c.en_cours ? h('section', { class: 'carte' }, h('h2', null, `Inventaire de ${c.email} en cours`),
+        h('p', null, c.en_cours.etape === 'liste' ? 'Je liste tous tes mails…' : c.en_cours.etape === 'paquets' ? 'Je compte les paquets…' : `${nombre(c.en_cours.lus)} mails lus sur ${nombre(c.en_cours.total)}.`),
+        c.en_cours.total ? h('progress', { max: c.en_cours.total, value: c.en_cours.lus }) : null,
+        h('p', { class: 'petit' }, 'Je ne garde que l\'adresse de chaque expéditeur et des chiffres, jamais le contenu de tes mails. Tu peux changer de page, ça continue.')) : null;
+      const dernier = c.dernier ? h('section', { class: 'carte' }, h('div', { class: 'tete' }, h('div', null, h('strong', null, 'Dernier geste : '),
+        `${GESTES_TRI[c.dernier.action].toLowerCase()} ${nombre(c.dernier.nombre)} mail${c.dernier.nombre > 1 ? 's' : ''} (${c.dernier.cible}), ${quand(c.dernier.date)}`),
+        h('button', { class: 'bouton', type: 'button', onclick: async (ev) => {
+          if (!window.confirm('Annuler ce dernier geste ? Les mails reviennent comme avant.')) return;
+          ev.target.disabled = true;
+          try { const r = await appel('/api/tri/annuler', { compte: c.email }); bulle(`Annulé : ${nombre(r.nombre)} mails remis comme avant.`); await recharger(); } catch (e) { bulle(e.message, true); ev.target.disabled = false; }
+        } }, 'Annuler'))) : null;
+      if (!c.inventaire) {
+        return [enCours, dernier, c.en_cours ? null : h('section', { class: 'carte' }, h('h2', null, `Le grand tri de ${c.email}`),
+          h('p', null, 'Je passe en revue toute ta boîte Gmail (hors corbeille et indésirables), puis je te montre qui t\'écrit le plus et les grands paquets (promotions, réseaux sociaux, vieux mails jamais lus…). Tu ranges ensuite par paquets entiers, d\'un clic.'),
+          h('p', { class: 'petit' }, 'Compte quelques minutes pour 10 000 mails. Rien ne bouge pendant l\'inventaire.'),
+          erreurTri ? h('p', { class: 'alerte-ligne' }, `Le dernier inventaire a échoué : ${erreurTri}`) : null,
+          h('div', { class: 'bas' }, lancer))];
+      }
+      const inv = c.inventaire;
+      const paquets = h('section', { class: 'carte' }, h('h2', null, 'Les grands paquets'),
+        h('ul', { class: 'liste' }, inv.paquets.filter((p) => p.total).map((p) => h('li', { class: 'ligne' },
+          h('div', { class: 'corps' }, h('div', { class: 'titre' }, p.titre), h('div', { class: 'detail' }, `${nombre(p.total)} mails · ${nombre(p.boite)} dans la boîte de réception`)),
+          boutons(c.email, { paquet: p.id, titre: p.titre })))));
+      const expediteurs = h('section', { class: 'carte' }, h('h2', null, 'Qui t\'écrit le plus'), champ,
+        inv.expediteurs.length ? h('ul', { class: 'liste' }, inv.expediteurs.map((e) => h('li', { class: 'ligne' },
+          h('div', { class: 'avatar' }, initiales(e.nom)),
+          h('div', { class: 'corps' }, h('div', { class: 'titre' }, e.nom, e.liste ? h('span', { class: 'etiquette' }, 'liste de diffusion') : null),
+            h('div', { class: 'detail' }, `${e.adresse} · ${nombre(e.total)} mails · ${nombre(e.non_lus)} non lus · ${nombre(e.boite)} dans la boîte · depuis ${new Date(e.plus_ancien).toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' })}`)),
+          boutons(c.email, { expediteur: e.adresse, nom: e.nom })))) : h('p', { class: 'vide' }, 'Aucun expéditeur ne correspond.'));
+      return [enCours, dernier,
+        h('section', { class: 'carte' }, h('div', { class: 'tete' }, h('div', null, h('h2', null, c.email),
+          h('p', { class: 'petit' }, `${nombre(inv.total)} mails${inv.complet ? '' : ' (les 50 000 plus récents)'} · ${nombre(inv.nb_expediteurs)} expéditeurs · inventaire ${quand(inv.date)}`)), c.en_cours ? null : lancer),
+          erreurTri ? h('p', { class: 'alerte-ligne' }, `Le dernier inventaire a échoué : ${erreurTri}`) : null),
+        h('div', { class: 'grille g-2' }, paquets, expediteurs)];
+    }).flat();
+    poser(
+      entete('Grand tri', 'Toute ta boîte, rangée par paquets entiers.', h('div', { class: 'formulaire' }, h('button', { class: 'bouton', type: 'button', onclick: () => { etat.vueMails = 'prioritaires'; pageMails().catch((x) => bulle(x.message, true)); } }, 'Revenir aux mails'))),
+      ...blocs,
+      h('p', { class: 'petit' }, 'Rien n\'est jamais effacé définitivement. Chaque geste dit d\'abord combien de mails il touche, et le dernier peut être annulé.'),
+    );
+    if (attendre) setTimeout(() => { if (ici()) recharger(); }, 3000);
   }
 
   // ---------- Parler ----------

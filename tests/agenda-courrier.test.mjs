@@ -65,7 +65,21 @@ const google = http.createServer((req, res) => {
       if (req.method === 'DELETE') { evenementsGoogle[decodeURIComponent(m[1])] = l.filter((x) => x.id !== m[2]); res.writeHead(204); return res.end(); }
     }
     if (p === '/gmail/v1/users/me/profile') return json({ historyId: historique });
-    if (p === '/gmail/v1/users/me/messages') return json({ messages: Object.values(boite).filter((x) => x.labelIds.includes('INBOX')).map((x) => ({ id: x.id })) });
+    if (p === '/gmail/v1/users/me/messages') {
+      // Une petite partie de la recherche Gmail : assez pour les tests.
+      const q = u.searchParams.get('q') || ''; const a = (l) => (x) => x.labelIds.includes(l);
+      let l = Object.values(boite);
+      if (/(^|\s)in:inbox/.test(q)) l = l.filter(a('INBOX'));
+      if (/is:unread/.test(q)) l = l.filter(a('UNREAD'));
+      if (/-in:trash/.test(q)) l = l.filter((x) => !a('TRASH')(x));
+      if (/-is:starred/.test(q)) l = l.filter((x) => !a('STARRED')(x));
+      if (/-is:important/.test(q)) l = l.filter((x) => !a('IMPORTANT')(x));
+      if (/category:promotions/.test(q)) l = l.filter(a('CATEGORY_PROMOTIONS'));
+      if (/category:(social|updates|forums)|older_than|larger/.test(q)) l = [];
+      const de = /from:\(([^)]+)\)/.exec(q);
+      if (de) l = l.filter((x) => x.payload.headers.some((h) => h.name === 'From' && h.value.toLowerCase().includes(de[1])));
+      return json({ messages: l.map((x) => ({ id: x.id })) });
+    }
     if (p === '/gmail/v1/users/me/history') return json({ history: changements, historyId: historique });
     if (p === '/gmail/v1/users/me/messages/batchModify') {
       const c = JSON.parse(corps);
@@ -206,6 +220,42 @@ test('courrier : lire un mail en entier et préparer un brouillon dans la conver
   assert.match(brut, /Subject: Re: Relance/);
   assert.equal(brouillons[0].message.threadId, 't1');
   await assert.rejects(co.creerBrouillon('yann@exemple.fr', 'm1', '  '), /vide/);
+});
+
+test('grand tri : inventaire par expéditeur, gestes en masse comptés, étoiles épargnées, annulation', async () => {
+  const gt = await import(pathToFileURL(path.join(LIB, 'grand-tri.mjs')).href);
+  const promo = (id, extra = []) => ({ id, threadId: id, labelIds: ['INBOX', 'UNREAD', 'CATEGORY_PROMOTIONS', ...extra], internalDate: String(Date.now() - 400 * 86400000), sizeEstimate: 1000, payload: { headers: [{ name: 'From', value: 'Magasin <promo@magasin.fr>' }, { name: 'List-Unsubscribe', value: '<mailto:x@y>' }] } });
+  boite.p1 = promo('p1'); boite.p2 = promo('p2'); boite.p3 = promo('p3', ['STARRED']);
+  const r = await gt.inventorier('yann@exemple.fr', { attente: 0 });
+  assert.ok(r.total >= 4);
+  const [c] = gt.etatTri();
+  const b = c.inventaire.expediteurs.find((e) => e.adresse === 'promo@magasin.fr');
+  assert.equal(b.nom, 'Magasin'); assert.equal(b.liste, true); assert.equal(b.total, 3);
+  assert.equal(JSON.stringify(c.inventaire).includes('Soldes'), false, 'aucun objet de mail dans l\'inventaire');
+  const promosBoite = Object.values(boite).filter((x) => x.labelIds.includes('INBOX') && x.labelIds.includes('CATEGORY_PROMOTIONS')).length;
+  assert.equal(c.inventaire.paquets.find((p) => p.id === 'promotions').boite, promosBoite);
+  // Des gestes bornés : pas d'effacement définitif, pas de recherche libre.
+  assert.throws(() => gt.recherche({ expediteur: 'promo@magasin.fr', action: 'supprimer' }), /effacement définitif n'existe pas/);
+  assert.throws(() => gt.recherche({ expediteur: 'x) OR (y', action: 'archiver' }), /invalide/);
+  assert.throws(() => gt.recherche({ paquet: 'tout', action: 'archiver' }), /Paquet inconnu/);
+  // Corbeille par expéditeur : le mail suivi d'une étoile reste.
+  assert.equal((await gt.compterTri({ compte: 'yann@exemple.fr', expediteur: 'promo@magasin.fr', action: 'corbeille' })).nombre, 2);
+  const fait = await gt.agirTri(BRAIN, { compte: 'yann@exemple.fr', expediteur: 'promo@magasin.fr', action: 'corbeille', attendu: 2 });
+  assert.equal(fait.faits, 2);
+  assert.ok(boite.p1.labelIds.includes('TRASH') && boite.p2.labelIds.includes('TRASH'));
+  assert.equal(boite.p3.labelIds.includes('TRASH'), false, 'les mails suivis d\'une étoile ne vont jamais à la corbeille');
+  assert.equal(gt.etatTri()[0].dernier.nombre, 2);
+  const annule = await gt.annulerTri(BRAIN, 'yann@exemple.fr');
+  assert.equal(annule.nombre, 2);
+  assert.equal(boite.p1.labelIds.includes('TRASH'), false);
+  await assert.rejects(gt.annulerTri(BRAIN, 'yann@exemple.fr'), /Aucun geste/);
+  // Archiver un paquet : seulement ce qui est dans la boîte.
+  const n = (await gt.compterTri({ compte: 'yann@exemple.fr', paquet: 'promotions', action: 'archiver' })).nombre;
+  assert.equal(n, promosBoite);
+  await gt.agirTri(BRAIN, { compte: 'yann@exemple.fr', paquet: 'promotions', action: 'archiver', attendu: n });
+  assert.equal(boite.p3.labelIds.includes('INBOX'), false);
+  assert.equal(gt.etatTri()[0].inventaire.paquets.find((p) => p.id === 'promotions').boite, 0);
+  for (const id of ['p1', 'p2', 'p3']) delete boite[id];
 });
 
 test('google : retirer un compte efface sa copie locale, pas Gmail', async () => {

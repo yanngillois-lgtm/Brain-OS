@@ -45,6 +45,7 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   courrier synchroniser | resume | lister [--vue prioritaires|a-repondre|boite|newsletters|…] [--compte …] [--max 30] | lire --compte … --id …
   courrier analyser [--max 25] | mode observation|assiste [--jours 3-60] | agir --action lu|archiver|corbeille|restaurer|ranger|… --cibles compte:id,compte:id
   courrier brouillon --compte … --id … --texte @fichier   (range une réponse dans les brouillons de Gmail ; n'envoie rien)
+  tri inventaire --compte … | etat [--recherche …] | compter|agir --compte … --expediteur …|--paquet … --action archiver|lu|corbeille | annuler --compte …   (le grand tri de toute la boîte)
   desinstaller inventaire | demander --mode 1|2|3 --phrase "…" | annuler | confirmer
   diagnostic | interface [--port 4173] | version
 
@@ -348,6 +349,17 @@ async function principal() {
       if (sous === 'deplacer') return dire(await a.deplacerEvenement(String(opt.compte || ''), String(opt.agenda || ''), String(opt.id || ''), { debut: opt.debut, fin: opt.fin }));
       if (sous === 'annuler') return dire(await a.annulerEvenement(String(opt.compte || ''), String(opt.agenda || ''), String(opt.id || '')));
       erreur('Commandes : agenda synchroniser | jour | semaine | conflits | creneaux | creer | deplacer | annuler');
+      break;
+    }
+    case 'tri': {
+      const m = await import('./lib/grand-tri.mjs');
+      const cible = { compte: String(opt.compte || ''), expediteur: opt.expediteur !== true ? opt.expediteur : undefined, paquet: opt.paquet !== true ? opt.paquet : undefined, action: String(opt.action || '') };
+      if (sous === 'inventaire') return dire(await m.inventorier(String(opt.compte || '')));
+      if (!sous || sous === 'etat') return dire(m.etatTri({ recherche: opt.recherche !== true ? opt.recherche : '', max: Number(opt.max) || 30 }));
+      if (sous === 'compter') return dire(await m.compterTri(cible));
+      if (sous === 'agir') return dire(await m.agirTri(brain, cible));
+      if (sous === 'annuler') return dire(await m.annulerTri(brain, String(opt.compte || '')));
+      erreur('Commandes : tri inventaire | etat | compter | agir | annuler');
       break;
     }
     case 'courrier': {

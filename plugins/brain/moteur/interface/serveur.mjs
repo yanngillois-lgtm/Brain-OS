@@ -33,6 +33,7 @@ import {
   ACTIONS as GESTES_COURRIER, VUES as VUES_COURRIER, agirCourrier, analyserCourrier, creerBrouillon, listerCourrier, lireMessage, propositions, proposerReponse,
   reglagesCourrier, reglerCourrier, resumeCourrier, synchroniserTousLesCourriers,
 } from '../lib/courrier.mjs';
+import { agirTri, annulerTri, compterTri, etatTri, inventorier } from '../lib/grand-tri.mjs';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ICI, 'public');
@@ -324,6 +325,7 @@ async function ecouter(son) {
 // ---------- Les routes ----------
 
 const TABLE = /^[a-z0-9-]{1,40}$/;
+const triErreurs = {};
 async function api(req, res, url) {
   const chemin = url.pathname;
   if (req.method === 'GET') {
@@ -367,6 +369,7 @@ async function api(req, res, url) {
         propositions: propositions(brain).map((p) => ({ ...p, nombre: p.cibles.length })),
       });
     }
+    if (chemin === '/api/tri') return repondre(res, 200, { comptes: etatTri({ recherche: url.searchParams.get('recherche') || '', max: Number(url.searchParams.get('max')) || 300 }), erreurs: triErreurs });
     if (chemin === '/api/courrier/message') return repondre(res, 200, await lireMessage(url.searchParams.get('compte') || '', url.searchParams.get('id') || ''));
     if (chemin === '/api/relance') return repondre(res, 200, repondreRelance(brain, url.searchParams.get('id') || '', 'montrer'));
     if (chemin === '/api/confiance') {
@@ -436,6 +439,19 @@ async function api(req, res, url) {
   if (chemin === '/api/agenda/creer') return repondre(res, 200, await creerEvenement(String(corps.compte || ''), String(corps.agenda || ''), { titre: corps.titre, debut: corps.debut, fin: corps.fin, lieu: corps.lieu || '' }));
   if (chemin === '/api/agenda/deplacer') return repondre(res, 200, await deplacerEvenement(String(corps.compte || ''), String(corps.agenda || ''), String(corps.id || ''), { debut: corps.debut, fin: corps.fin }));
   if (chemin === '/api/agenda/annuler') return repondre(res, 200, await annulerEvenement(String(corps.compte || ''), String(corps.agenda || ''), String(corps.id || '')));
+  // Le grand tri : l'inventaire tourne en fond ; chaque geste en masse part d'un clic, après le nombre exact.
+  if (chemin === '/api/tri/inventaire') {
+    const email = String(corps.compte || '');
+    delete triErreurs[email];
+    inventorier(email).catch((e) => { triErreurs[email] = e.message; });
+    await new Promise((ok) => { setTimeout(ok, 300); });
+    if (triErreurs[email]) throw new ErreurBrain(triErreurs[email]);
+    return repondre(res, 200, { lance: true });
+  }
+  const cibleTri = () => ({ compte: String(corps.compte || ''), expediteur: typeof corps.expediteur === 'string' ? corps.expediteur : undefined, paquet: typeof corps.paquet === 'string' ? corps.paquet : undefined, action: String(corps.action || '') });
+  if (chemin === '/api/tri/compter') return repondre(res, 200, await compterTri(cibleTri()));
+  if (chemin === '/api/tri/agir') return repondre(res, 200, await agirTri(brain, { ...cibleTri(), attendu: Number.isFinite(corps.attendu) ? corps.attendu : undefined }));
+  if (chemin === '/api/tri/annuler') return repondre(res, 200, await annulerTri(brain, String(corps.compte || '')));
   if (chemin === '/api/courrier/reglages') return repondre(res, 200, reglerCourrier(brain, { mode: corps.mode, analyse_auto: corps.analyse_auto }));
   if (chemin === '/api/courrier/analyser') return repondre(res, 200, await analyserCourrier(brain, { max: 25 }));
   if (chemin === '/api/courrier/agir') return repondre(res, 200, await agirCourrier(brain, String(corps.action || ''), Array.isArray(corps.cibles) ? corps.cibles : []));
