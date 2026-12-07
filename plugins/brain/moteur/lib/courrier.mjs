@@ -50,7 +50,7 @@ function normaliser(m, ancien) {
   const libelles = Array.isArray(m.labelIds) ? m.labelIds : [];
   const n = {
     id: m.id, fil: m.threadId, de: String(t.from || '').slice(0, 300), a: String(t.to || '').slice(0, 500), objet: String(t.subject || '(sans objet)').slice(0, 300),
-    extrait: entites(m.snippet).slice(0, 400), date: new Date(Number(m.internalDate) || Date.parse(t.date) || Date.now()).toISOString(),
+    extrait: entites(m.snippet).replace(/[034F200B-200F00AD2060FEFF]/g, '').replace(/s{2,}/g, ' ').trim().slice(0, 400), date: new Date(Number(m.internalDate) || Date.parse(t.date) || Date.now()).toISOString(),
     libelles, non_lu: libelles.includes('UNREAD'), boite: libelles.includes('INBOX'), corbeille: libelles.includes('TRASH'), important: libelles.includes('IMPORTANT'),
     liste: Boolean(t['list-unsubscribe']), pj: /multipart\/mixed/i.test((m.payload && m.payload.mimeType) || ''), message_id: String(t['message-id'] || '').slice(0, 300), references: String(t.references || '').slice(0, 2000),
   };
@@ -64,7 +64,10 @@ async function metadonnees(email, id, ancien) {
 }
 async function parLots(liste, taille, faire) {
   const sortie = [];
-  for (let i = 0; i < liste.length; i += taille) sortie.push(...(await Promise.all(liste.slice(i, i + taille).map(faire))));
+  for (let i = 0; i < liste.length; i += taille) {
+    sortie.push(...(await Promise.all(liste.slice(i, i + taille).map(faire))));
+    if (i + taille < liste.length) await new Promise((ok) => { setTimeout(ok, 300); }); // doucement : Google limite les demandes par minute
+  }
   return sortie;
 }
 function majLibelles(m, ajoutes = [], retires = []) {
@@ -83,7 +86,7 @@ async function synchroComplete(email, { jours, max = 400 }) {
     for (const m of r.messages || []) ids.push(m.id);
     page = r.nextPageToken;
   } while (page && ids.length < max);
-  const messages = await parLots(ids.slice(0, max), 8, (id) => metadonnees(email, id, connus.get(id)));
+  const messages = await parLots(ids.slice(0, max), 5, (id) => metadonnees(email, id, connus.get(id)));
   return { messages, historique: profil.historyId };
 }
 

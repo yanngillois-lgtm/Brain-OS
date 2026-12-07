@@ -244,6 +244,12 @@ export async function appelGoogle(email, methode, url, { params, corps, essai = 
   }
   if (r.status === 204) return {};
   const j = await r.json().catch(() => ({}));
+  // Trop de demandes d'un coup : Google répond 403 « Quota exceeded » ou « Rate limit ». On patiente, puis on reprend.
+  const message = String((j.error && j.error.message) || '');
+  if (r.status === 403 && /quota|rate ?limit/i.test(message) && essai < 4) {
+    await new Promise((ok) => { setTimeout(ok, (Number(process.env.BRAIN_OS_GOOGLE_PAUSE) || 5000) * 2 ** essai); });
+    return appelGoogle(email, methode, url, { params, corps, essai: essai + 1 });
+  }
   if (!r.ok) {
     const x = new ErreurBrain(`Google a refusé (${r.status}) : ${(j.error && (j.error.message || j.error)) || 'erreur inconnue'}`);
     x.statut = r.status; throw x;
