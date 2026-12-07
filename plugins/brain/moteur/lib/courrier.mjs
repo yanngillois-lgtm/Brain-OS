@@ -50,7 +50,7 @@ function normaliser(m, ancien) {
   const libelles = Array.isArray(m.labelIds) ? m.labelIds : [];
   const n = {
     id: m.id, fil: m.threadId, de: String(t.from || '').slice(0, 300), a: String(t.to || '').slice(0, 500), objet: String(t.subject || '(sans objet)').slice(0, 300),
-    extrait: entites(m.snippet).replace(/[034F200B-200F00AD2060FEFF]/g, '').replace(/s{2,}/g, ' ').trim().slice(0, 400), date: new Date(Number(m.internalDate) || Date.parse(t.date) || Date.now()).toISOString(),
+    extrait: entites(m.snippet).replace(/[͏​-‏­⁠﻿]/g, '').replace(/\s{2,}/g, ' ').trim().slice(0, 400), date: new Date(Number(m.internalDate) || Date.parse(t.date) || Date.now()).toISOString(),
     libelles, non_lu: libelles.includes('UNREAD'), boite: libelles.includes('INBOX'), corbeille: libelles.includes('TRASH'), important: libelles.includes('IMPORTANT'),
     liste: Boolean(t['list-unsubscribe']), pj: /multipart\/mixed/i.test((m.payload && m.payload.mimeType) || ''), message_id: String(t['message-id'] || '').slice(0, 300), references: String(t.references || '').slice(0, 2000),
   };
