@@ -198,6 +198,10 @@ export function propositions(brain) {
   const p = [];
   const lettres = boite.filter((m) => categorie(m) === 'newsletter' && !m.non_lu);
   if (lettres.length) p.push({ id: 'newsletters-lues', titre: `Archiver ${lettres.length} newsletter${lettres.length > 1 ? 's' : ''} déjà lue${lettres.length > 1 ? 's' : ''}`, action: 'archiver', cibles: cibles(lettres) });
+  // Les newsletters jamais ouvertes depuis une semaine : sauf celles que l'analyse juge importantes.
+  const semaine = Date.now() - 7 * 86400000;
+  const oubliees = boite.filter((m) => categorie(m) === 'newsletter' && m.non_lu && Date.parse(m.date) < semaine && !(m.analyse && ['urgent', 'important'].includes(m.analyse.priorite))).slice(0, 500);
+  if (oubliees.length) p.push({ id: 'newsletters-oubliees', titre: `Archiver ${oubliees.length} newsletter${oubliees.length > 1 ? 's' : ''} non lue${oubliees.length > 1 ? 's' : ''} de plus de 7 jours`, action: 'archiver', cibles: cibles(oubliees) });
   const notes = boite.filter((m) => categorie(m) === 'notification' && Date.parse(m.date) < vieux);
   if (notes.length) p.push({ id: 'notifications-anciennes', titre: `Archiver ${notes.length} notification${notes.length > 1 ? 's' : ''} de plus de 2 jours`, action: 'archiver', cibles: cibles(notes) });
   const spams = boite.filter((m) => m.analyse && m.analyse.categorie === 'spam' && m.analyse.confiance >= 0.8);
