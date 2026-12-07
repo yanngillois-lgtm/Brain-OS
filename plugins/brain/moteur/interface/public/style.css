@@ -336,6 +336,73 @@ table.tableau { width: 100%; border-collapse: collapse; }
 .porte .carte { max-width: 460px; text-align: center; display: grid; gap: 12px; padding: 32px; }
 .porte .pastille { width: 64px; height: 64px; border-radius: 50%; background: var(--degrade); margin: 0 auto 6px; box-shadow: 0 0 40px color-mix(in srgb, var(--milieu) 55%, transparent); }
 
+/* ---------- La journée, l'agenda et les mails ---------- */
+.entete.journee { align-items: flex-start; }
+.surtitre { font-size: 12.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--doux); margin-bottom: 8px; }
+.compteurs { display: flex; gap: 10px; flex-wrap: wrap; }
+.compteur { display: grid; gap: 2px; min-width: 128px; text-align: left; cursor: pointer; border: 1px solid var(--trait); background: var(--carte); border-radius: 16px; padding: 12px 18px; transition: background 0.15s, transform 0.15s; }
+.compteur:hover { background: var(--carte-haut); transform: translateY(-2px); }
+.compteur .valeur { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.compteur.vif .valeur { color: var(--debut); }
+.compteur .titre { font-size: 12.5px; color: var(--doux); }
+.carte.recap { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: start; margin-bottom: 16px; background: linear-gradient(100deg, color-mix(in srgb, var(--debut) 12%, transparent), var(--carte) 60%); border-color: color-mix(in srgb, var(--debut) 30%, var(--trait)); }
+.carte.recap h2 { text-transform: none; letter-spacing: 0; font-size: 16px; color: var(--texte); margin-bottom: 6px; }
+.carte.recap .bas { display: flex; gap: 14px; margin-top: 8px; }
+.icone-ronde { width: 46px; height: 46px; border-radius: 14px; background: var(--debut); color: #fff; display: grid; place-items: center; }
+.icone-ronde svg { width: 24px; height: 24px; }
+.journee-colonnes { margin-bottom: 16px; align-items: stretch; }
+.colonne .tete, .carte .tete { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+.colonne .tete h2 { margin: 0; }
+.colonne .tete h2::after { content: ''; display: block; width: 44px; height: 3px; border-radius: 3px; background: var(--debut); margin-top: 8px; }
+.liste .heure { width: 62px; flex: none; font-weight: 800; font-variant-numeric: tabular-nums; align-self: flex-start; padding-top: 1px; }
+.rdv-ligne .heure { width: 108px; font-weight: 700; color: var(--doux); }
+.ligne.actuel .heure, .bientot { color: var(--debut); }
+.bientot { font-size: 12px; font-weight: 700; }
+.ligne.passe { opacity: 0.5; }
+.ligne .bas { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+.ligne.mail { align-items: flex-start; }
+.ligne.mail .quand { float: right; font-size: 12px; font-weight: 500; color: var(--discret); margin-left: 8px; }
+.ligne.mail .objet { font-weight: 600; font-size: 13.5px; overflow-wrap: anywhere; }
+.ligne.mail .detail { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ligne.mail.non-lu .titre, .ligne.mail.non-lu .objet { color: var(--texte); }
+.ligne.mail.non-lu { box-shadow: inset 3px 0 0 var(--debut); }
+.ligne.mail > input[type=checkbox] { margin-top: 12px; }
+.corps.ouvrir { border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; padding: 0; font: inherit; }
+.corps.ouvrir:hover .objet { text-decoration: underline; text-underline-offset: 3px; }
+.avatar { width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; background: var(--carte-haut); color: var(--texte); }
+.avatar.vif { background: var(--debut); color: #fff; }
+.etiquette.accent { color: var(--debut); background: color-mix(in srgb, var(--debut) 16%, transparent); }
+.alerte-ligne { color: var(--alerte); font-size: 12.5px; font-weight: 600; margin-top: 8px; }
+.carte.alerte { border-color: color-mix(in srgb, var(--alerte) 45%, transparent); margin-bottom: 16px; }
+.carte.jour.ici { border-color: color-mix(in srgb, var(--debut) 45%, var(--trait)); }
+.rdv-ligne.conflit { box-shadow: inset 3px 0 0 var(--alerte); }
+.ligne .actions { display: flex; gap: 12px; flex-wrap: wrap; align-self: flex-start; }
+.point { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--doux); margin-right: 6px; vertical-align: middle; }
+.etapes { margin: 0; padding-left: 20px; display: grid; gap: 8px; color: var(--doux); }
+.etapes a { color: var(--texte); }
+.case { display: inline-flex; gap: 10px; align-items: center; cursor: pointer; }
+.synchro { margin: -14px 0 14px; }
+.selection { flex-wrap: wrap; }
+.selection .bouton { padding: 6px 12px; font-size: 12.5px; }
+.sous-onglets.defile { display: flex; overflow-x: auto; margin: 14px 0; max-width: 100%; scrollbar-width: none; }
+.sous-onglets.defile::-webkit-scrollbar { display: none; }
+.sous-onglets.defile button { white-space: nowrap; }
+.grille.mails { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+.lecteur { position: sticky; top: 16px; display: grid; gap: 10px; max-height: calc(100vh - 32px); overflow: auto; }
+.lecteur h3 { font-size: 18px; line-height: 1.3; }
+.lecteur .bas { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.tete-mail { display: flex; gap: 12px; align-items: center; }
+.analyse { border-left: 3px solid var(--debut); padding: 6px 0 6px 12px; font-size: 13.5px; }
+.texte-mail { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 13.5px; line-height: 1.55; color: var(--texte); background: rgba(0, 0, 0, 0.18); border-radius: 12px; padding: 14px; max-height: 46vh; overflow: auto; margin: 0; }
+input[type=date].champ, input[type=time].champ { color-scheme: dark; }
+.champ.mini { flex: none; width: auto; }
+@media (max-width: 920px) {
+  .compteurs { width: 100%; }
+  .compteur { flex: 1; min-width: 0; }
+  .grille.mails { grid-template-columns: 1fr; }
+  .lecteur { position: static; max-height: none; }
+}
+
 /* ---------- Petits écrans ---------- */
 @media (max-width: 920px) {
   .app { grid-template-columns: 1fr; }

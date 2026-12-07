@@ -23,6 +23,8 @@
     serveur: 'M4 5h16v6H4z M4 13h16v6H4z M7.5 8h.01 M7.5 16h.01 M11 8h5 M11 16h5',
     paquet: 'M3 8l9-5 9 5v8l-9 5-9-5z M3 8l9 5 9-5 M12 13v8',
     maj: 'M12 4v11 M7 11l5 5 5-5 M5 20h14',
+    agenda: 'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5 M8 14h3 M13 14h3 M8 17h3',
+    mail: 'M3 6h18v12H3z M3 7l9 6 9-6',
     dirigeant: 'M3 21h18 M5 21V7l7-4 7 4v14 M9 21v-5h6v5 M9 10h.01 M15 10h.01 M12 10h.01',
   };
   function icone(nom) {
@@ -110,14 +112,14 @@
   }
 
   // ---------- L'état ----------
-  const etat = { onglet: 'aujourdhui', packNeuf: '', general: null, session: '', fil: [], sousIdees: 'idees', vue: '', moisVue: null, registre: null };
+  const etat = { onglet: 'aujourdhui', agendaDu: '', vueMails: '', compteMails: '', rechercheMails: '', mailOuvert: null, packNeuf: '', general: null, session: '', fil: [], sousIdees: 'idees', vue: '', moisVue: null, registre: null };
   const ONGLETS = [
-    ['aujourdhui', 'Aujourd\'hui', 'accueil'], ['dirigeant', 'Dirigeant', 'dirigeant'], ['parler', 'Parler', 'micro'], ['idees', 'Idées', 'idee'], ['taches', 'Tâches', 'tache'],
+    ['aujourdhui', 'Aujourd\'hui', 'accueil'], ['agenda', 'Agenda', 'agenda'], ['mails', 'Mails', 'mail'], ['dirigeant', 'Dirigeant', 'dirigeant'], ['parler', 'Parler', 'micro'], ['idees', 'Idées', 'idee'], ['taches', 'Tâches', 'tache'],
     ['vues', 'Vues', 'vues'], ['equipe', 'Équipe', 'equipe'], ['routines', 'Routines', 'routine'], ['outils', 'Outils', 'outil'], ['confiance', 'Confiance', 'bouclier'], ['packs', 'Packs', 'paquet'], ['h24', '24 h sur 24', 'serveur'], ['maj', 'Mises à jour', 'maj'], ['reglages', 'Réglages', 'reglage'],
   ];
   // Le menu est rangé par grands axes, que l'on replie ou déplie d'un clic. Le choix est gardé sur cet ordinateur.
   const GROUPES = [
-    ['quotidien', 'Au quotidien', ['aujourdhui', 'dirigeant', 'parler', 'idees', 'taches', 'vues']],
+    ['quotidien', 'Au quotidien', ['aujourdhui', 'agenda', 'mails', 'dirigeant', 'parler', 'idees', 'taches', 'vues']],
     ['assistant', 'Mon assistant', ['equipe', 'routines', 'outils', 'confiance']],
     ['brain', 'Mon Brain', ['packs', 'h24', 'maj', 'reglages']],
   ];
@@ -130,7 +132,8 @@
   }
   function dessinerBarre() {
     const g = etat.general; const c = (g && g.compteurs) || {};
-    const comptes = { idees: c.idees, taches: c.taches, maj: g && g.mise_a_jour ? '1' : 0 };
+    const j = (g && g.journee) || {};
+    const comptes = { idees: c.idees, taches: c.taches, mails: j.courrier && j.courrier.a_traiter ? j.courrier.a_traiter : 0, maj: g && g.mise_a_jour ? '1' : 0 };
     const barre = document.getElementById('barre');
     const ancien = barre.querySelector('.menu'); const hauteur = ancien ? ancien.scrollTop : 0;
     const fermes = replies();
@@ -210,43 +213,375 @@
             h('button', { class: 'relire', type: 'button', onclick: () => repondre(r, 'pas-utile') }, 'Ce n\'était pas utile')));
       })));
   }
+  // ---------- Agenda et mails : petits outils communs ----------
+  // Pose le contenu de la page ; une partie absente (null) est simplement laissée de côté.
+  const poser = (...enfants) => scene().replaceChildren(...enfants.filter((x) => x !== null && x !== undefined && x !== false));
+  const heureDe = (iso) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const dureeLisible = (a, b) => { const m = Math.round((new Date(b) - new Date(a)) / 60000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}`; };
+  const jourIso = (d) => d.toLocaleDateString('sv-SE');
+  const ajouterJours = (iso, n) => { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() + n); return jourIso(d); };
+  const initiales = (de) => { const nom = String(de || '').replace(/<[^>]*>/g, '').replace(/["']/g, '').trim() || '?'; const m = nom.split(/[\s@.]+/).filter(Boolean); return ((m[0] || '?')[0] + ((m[1] || '')[0] || '')).toUpperCase(); };
+  const nomDe = (de) => String(de || '').replace(/<[^>]*>/g, '').replace(/"/g, '').trim() || String(de || '');
+  function quand(iso) {
+    const d = new Date(iso); const auj = new Date();
+    if (d.toDateString() === auj.toDateString()) return heureDe(iso);
+    const hier = new Date(); hier.setDate(hier.getDate() - 1);
+    if (d.toDateString() === hier.toDateString()) return 'Hier';
+    return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  }
+  function dansCombien(iso) {
+    const m = Math.round((new Date(iso) - Date.now()) / 60000);
+    if (m < 0 || m > 180) return '';
+    return m < 1 ? 'Maintenant' : m < 60 ? `Dans ${m} min` : `Dans ${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
+  }
+  const lienSur = (url) => (/^https:\/\//.test(String(url || '')) ? url : null);
+  const PRIORITE = { urgent: ['Urgent', 'haute'], important: ['Important', ''], normal: ['', ''], faible: ['', ''] };
+  const CATEGORIE = { client: 'Client', prospect: 'Prospect', partenaire: 'Partenaire', fournisseur: 'Fournisseur', facture: 'Facture', contrat: 'Contrat', administration: 'Administration', personnel: 'Perso', information: 'Info', notification: 'Notification', newsletter: 'Newsletter', spam: 'Indésirable' };
+  function etiquettesMail(m) {
+    const [p, cls] = PRIORITE[m.priorite] || ['', ''];
+    return [
+      p ? h('span', { class: `etiquette ${cls}` }, p) : null,
+      m.categorie && CATEGORIE[m.categorie] ? h('span', { class: 'etiquette' }, CATEGORIE[m.categorie]) : null,
+      m.analyse && m.analyse.a_repondre ? h('span', { class: 'etiquette accent' }, 'À répondre') : null,
+      m.analyse && m.analyse.suspect ? h('span', { class: 'etiquette danger', title: 'Ce mail demande une action sensible : vérifie l\'expéditeur avant tout.' }, 'Suspect') : null,
+    ];
+  }
+
+  // Relier Google : le pas-à-pas, puis le bouton qui ouvre la page de Google.
+  async function carteGoogle(apres) {
+    const g = await appel('/api/google');
+    const recharger = async () => { await (apres || (() => aller(etat.onglet)))(); };
+    const fichier = h('input', { type: 'file', accept: '.json,application/json', class: 'champ' });
+    fichier.addEventListener('change', async () => {
+      const f = fichier.files && fichier.files[0]; if (!f) return;
+      try { await appel('/api/google/client', { texte: await f.text() }); bulle('Accès Google préparé. Relie maintenant ton compte.'); await recharger(); } catch (e) { bulle(e.message, true); }
+    });
+    const connecter = async () => {
+      try {
+        const r = await appel('/api/google/connecter', { domaine: '' });
+        const fenetre = window.open(r.url, '_blank', 'noopener,noreferrer');
+        bulle(fenetre === null ? 'Ouvre la page de Google avec le lien affiché.' : 'Dis oui sur la page de Google, puis reviens ici.');
+        zone.replaceChildren(h('p', null, 'En attente de ton accord sur la page de Google… '), h('a', { href: r.url, target: '_blank', rel: 'noopener noreferrer', class: 'relire' }, 'Rouvrir la page de Google'));
+        const debut = Date.now();
+        const suivre = setInterval(async () => {
+          try {
+            const x = await appel('/api/google');
+            if (x.connexion.etat === 'reliee') { clearInterval(suivre); bulle(`${x.connexion.email} est relié. Je recopie ton agenda et tes mails…`); await recharger(); }
+            else if (x.connexion.etat === 'echec') { clearInterval(suivre); bulle(x.connexion.erreur, true); await recharger(); }
+            else if (Date.now() - debut > 11 * 60000) clearInterval(suivre);
+          } catch { clearInterval(suivre); }
+        }, 2500);
+      } catch (e) { bulle(e.message, true); }
+    };
+    const zone = h('div', { class: 'pile' });
+    if (!g.client) {
+      zone.append(
+        h('p', null, 'Une seule fois : crée ton accès Google (10 minutes). Il reste à toi : ni Brain OS ni personne d\'autre ne passe par lui.'),
+        h('ol', { class: 'etapes' },
+          h('li', null, 'Ouvre ', h('a', { href: 'https://console.cloud.google.com/projectcreate', target: '_blank', rel: 'noopener noreferrer' }, 'Google Cloud'), ' avec ton compte Google et crée un projet nommé « Brain OS ».'),
+          h('li', null, 'Dans « API et services » → « Bibliothèque », active « Gmail API » puis « Google Calendar API ».'),
+          h('li', null, 'Dans « Google Auth Platform » (écran de consentement) : type « Externe », nom « Brain OS », ton adresse. Dans « Audience », ajoute ton adresse comme utilisateur test, puis clique « Publier l\'application » : sans cela, l\'accès s\'arrête au bout de 7 jours.'),
+          h('li', null, 'Dans « Clients » (ou « Identifiants ») : « Créer un client » → type « Application de bureau » → nom « Brain OS » → « Télécharger le JSON ».'),
+          h('li', null, 'Donne ce fichier ici :')),
+        fichier,
+        h('p', { class: 'petit' }, 'Le fichier reste sur cet ordinateur, dans ton dossier privé. Il n\'est jamais copié dans ton Brain ni sur GitHub.'));
+    } else {
+      zone.append(
+        g.comptes.length ? h('ul', { class: 'liste' }, g.comptes.map((c) => {
+          const ag = g.agendas.find((x) => x.email === c.email);
+          return h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, c.email),
+            h('div', { class: 'detail' }, `${(c.services || []).map((s) => (s === 'mails' ? 'Mails' : 'Agenda')).join(' + ')}${c.domaine ? ` · ${c.domaine}` : ''} · ${c.statut === 'a-reconnecter' ? 'à reconnecter' : ag && ag.derniere ? `synchronisé ${quand(ag.derniere)}` : 'pas encore synchronisé'}`)),
+          c.statut === 'a-reconnecter' ? h('button', { class: 'bouton', type: 'button', onclick: connecter }, 'Reconnecter') : null,
+          h('button', { class: 'relire', type: 'button', onclick: async () => {
+            if (!window.confirm(`Retirer ${c.email} ?\n\nGoogle oubliera l'accès de ton assistant, et la copie de cet agenda et de ces mails sera effacée de cet ordinateur. Rien n'est effacé dans Gmail ni dans Google Agenda.`)) return;
+            try { await appel('/api/google/deconnecter', { email: c.email }); bulle('Compte retiré.'); await recharger(); } catch (e) { bulle(e.message, true); }
+          } }, 'Retirer'));
+        })) : h('p', null, 'L\'accès Google est prêt. Relie ton compte : la page de Google s\'ouvre, tu choisis ton compte et tu dis oui.'),
+        h('div', { class: 'bas' }, h('button', { class: g.comptes.length ? 'bouton' : 'bouton plein', type: 'button', onclick: connecter }, g.comptes.length ? 'Relier un autre compte Google' : 'Relier mon compte Google')),
+        h('p', { class: 'petit' }, 'Ton assistant lit ton agenda et tes mails depuis cet ordinateur. Il n\'envoie rien et n\'efface rien définitivement : chaque geste part d\'un clic de ta part.'));
+    }
+    return h('section', { class: 'carte' }, h('h2', null, 'Relier Google (Agenda et Gmail)'), zone);
+  }
+  const resynchroniser = async (bouton, ensuite) => {
+    bouton.disabled = true; bouton.textContent = 'Synchronisation…';
+    try { const r = await appel('/api/synchroniser', {}); if (r.erreurs && r.erreurs.length) bulle(r.erreurs[0].erreur, true); else bulle('À jour.'); } catch (e) { bulle(e.message, true); }
+    await ensuite();
+  };
+  const ligneSynchro = (s, ensuite) => {
+    const b = h('button', { class: 'relire', type: 'button' }, 'Synchroniser');
+    b.addEventListener('click', () => resynchroniser(b, ensuite));
+    const souci = s && s.erreurs && s.erreurs.length ? s.erreurs[0] : null;
+    const quandOk = s && s.derniere ? (quand(s.derniere) === heureDe(s.derniere) ? `à ${heureDe(s.derniere)}` : quand(s.derniere)) : '';
+    return h('p', { class: 'petit synchro' }, quandOk ? `Dernière synchronisation réussie ${quandOk} · ` : 'Pas encore synchronisé · ', b,
+      souci ? h('span', { class: 'alerte-ligne' }, ` · La dernière tentative a échoué${souci.email ? ` (${souci.email})` : ''} : ${souci.erreur}`) : null);
+  };
+
+  // ---------- Aujourd'hui : la journée en un coup d'œil ----------
   async function pageAujourdhui() {
     await rafraichir();
-    const g = etat.general; const c = g.compteurs; const b = g.budget;
+    const g = etat.general; const j = g.journee || { relie: false };
     const heure = new Date().getHours();
     const salut = heure < 5 ? 'Bonne nuit' : heure < 18 ? 'Bonjour' : 'Bonsoir';
-    const tuile = (valeur, titre, note, vers) => h('button', { class: 'chiffre', type: 'button', onclick: () => aller(vers) }, h('span', { class: 'valeur' }, valeur), h('span', { class: 'titre' }, titre), h('span', { class: 'note' }, note || ''));
-    const jauge = h('div', { class: 'jauge' }, h('i')); jauge.firstChild.style.width = `${Math.min(100, b.pourcent || 0)}%`;
-    scene().replaceChildren(
-      entete(h('span', null, `${salut}${g.prenom && !/^à remplir$/i.test(g.prenom) ? ` ${g.prenom}` : ''}`, h('span', { class: 'degrade' }, '.')), new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }),
-        h('button', { class: 'bouton plein', type: 'button', onclick: () => aller('parler') }, icone('micro'), `Parler à ${g.assistant}`)),
-      h('div', { class: 'grille g-4' },
-        tuile(c.taches, 'tâches ouvertes', c.en_retard ? `${c.en_retard} en retard` : '', 'taches'),
-        tuile(c.idees, 'idées à trier', '', 'idees'),
-        tuile(c.agents, c.agents > 1 ? 'agents' : 'agent', '', 'equipe'),
-        tuile(c.routines, 'routines actives', '', 'routines')),
+    const prenom = g.prenom && !/^à remplir$/i.test(g.prenom) ? ` ${g.prenom}` : '';
+    const prioritaires = g.priorites;
+    const rdv = (j.rendez_vous || []);
+    const prochain = rdv.find((e) => !e.journee && new Date(e.fin) > new Date());
+    const tuile = (valeur, titre, vers, vif) => h('button', { class: `compteur${vif ? ' vif' : ''}`, type: 'button', onclick: () => aller(vers) }, h('span', { class: 'valeur' }, valeur), h('span', { class: 'titre' }, titre));
+    const recap = g.brief ? g.brief.texte.split(/\r?\n/).filter((l) => l.trim() && !/^#/.test(l.trim())).slice(0, 4).join('\n') : '';
+    const colonneRdv = h('section', { class: 'carte colonne' }, h('div', { class: 'tete' }, h('h2', null, 'Rendez-vous'), h('span', { class: 'petit' }, 'Aujourd\'hui')),
+      !j.relie ? h('div', { class: 'pile' }, h('p', { class: 'vide' }, 'Relie ton agenda pour voir tes rendez-vous ici.'), h('button', { class: 'bouton', type: 'button', onclick: () => aller('agenda') }, 'Relier mon agenda'))
+        : rdv.length ? h('ul', { class: 'liste rdv' }, rdv.map((e) => {
+          const actuel = prochain && e.id === prochain.id && e.compte === prochain.compte;
+          const bientot = actuel ? dansCombien(e.debut) : '';
+          return h('li', { class: `ligne${actuel ? ' actuel' : ''}${new Date(e.fin) < new Date() ? ' passe' : ''}` },
+            h('div', { class: 'heure' }, e.journee ? 'Journée' : heureDe(e.debut)),
+            h('div', { class: 'corps' }, h('div', { class: 'titre' }, e.titre),
+              h('div', { class: 'detail' }, [e.visio ? 'Visio' : e.lieu ? e.lieu : '', e.journee ? '' : dureeLisible(e.debut, e.fin)].filter(Boolean).join(' · ')),
+              h('div', { class: 'bas' }, h('span', { class: 'etiquette' }, e.calendrier_nom), bientot ? h('span', { class: 'bientot' }, bientot) : null)));
+        })) : h('p', { class: 'vide' }, 'Aucun rendez-vous aujourd\'hui.'),
+      j.conflits ? h('p', { class: 'alerte-ligne' }, `${j.conflits} chevauchement${j.conflits > 1 ? 's' : ''} aujourd'hui`, ' · ', h('button', { class: 'relire', type: 'button', onclick: () => aller('agenda') }, 'voir')) : null);
+    const colonneTaches = h('section', { class: 'carte colonne' }, h('div', { class: 'tete' }, h('h2', null, 'Tâches prioritaires'), h('span', { class: 'petit' }, `${prioritaires.length}`)),
+      prioritaires.length ? h('ul', { class: 'liste' }, prioritaires.map((t) => h('li', { class: 'ligne' },
+        h('button', { class: 'coche', type: 'button', title: 'Marquer comme faite', 'aria-label': `Marquer « ${t.titre} » comme faite`, onclick: () => marquerFaite(t).catch((e) => bulle(e.message, true)) }, icone('coche')),
+        h('div', { class: 'corps' }, h('div', { class: 'titre' }, t.titre)),
+        t.priorite === 'haute' || (t.echeance && t.echeance <= g.date) ? h('span', { class: 'etiquette haute' }, 'Urgent') : t.priorite === 'moyenne' ? h('span', { class: 'etiquette' }, 'Important') : null)))
+        : h('p', { class: 'vide' }, 'Rien d\'ouvert. Profite.'));
+    const importants = (j.courrier && j.courrier.importants) || [];
+    const colonneMails = h('section', { class: 'carte colonne' }, h('div', { class: 'tete' }, h('h2', null, 'E-mails importants'), h('span', { class: 'petit' }, 'À traiter')),
+      !j.relie ? h('div', { class: 'pile' }, h('p', { class: 'vide' }, 'Relie ta boîte Gmail pour que je trie tes mails.'), h('button', { class: 'bouton', type: 'button', onclick: () => aller('mails') }, 'Relier mes mails'))
+        : importants.length ? h('ul', { class: 'liste' }, importants.map((m) => h('li', { class: 'ligne mail' },
+          h('div', { class: `avatar${m.priorite === 'urgent' ? ' vif' : ''}` }, initiales(m.de)),
+          h('div', { class: 'corps' }, h('div', { class: 'titre' }, nomDe(m.de), h('span', { class: 'quand' }, quand(m.date))),
+            h('div', { class: 'objet' }, m.objet), h('div', { class: 'detail' }, m.analyse && m.analyse.resume ? m.analyse.resume : m.extrait),
+            h('div', { class: 'bas' }, etiquettesMail(m), h('button', { class: 'relire', type: 'button', onclick: () => { etat.mailOuvert = { compte: m.compte, id: m.id }; aller('mails'); } }, 'Répondre'))))))
+          : h('p', { class: 'vide' }, 'Rien d\'important en attente.'));
+    poser(
+      h('header', { class: 'entete journee' },
+        h('div', null, h('p', { class: 'surtitre' }, new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })),
+          h('h1', null, `${salut}${prenom}, `, h('span', { class: 'degrade' }, 'voici ta journée.'))),
+        h('div', { class: 'compteurs' },
+          tuile(j.relie ? rdv.filter((e) => !e.journee).length : '–', 'rendez-vous', 'agenda'),
+          tuile(prioritaires.length, 'tâches prioritaires', 'taches', true),
+          tuile(j.relie ? j.courrier.a_traiter : '–', 'mails à traiter', 'mails'))),
+      h('section', { class: 'carte recap' }, h('div', { class: 'icone-ronde' }, icone('routine')),
+        h('div', null, h('h2', null, 'Ton récap du matin', g.brief ? h('span', { class: 'petit' }, ` · préparé ${jourLisible(g.brief.date) === jourLisible(g.date) ? 'ce matin' : `le ${jourLisible(g.brief.date)}`}`) : null),
+          recap ? prose(recap) : h('p', { class: 'vide' }, `Pas encore de récap. Il arrive chaque matin avec la routine « brief-du-matin », ou demande-le à ${g.assistant}.`),
+          h('div', { class: 'bas' }, g.brief ? h('button', { class: 'relire', type: 'button', onclick: () => lire(g.brief.texte) }, 'Lire à voix haute') : null,
+            h('button', { class: 'relire', type: 'button', onclick: () => aller('parler') }, `Parler à ${g.assistant}`)))),
+      h('div', { class: 'grille g-3 journee-colonnes' }, colonneRdv, colonneTaches, colonneMails),
       carteRelances(g) || h('div', { hidden: true }),
-      h('div', { class: 'grille g-2', }, h('div', { class: 'pile' },
-        h('section', { class: 'carte' }, h('h2', null, g.brief ? `Le brief · ${jourLisible(g.brief.date)}` : 'Le brief'),
-          g.brief ? prose(g.brief.texte) : h('p', { class: 'vide' }, `Pas encore de brief. Il arrive chaque matin avec la routine « brief-du-matin », ou demande-le à ${g.assistant}.`),
-          g.brief ? h('p', null, h('button', { class: 'bouton', type: 'button', onclick: () => lire(g.brief.texte) }, 'Lire à voix haute')) : null),
-        h('section', { class: 'carte' }, h('h2', null, 'Tes priorités'),
-          g.priorites.length ? h('ul', { class: 'liste' }, g.priorites.map((t) => h('li', { class: 'ligne' },
-            h('button', { class: 'coche', type: 'button', title: 'Marquer comme faite', 'aria-label': `Marquer « ${t.titre} » comme faite`, onclick: () => marquerFaite(t).catch((e) => bulle(e.message, true)) }, icone('coche')),
-            h('div', { class: 'corps' }, h('div', { class: 'titre' }, t.titre), h('div', { class: 'detail' }, etiquettesTache(t, g.date))))))
-            : h('p', { class: 'vide' }, 'Rien d\'ouvert. Profite.'))),
-      h('div', { class: 'pile' },
+      h('div', { class: 'grille g-2' },
         h('section', { class: 'carte' }, h('h2', null, 'Notifications'),
           g.notifications.length ? h('ul', { class: 'liste' }, g.notifications.slice(0, 6).map((n) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, n.titre), h('div', { class: 'detail' }, n.texte), h('div', { class: 'detail' }, `${jourLisible(n.date)} · ${n.heure}`)))))
             : h('p', { class: 'vide' }, 'Aucun message pour l\'instant.')),
-        h('section', { class: 'carte' }, h('h2', null, 'L\'état de ton Brain'),
-          h('div', { class: 'paire' }, h('span', null, 'Budget IA du mois'), h('span', null, b.plafond ? `${fr(b.depense)} $ sur ${fr(b.plafond)} $` : `${fr(b.depense)} $`)), jauge,
-          b.alerte ? h('p', { class: 'petit' }, b.alerte) : null,
-          h('div', { class: 'paire' }, h('span', null, 'Dernière sauvegarde chiffrée'), h('span', null, g.sauvegarde.derniere ? ilYA(g.sauvegarde.derniere) : 'pas encore')),
-          h('div', { class: 'paire' }, h('span', null, 'Téléphone'), h('span', null, g.telegram.associe ? 'relié' : 'non relié')),
-          g.actions_incertaines ? h('div', { class: 'paire' }, h('span', null, 'Actions à vérifier'), h('button', { class: 'relire', type: 'button', onclick: () => aller('confiance') }, `${g.actions_incertaines} au résultat incertain`)) : null,
-          g.mise_a_jour ? h('div', { class: 'paire' }, h('span', null, 'Mise à jour'), h('span', null, `version ${g.mise_a_jour} disponible`)) : null))),
+        carteEtatBrain(g)),
     );
+  }
+  function carteEtatBrain(g) {
+    const b = g.budget; const c = g.compteurs;
+    const jauge = h('div', { class: 'jauge' }, h('i')); jauge.firstChild.style.width = `${Math.min(100, b.pourcent || 0)}%`;
+    return h('section', { class: 'carte' }, h('h2', null, 'L\'état de ton Brain'),
+      h('div', { class: 'paire' }, h('span', null, 'Idées à trier'), h('button', { class: 'relire', type: 'button', onclick: () => aller('idees') }, String(c.idees))),
+      h('div', { class: 'paire' }, h('span', null, 'Tâches ouvertes'), h('span', null, c.en_retard ? `${c.taches} (${c.en_retard} en retard)` : String(c.taches))),
+      h('div', { class: 'paire' }, h('span', null, 'Budget IA du mois'), h('span', null, b.plafond ? `${fr(b.depense)} $ sur ${fr(b.plafond)} $` : `${fr(b.depense)} $`)), jauge,
+      b.alerte ? h('p', { class: 'petit' }, b.alerte) : null,
+      h('div', { class: 'paire' }, h('span', null, 'Dernière sauvegarde chiffrée'), h('span', null, g.sauvegarde.derniere ? ilYA(g.sauvegarde.derniere) : 'pas encore')),
+      h('div', { class: 'paire' }, h('span', null, 'Téléphone'), h('span', null, g.telegram.associe ? 'relié' : 'non relié')),
+      g.actions_incertaines ? h('div', { class: 'paire' }, h('span', null, 'Actions à vérifier'), h('button', { class: 'relire', type: 'button', onclick: () => aller('confiance') }, `${g.actions_incertaines} au résultat incertain`)) : null,
+      g.mise_a_jour ? h('div', { class: 'paire' }, h('span', null, 'Mise à jour'), h('span', null, `version ${g.mise_a_jour} disponible`)) : null);
+  }
+
+  // ---------- Agenda ----------
+  async function pageAgenda() {
+    const debut = etat.agendaDu || jourIso(new Date());
+    const d = await appel(`/api/agenda?du=${debut}&jours=7`);
+    const comptes = d.agendas;
+    if (!comptes.length) {
+      poser(entete('Agenda', 'Tous tes agendas dans une seule vue.'), await carteGoogle(pageAgenda));
+      return;
+    }
+    const naviguer = (n) => { etat.agendaDu = n === 0 ? jourIso(new Date()) : ajouterJours(debut, n); pageAgenda().catch((e) => bulle(e.message, true)); };
+    const parJour = new Map();
+    for (let i = 0; i < 7; i += 1) parJour.set(ajouterJours(debut, i), []);
+    for (const e of d.evenements) {
+      if (e.journee) { for (const k of parJour.keys()) if (k >= e.debut.slice(0, 10) && k < e.fin.slice(0, 10)) parJour.get(k).push(e); } else { const k = jourIso(new Date(e.debut)); if (parJour.has(k)) parJour.get(k).push(e); }
+    }
+    const enConflit = new Set(d.conflits.flatMap((c) => [`${c.a.compte}|${c.a.id}`, `${c.b.compte}|${c.b.id}`]));
+    const modifiables = comptes.flatMap((c) => c.calendriers.filter((x) => ['owner', 'writer'].includes(x.acces)).map((x) => ({ compte: c.email, id: x.id, nom: x.nom, principal: x.principal })));
+    const ligneRdv = (e) => {
+      const zone = h('div', { class: 'brouillon', hidden: true });
+      const deplacer = () => {
+        const jour = h('input', { class: 'champ mini', type: 'date', value: jourIso(new Date(e.debut)) });
+        const de = h('input', { class: 'champ mini', type: 'time', value: heureDe(e.debut) });
+        const a = h('input', { class: 'champ mini', type: 'time', value: heureDe(e.fin) });
+        zone.replaceChildren(h('div', { class: 'formulaire' }, jour, de, a, h('button', { class: 'bouton plein', type: 'button', onclick: async () => {
+          const nouveauDebut = new Date(`${jour.value}T${de.value}:00`); const nouvelleFin = new Date(`${jour.value}T${a.value}:00`);
+          if (!window.confirm(`Déplacer « ${e.titre} » au ${nouveauDebut.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} de ${de.value} à ${a.value} ?${e.participants > 1 ? `\n\nGoogle préviendra les ${e.participants} participants.` : ''}`)) return;
+          try { await appel('/api/agenda/deplacer', { compte: e.compte, agenda: e.calendrier, id: e.id, debut: nouveauDebut.toISOString(), fin: nouvelleFin.toISOString() }); bulle('Rendez-vous déplacé.'); await pageAgenda(); } catch (x) { bulle(x.message, true); }
+        } }, 'Déplacer')));
+        zone.hidden = false;
+      };
+      const supprimer = async () => {
+        if (!window.confirm(`Supprimer « ${e.titre} » de ton agenda ?${e.participants > 1 ? `\n\nGoogle préviendra les ${e.participants} participants.` : ''}\n\nGoogle le garde 30 jours dans la corbeille de l'agenda.`)) return;
+        try { await appel('/api/agenda/annuler', { compte: e.compte, agenda: e.calendrier, id: e.id }); bulle('Rendez-vous supprimé.'); await pageAgenda(); } catch (x) { bulle(x.message, true); }
+      };
+      const pastille = h('span', { class: 'point' }); if (/^#[0-9a-fA-F]{6}$/.test(e.couleur || '')) pastille.style.background = e.couleur;
+      return h('li', { class: `ligne rdv-ligne${enConflit.has(`${e.compte}|${e.id}`) ? ' conflit' : ''}${!e.journee && new Date(e.fin) < new Date() ? ' passe' : ''}` },
+        h('div', { class: 'heure' }, e.journee ? 'Journée' : `${heureDe(e.debut)}–${heureDe(e.fin)}`),
+        h('div', { class: 'corps' }, h('div', { class: 'titre' }, e.titre, e.reponse === 'needsAction' ? h('span', { class: 'etiquette' }, ' à confirmer') : null, e.reponse === 'declined' ? h('span', { class: 'etiquette' }, ' refusé') : null),
+          h('div', { class: 'detail' }, pastille, [e.calendrier_nom, e.lieu, e.participants > 1 ? `${e.participants} participants` : '', e.aussi.length ? `aussi dans ${e.aussi.length} autre${e.aussi.length > 1 ? 's' : ''} agenda${e.aussi.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ')),
+          zone),
+        h('div', { class: 'actions' },
+          lienSur(e.visio) ? h('a', { class: 'relire', href: e.visio, target: '_blank', rel: 'noopener noreferrer' }, 'Visio') : null,
+          lienSur(e.lien) ? h('a', { class: 'relire', href: e.lien, target: '_blank', rel: 'noopener noreferrer' }, 'Ouvrir') : null,
+          e.modifiable && !e.journee && !e.recurrent ? h('button', { class: 'relire', type: 'button', onclick: deplacer }, 'Déplacer') : null,
+          e.modifiable && !e.recurrent ? h('button', { class: 'relire', type: 'button', onclick: supprimer }, 'Supprimer') : null));
+    };
+    // Nouveau rendez-vous
+    const choixAgenda = h('select', { class: 'champ' }, modifiables.map((x) => h('option', { value: `${x.compte}|${x.id}`, selected: x.principal || null }, `${x.nom} · ${x.compte}`)));
+    const titre = h('input', { class: 'champ', placeholder: 'Titre du rendez-vous' });
+    const jourNouveau = h('input', { class: 'champ mini', type: 'date', value: debut });
+    const deNouveau = h('input', { class: 'champ mini', type: 'time', value: '10:00' });
+    const aNouveau = h('input', { class: 'champ mini', type: 'time', value: '11:00' });
+    const lieu = h('input', { class: 'champ', placeholder: 'Lieu (facultatif)' });
+    const creer = h('section', { class: 'carte' }, h('h2', null, 'Nouveau rendez-vous'),
+      modifiables.length ? h('div', { class: 'pile' }, titre, h('div', { class: 'formulaire' }, jourNouveau, deNouveau, aNouveau), lieu, choixAgenda,
+        h('div', { class: 'bas' }, h('button', { class: 'bouton plein', type: 'button', onclick: async () => {
+          const [compte, agenda] = choixAgenda.value.split('|');
+          try { await appel('/api/agenda/creer', { compte, agenda, titre: titre.value, lieu: lieu.value, debut: new Date(`${jourNouveau.value}T${deNouveau.value}:00`).toISOString(), fin: new Date(`${jourNouveau.value}T${aNouveau.value}:00`).toISOString() }); bulle('Rendez-vous ajouté (sans invitation envoyée).'); await pageAgenda(); } catch (x) { bulle(x.message, true); }
+        } }, 'Ajouter')),
+        h('p', { class: 'petit' }, 'Aucune invitation n\'est envoyée : ajoute les invités dans Google Agenda si besoin.'))
+        : h('p', { class: 'vide' }, 'Aucun agenda où tu peux écrire.'));
+    // Créneaux libres
+    const jourLibre = h('input', { class: 'champ mini', type: 'date', value: jourIso(new Date()) });
+    const duree = h('select', { class: 'champ mini' }, [30, 45, 60, 90, 120].map((m) => h('option', { value: m }, m < 60 ? `${m} min` : `${m / 60} h`)));
+    const libres = h('div', { class: 'pile' });
+    const chercher = async () => {
+      try { const r = await appel(`/api/agenda/creneaux?date=${jourLibre.value}&duree=${duree.value}`); libres.replaceChildren(r.libres.length ? h('ul', { class: 'liste' }, r.libres.map((x) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, `${heureDe(x.debut)} – ${heureDe(x.fin)}`), h('div', { class: 'detail' }, `${dureeLisible(x.debut, x.fin)} de libre`))))) : h('p', { class: 'vide' }, 'Aucun créneau libre ce jour-là entre 9 h et 18 h.')); } catch (x) { bulle(x.message, true); }
+    };
+    const carteLibres = h('section', { class: 'carte' }, h('h2', null, 'Trouver un créneau libre'), h('div', { class: 'formulaire' }, jourLibre, duree, h('button', { class: 'bouton', type: 'button', onclick: chercher }, 'Chercher')), libres);
+    // Agendas suivis
+    const suivis = h('section', { class: 'carte' }, h('h2', null, 'Agendas suivis'), h('div', { class: 'pile' }, comptes.map((c) => h('div', null, h('p', { class: 'petit' }, c.email),
+      h('ul', { class: 'liste' }, c.calendriers.map((x) => {
+        const boite = h('input', { type: 'checkbox', checked: x.suivi || null });
+        boite.addEventListener('change', async () => { try { await appel('/api/agenda/suivre', { email: c.email, id: x.id, suivi: boite.checked }); bulle('C\'est noté : je resynchronise.'); await appel('/api/synchroniser', { analyser: false }); await pageAgenda(); } catch (e) { bulle(e.message, true); } });
+        return h('li', { class: 'ligne' }, h('label', { class: 'case' }, boite, h('span', null, x.nom)));
+      }))))));
+    poser(
+      entete('Agenda', `Du ${new Date(`${debut}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} au ${new Date(`${ajouterJours(debut, 6)}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`,
+        h('div', { class: 'formulaire' }, h('button', { class: 'bouton', type: 'button', onclick: () => naviguer(-7) }, '‹ Semaine'), h('button', { class: 'bouton', type: 'button', onclick: () => naviguer(0) }, 'Aujourd\'hui'), h('button', { class: 'bouton', type: 'button', onclick: () => naviguer(7) }, 'Semaine ›'))),
+      ligneSynchro(d.synchro, pageAgenda),
+      d.conflits.length ? h('section', { class: 'carte alerte' }, h('h2', null, `Chevauchements · ${d.conflits.length}`),
+        h('ul', { class: 'liste' }, d.conflits.map((c) => h('li', { class: 'ligne' }, h('div', { class: 'corps' },
+          h('div', { class: 'titre' }, `${c.a.titre}  ×  ${c.b.titre}`),
+          h('div', { class: 'detail' }, `${new Date(c.b.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' })} · ${c.minutes} min en commun · ${c.a.calendrier_nom} / ${c.b.calendrier_nom}`))))),
+        h('p', { class: 'petit' }, 'Je ne déplace rien tout seul : choisis lequel bouger avec « Déplacer ».')) : null,
+      h('div', { class: 'grille g-2' },
+        h('div', { class: 'pile' }, [...parJour].map(([jour, l]) => h('section', { class: `carte jour${jour === jourIso(new Date()) ? ' ici' : ''}` },
+          h('h2', null, new Date(`${jour}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })),
+          l.length ? h('ul', { class: 'liste' }, l.map(ligneRdv)) : h('p', { class: 'vide' }, 'Rien de prévu.')))),
+        h('div', { class: 'pile' }, creer, carteLibres, suivis, await carteGoogle(pageAgenda))),
+    );
+  }
+
+  // ---------- Mails ----------
+  async function pageMails() {
+    const g = await appel('/api/google');
+    if (!g.comptes.some((c) => (c.services || []).includes('mails'))) {
+      poser(entete('Mails', 'Toutes tes boîtes, triées par ton assistant.'), await carteGoogle(pageMails));
+      return;
+    }
+    const vue = etat.vueMails || 'prioritaires';
+    const recherche = etat.rechercheMails || '';
+    const d = await appel(`/api/courrier?vue=${encodeURIComponent(vue)}${etat.compteMails ? `&compte=${encodeURIComponent(etat.compteMails)}` : ''}${recherche ? `&recherche=${encodeURIComponent(recherche)}` : ''}`);
+    const choisis = new Set();
+    const cle = (m) => `${m.compte}|${m.id}`;
+    const agir = async (action, cibles, avertir) => {
+      if (!cibles.length) { bulle('Choisis au moins un mail.', true); return; }
+      const comptes = [...new Set(cibles.map((c) => c.compte))];
+      if (avertir !== false && !window.confirm(`${cibles.length} mail${cibles.length > 1 ? 's' : ''} · ${comptes.join(', ')}\n\nGeste : ${d.gestes[action]}.\n\nOn y va ?`)) return;
+      try { const r = await appel('/api/courrier/agir', { action, cibles }); bulle(`C'est fait : ${r.faits} mail${r.faits > 1 ? 's' : ''}.${r.ignores ? ` ${r.ignores} laissé${r.ignores > 1 ? 's' : ''} (pas encore analysé${r.ignores > 1 ? 's' : ''}).` : ''}`); await pageMails(); } catch (e) { bulle(e.message, true); }
+    };
+    const selection = () => d.messages.filter((m) => choisis.has(cle(m))).map((m) => ({ compte: m.compte, id: m.id }));
+    const barreSelection = h('div', { class: 'formulaire selection' },
+      h('button', { class: 'bouton', type: 'button', onclick: () => agir('lu', selection(), false) }, 'Marquer lu'),
+      h('button', { class: 'bouton', type: 'button', onclick: () => agir('archiver', selection()) }, 'Archiver'),
+      h('button', { class: 'bouton', type: 'button', onclick: () => agir('ranger', selection()) }, 'Ranger'),
+      vue === 'corbeille' ? h('button', { class: 'bouton', type: 'button', onclick: () => agir('restaurer', selection()) }, 'Sortir de la corbeille')
+        : h('button', { class: 'bouton', type: 'button', onclick: () => agir('corbeille', selection()) }, 'Corbeille'),
+      vue === 'archives' ? h('button', { class: 'bouton', type: 'button', onclick: () => agir('boite', selection()) }, 'Remettre dans la boîte') : null);
+    const lecteur = h('section', { class: 'carte lecteur' }, h('p', { class: 'vide' }, 'Choisis un mail pour le lire ici.'));
+    const ouvrir = async (m) => {
+      lecteur.replaceChildren(h('p', { class: 'attente' }, 'Je lis le mail…'));
+      try {
+        const x = await appel(`/api/courrier/message?compte=${encodeURIComponent(m.compte)}&id=${encodeURIComponent(m.id)}`);
+        const reponse = h('textarea', { class: 'champ', rows: 8, placeholder: 'Ta réponse…' });
+        const consigne = h('input', { class: 'champ', placeholder: 'Ce que tu veux répondre (facultatif) : « oui pour mardi 14 h »' });
+        const zoneReponse = h('div', { class: 'pile', hidden: true }, consigne,
+          h('div', { class: 'bas' }, h('button', { class: 'bouton', type: 'button', onclick: async (ev) => {
+            ev.target.disabled = true; ev.target.textContent = 'J\'écris…';
+            try { const r = await appel('/api/courrier/proposer-reponse', { compte: m.compte, id: m.id, consigne: consigne.value }); reponse.value = r.texte; } catch (e) { bulle(e.message, true); }
+            ev.target.disabled = false; ev.target.textContent = 'Proposer une réponse';
+          } }, 'Proposer une réponse')),
+          reponse,
+          h('div', { class: 'bas' }, h('button', { class: 'bouton plein', type: 'button', onclick: async () => {
+            try { const r = await appel('/api/courrier/brouillon', { compte: m.compte, id: m.id, texte: reponse.value }); bulle(`Brouillon rangé dans Gmail, pour ${r.pour}. Relis-le et envoie-le depuis Gmail.`); } catch (e) { bulle(e.message, true); }
+          } }, 'Ranger en brouillon dans Gmail')),
+          h('p', { class: 'petit' }, 'Rien n\'est envoyé : tu relis et tu envoies toi-même depuis Gmail.'));
+        const gmail = `https://mail.google.com/mail/u/?authuser=${encodeURIComponent(m.compte)}#all/${encodeURIComponent(x.fil)}`;
+        lecteur.replaceChildren(
+          h('div', { class: 'tete-mail' }, h('div', { class: 'avatar' }, initiales(x.de)), h('div', { class: 'corps' }, h('div', { class: 'titre' }, nomDe(x.de)), h('div', { class: 'detail' }, `${new Date(x.date).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })} · ${m.compte}`))),
+          h('h3', null, x.objet), h('div', { class: 'bas' }, etiquettesMail(x)),
+          x.analyse ? h('div', { class: 'analyse' }, h('strong', null, `${d.reglages.mode === 'observation' ? 'Mon analyse' : 'Mon avis'} : `), x.analyse.resume, x.analyse.pourquoi ? h('span', { class: 'petit' }, ` (${x.analyse.pourquoi})`) : null,
+            x.analyse.suspect ? h('p', { class: 'alerte-ligne' }, 'Ce mail demande une action sensible. Vérifie l\'expéditeur par un autre moyen avant de faire quoi que ce soit.') : null) : null,
+          h('pre', { class: 'texte-mail' }, x.texte || x.extrait),
+          x.pieces_jointes.length ? h('p', { class: 'petit' }, `Pièces jointes : ${x.pieces_jointes.map((p) => p.nom).join(', ')} (à ouvrir depuis Gmail)`) : null,
+          h('div', { class: 'bas' },
+            h('button', { class: 'bouton plein', type: 'button', onclick: () => { zoneReponse.hidden = !zoneReponse.hidden; } }, 'Répondre'),
+            m.non_lu ? h('button', { class: 'bouton', type: 'button', onclick: () => agir('lu', [{ compte: m.compte, id: m.id }], false) }, 'Marquer lu') : null,
+            x.boite ? h('button', { class: 'bouton', type: 'button', onclick: () => agir('archiver', [{ compte: m.compte, id: m.id }], false) }, 'Archiver') : null,
+            !x.corbeille ? h('button', { class: 'bouton', type: 'button', onclick: () => agir('corbeille', [{ compte: m.compte, id: m.id }]) }, 'Corbeille') : null,
+            h('a', { class: 'relire', href: gmail, target: '_blank', rel: 'noopener noreferrer' }, 'Ouvrir dans Gmail')),
+          zoneReponse);
+      } catch (e) { lecteur.replaceChildren(h('p', { class: 'vide' }, e.message)); }
+    };
+    const lignes = d.messages.map((m) => {
+      const boite = h('input', { type: 'checkbox', 'aria-label': `Choisir « ${m.objet} »` });
+      boite.addEventListener('change', () => { if (boite.checked) choisis.add(cle(m)); else choisis.delete(cle(m)); });
+      return h('li', { class: `ligne mail${m.non_lu ? ' non-lu' : ''}` }, boite, h('div', { class: 'avatar' }, initiales(m.de)),
+        h('button', { class: 'corps ouvrir', type: 'button', onclick: () => ouvrir(m) },
+          h('div', { class: 'titre' }, nomDe(m.de), h('span', { class: 'quand' }, quand(m.date))),
+          h('div', { class: 'objet' }, m.objet),
+          h('div', { class: 'detail' }, m.analyse && m.analyse.resume ? m.analyse.resume : m.extrait),
+          h('div', { class: 'bas' }, etiquettesMail(m), d.comptes.length > 1 ? h('span', { class: 'etiquette' }, m.compte.split('@')[0]) : null)));
+    });
+    const toutChoisir = h('input', { type: 'checkbox', 'aria-label': 'Tout choisir' });
+    toutChoisir.addEventListener('change', () => { for (const li of document.querySelectorAll('.liste-mails input[type=checkbox]')) { li.checked = toutChoisir.checked; li.dispatchEvent(new Event('change')); } });
+    const champRecherche = h('input', { class: 'champ', type: 'search', placeholder: 'Chercher (expéditeur, objet…)', value: recherche });
+    champRecherche.addEventListener('keydown', (e) => { if (e.key === 'Enter') { etat.rechercheMails = champRecherche.value; pageMails().catch((x) => bulle(x.message, true)); } });
+    const choixCompte = d.comptes.length > 1 ? h('select', { class: 'champ mini' }, [h('option', { value: '' }, 'Tous les comptes'), ...d.comptes.map((c) => h('option', { value: c.email, selected: c.email === etat.compteMails || null }, c.email))]) : null;
+    if (choixCompte) choixCompte.addEventListener('change', () => { etat.compteMails = choixCompte.value; pageMails().catch((x) => bulle(x.message, true)); });
+    const mode = h('select', { class: 'champ mini', 'aria-label': 'Mode de l\'assistant' }, [['observation', 'Mode observation : je classe, je ne touche à rien'], ['assiste', 'Mode assisté : je propose un tri, tu valides']].map(([v, n]) => h('option', { value: v, selected: d.reglages.mode === v || null }, n)));
+    mode.addEventListener('change', async () => { try { await appel('/api/courrier/reglages', { mode: mode.value }); bulle('Mode changé.'); await pageMails(); } catch (e) { bulle(e.message, true); } });
+    const analyser = h('button', { class: 'bouton', type: 'button', onclick: async () => {
+      analyser.disabled = true; analyser.textContent = 'J\'analyse…';
+      try { const r = await appel('/api/courrier/analyser', {}); bulle(r.raison ? `Pas d'analyse : ${r.raison}.` : `${r.analyses} mail${r.analyses > 1 ? 's' : ''} analysé${r.analyses > 1 ? 's' : ''}.`); await pageMails(); } catch (e) { bulle(e.message, true); analyser.disabled = false; analyser.textContent = 'Analyser les nouveaux'; }
+    } }, d.non_analyses ? `Analyser ${Math.min(25, d.non_analyses)} nouveau${d.non_analyses > 1 ? 'x' : ''}` : 'Analyser les nouveaux');
+    poser(
+      entete('Mails', `${d.boite} dans la boîte · ${d.non_lus} non lus · ${d.a_traiter} à traiter${d.suspects ? ` · ${d.suspects} suspect${d.suspects > 1 ? 's' : ''}` : ''}`, h('div', { class: 'formulaire' }, analyser)),
+      ligneSynchro(d.synchro, pageMails),
+      h('div', { class: 'formulaire' }, mode, choixCompte, champRecherche),
+      d.propositions.length ? h('section', { class: 'carte relances' }, h('h2', null, 'Le tri que je te propose'),
+        h('ul', { class: 'liste' }, d.propositions.map((p) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, p.titre)),
+          h('button', { class: 'bouton', type: 'button', onclick: () => agir(p.action, p.cibles) }, 'Valider')))),
+        h('p', { class: 'petit' }, 'Rien n\'est fait sans ton clic. La corbeille de Gmail garde tout 30 jours.')) : null,
+      h('div', { class: 'sous-onglets defile', role: 'group', 'aria-label': 'Vues' }, d.vues.map((v) => h('button', { type: 'button', 'aria-pressed': String(v.id === vue), onclick: () => { etat.vueMails = v.id; pageMails().catch((x) => bulle(x.message, true)); } }, v.titre))),
+      h('div', { class: 'grille g-2 mails' },
+        h('section', { class: 'carte' }, h('div', { class: 'tete' }, h('label', { class: 'case' }, toutChoisir, h('span', null, `${d.messages.length} mail${d.messages.length > 1 ? 's' : ''}`)), barreSelection),
+          d.messages.length ? h('ul', { class: 'liste liste-mails' }, lignes) : h('p', { class: 'vide' }, vue === 'prioritaires' ? 'Rien d\'important en attente. Bravo.' : 'Aucun mail ici.')),
+        h('div', { class: 'pile' }, lecteur, await carteGoogle(pageMails))),
+    );
+    if (etat.mailOuvert) { const m = d.messages.find((x) => x.compte === etat.mailOuvert.compte && x.id === etat.mailOuvert.id) || { ...etat.mailOuvert, non_lu: false }; etat.mailOuvert = null; ouvrir(m); }
   }
 
   // ---------- Parler ----------
@@ -981,7 +1316,7 @@
             h('div', { class: 'paire' }, h('span', null, 'Couleurs'), h('span', null, 'dans 00_systeme/interface.json'))))));
   }
 
-  const PAGES = { aujourdhui: pageAujourdhui, dirigeant: pageDirigeant, parler: pageParler, idees: pageIdees, taches: pageTaches, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, confiance: pageConfiance, packs: pagePacks, h24: page24h, maj: pageMaj, reglages: pageReglages };
+  const PAGES = { aujourdhui: pageAujourdhui, agenda: pageAgenda, mails: pageMails, dirigeant: pageDirigeant, parler: pageParler, idees: pageIdees, taches: pageTaches, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, confiance: pageConfiance, packs: pagePacks, h24: page24h, maj: pageMaj, reglages: pageReglages };
 
   // ---------- Départ ----------
   if (!code) porte();

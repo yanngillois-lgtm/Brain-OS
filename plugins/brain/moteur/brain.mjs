@@ -39,6 +39,12 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   packs lister | installer <entreprise|erp|24h|studio|vie> | retirer <pack>
   cockpits lister | ajouter --domaine … --url … --cle @fichier | cle <id> --cle @fichier | retirer <id>
   cockpits etat [<id>] [--periode 7j|30j|90j] | vue | tache <id> --titre "…" [--pole …] [--priorite …] [--echeance AAAA-MM-JJ] [--ref …]
+  google client --fichier @client.json | connecter [--domaine …] | comptes | compte <email> [--domaine …] [--services agenda,mails] | deconnecter <email>
+  agenda synchroniser | jour [--date AAAA-MM-JJ] | semaine [--date …] | conflits [--du … --au …] | creneaux [--date …] [--duree 30] [--de 09:00 --a 18:00]
+  agenda creer --compte … --agenda … --titre "…" --debut … --fin … [--lieu …] | deplacer --compte … --agenda … --id … --debut … --fin … | annuler --compte … --agenda … --id …
+  courrier synchroniser | resume | lister [--vue prioritaires|a-repondre|boite|newsletters|…] [--compte …] [--max 30] | lire --compte … --id …
+  courrier analyser [--max 25] | mode observation|assiste | agir --action lu|archiver|corbeille|restaurer|ranger|… --cibles compte:id,compte:id
+  courrier brouillon --compte … --id … --texte @fichier   (range une réponse dans les brouillons de Gmail ; n'envoie rien)
   desinstaller inventaire | demander --mode 1|2|3 --phrase "…" | annuler | confirmer
   diagnostic | interface [--port 4173] | version
 
@@ -312,6 +318,50 @@ async function principal() {
         git: existe(path.join(brain, '.git')) ? 'oui' : 'non',
         note: 'Ce rapport ne contient aucun nom, aucun texte et aucune donnée personnelle.',
       });
+    }
+    case 'google': {
+      const g = await import('./lib/google.mjs');
+      if (sous === 'client') { if (typeof opt.fichier !== 'string' || !opt.fichier.startsWith('@')) erreur('Donne le fichier téléchargé : --fichier @chemin/client.json'); return dire(g.enregistrerClient(lireValeur(opt.fichier))); }
+      if (sous === 'connecter') {
+        const { url, fin } = await g.demarrerConnexion({ domaine: opt.domaine !== true ? opt.domaine : '' });
+        process.stdout.write(`Ouvre cette page pour relier ton compte Google (elle s'ouvre toute seule) :\n\n  ${url}\n\n`);
+        g.ouvrirNavigateur(url);
+        return dire(await fin);
+      }
+      if (!sous || sous === 'comptes') return dire({ client: g.clientConfigure(), comptes: g.listerComptes() });
+      if (sous === 'compte') return dire(g.reglerCompte(reste[0], { domaine: opt.domaine !== true ? opt.domaine : undefined, services: opt.services ? liste(opt.services) : undefined }));
+      if (sous === 'deconnecter') return dire(await g.deconnecter(reste[0]));
+      erreur('Commandes : google client | connecter | comptes | compte | deconnecter');
+      break;
+    }
+    case 'agenda': {
+      const a = await import('./lib/agenda.mjs');
+      const jour = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : new Date().toLocaleDateString('sv-SE'));
+      const plus = (j, n) => { const d = new Date(`${j}T12:00:00`); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv-SE'); };
+      const court = (e) => ({ debut: e.debut, fin: e.fin, journee: e.journee, titre: e.titre, agenda: e.calendrier_nom, compte: e.compte, lieu: e.lieu, visio: Boolean(e.visio), participants: e.participants, id: e.id, calendrier: e.calendrier });
+      if (sous === 'synchroniser') return dire(await a.synchroniserTousLesAgendas());
+      if (!sous || sous === 'jour') { const j = jour(opt.date); const l = a.evenements({ du: j, au: plus(j, 1) }); return dire({ date: j, rendez_vous: l.map(court), conflits: a.conflits(l).map((c) => ({ a: c.a.titre, b: c.b.titre, minutes: c.minutes })), agendas: a.etatAgendas().map((x) => ({ email: x.email, derniere: x.derniere })) }); }
+      if (sous === 'semaine') { const j = jour(opt.date); const l = a.evenements({ du: j, au: plus(j, 7) }); return dire({ du: j, au: plus(j, 7), rendez_vous: l.map(court), conflits: a.conflits(l).length }); }
+      if (sous === 'conflits') { const du = jour(opt.du); const l = a.evenements({ du, au: typeof opt.au === 'string' ? opt.au : plus(du, 14) }); return dire(a.conflits(l).map((c) => ({ a: court(c.a), b: court(c.b), minutes: c.minutes }))); }
+      if (sous === 'creneaux') return dire(a.creneaux({ date: jour(opt.date), duree: Number(opt.duree) || 30, debutJour: typeof opt.de === 'string' ? opt.de : '09:00', finJour: typeof opt.a === 'string' ? opt.a : '18:00' }));
+      if (sous === 'creer') return dire(await a.creerEvenement(String(opt.compte || ''), String(opt.agenda || ''), { titre: lireValeur(opt.titre), debut: opt.debut, fin: opt.fin, lieu: opt.lieu !== true ? opt.lieu : '' }));
+      if (sous === 'deplacer') return dire(await a.deplacerEvenement(String(opt.compte || ''), String(opt.agenda || ''), String(opt.id || ''), { debut: opt.debut, fin: opt.fin }));
+      if (sous === 'annuler') return dire(await a.annulerEvenement(String(opt.compte || ''), String(opt.agenda || ''), String(opt.id || '')));
+      erreur('Commandes : agenda synchroniser | jour | semaine | conflits | creneaux | creer | deplacer | annuler');
+      break;
+    }
+    case 'courrier': {
+      const m = await import('./lib/courrier.mjs');
+      if (sous === 'synchroniser') return dire(await m.synchroniserTousLesCourriers(brain));
+      if (!sous || sous === 'resume') { const r = m.resumeCourrier(brain); return dire({ ...r, importants: r.importants.map((x) => ({ compte: x.compte, id: x.id, de: x.de, objet: x.objet, resume: x.analyse ? x.analyse.resume : x.extrait.slice(0, 160), priorite: x.priorite, suspect: Boolean(x.analyse && x.analyse.suspect) })) }); }
+      if (sous === 'lister') return dire(m.listerCourrier({ vue: opt.vue !== true ? opt.vue : undefined, compte: opt.compte !== true ? opt.compte : '', max: Number(opt.max) || 30 }).map((x) => ({ compte: x.compte, id: x.id, date: x.date, de: x.de, objet: x.objet, extrait: x.extrait.slice(0, 200), categorie: x.categorie, priorite: x.priorite, analyse: x.analyse || null })));
+      if (sous === 'lire') return dire(await m.lireMessage(String(opt.compte || ''), String(opt.id || '')));
+      if (sous === 'analyser') return dire(await m.analyserCourrier(brain, { max: Number(opt.max) || 25 }));
+      if (sous === 'mode') return dire(m.reglerCourrier(brain, { mode: reste[0] }));
+      if (sous === 'agir') return dire(await m.agirCourrier(brain, String(opt.action || ''), liste(opt.cibles).map((x) => { const i = x.lastIndexOf(':'); return { compte: x.slice(0, i), id: x.slice(i + 1) }; })));
+      if (sous === 'brouillon') { if (typeof opt.texte !== 'string' || !opt.texte.startsWith('@')) erreur('Donne la réponse dans un fichier : --texte @chemin'); return dire(await m.creerBrouillon(String(opt.compte || ''), String(opt.id || ''), lireValeur(opt.texte))); }
+      erreur('Commandes : courrier synchroniser | resume | lister | lire | analyser | mode | agir | brouillon');
+      break;
     }
     case 'interface': {
       // Le serveur tourne dans ce même programme : fermer la fenêtre (ou Ctrl+C) l'arrête vraiment.

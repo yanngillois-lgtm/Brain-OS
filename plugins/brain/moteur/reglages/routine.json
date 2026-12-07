@@ -7,6 +7,12 @@
       "Write",
       "Edit",
       "Bash(node 00_systeme/moteur/brain.mjs *)",
+      "Bash(node 00_systeme/moteur/brain.mjs agenda jour*)",
+      "Bash(node 00_systeme/moteur/brain.mjs agenda semaine*)",
+      "Bash(node 00_systeme/moteur/brain.mjs agenda conflits*)",
+      "Bash(node 00_systeme/moteur/brain.mjs agenda creneaux*)",
+      "Bash(node 00_systeme/moteur/brain.mjs courrier resume*)",
+      "Bash(node 00_systeme/moteur/brain.mjs courrier lister*)",
       "Skill"
     ],
     "deny": [

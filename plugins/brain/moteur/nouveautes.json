@@ -1,5 +1,26 @@
 [
   {
+    "version": "1.5.0",
+    "date": "2026-12-07",
+    "resume": "Ton agenda et ta boîte mail dans l'interface : ta journée d'un coup d'œil, tes rendez-vous, et Jarvis qui trie et analyse tes mails sans jamais rien envoyer ni effacer définitivement.",
+    "elements": [
+      {
+        "id": "agenda-mails",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Relie ton Gmail et ton Google Agenda depuis l'interface : la page « Aujourd'hui » montre ta journée, la page « Agenda » ta semaine et tes conflits, la page « Mails » ta boîte triée et analysée. Rien ne part et rien ne s'efface sans ton clic.",
+        "actions": []
+      },
+      {
+        "id": "brief-agenda-mails",
+        "type": "amelioration",
+        "pack": "essentiel",
+        "titre": "Le brief du matin lit ton agenda et le résumé de tes mails quand un compte Google est relié.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.3.0",
     "date": "2026-12-04",
     "resume": "Ton Brain se relie au cockpit de chacune de tes entreprises : une vue dirigeant pour toutes tes entreprises et toutes tes IA, sans rien faire en double.",

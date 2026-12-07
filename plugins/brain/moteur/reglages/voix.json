@@ -19,6 +19,12 @@
       "Bash(node 00_systeme/moteur/brain.mjs regles lister*)",
       "Bash(node 00_systeme/moteur/brain.mjs cockpits lister*)",
       "Bash(node 00_systeme/moteur/brain.mjs cockpits vue*)",
+      "Bash(node 00_systeme/moteur/brain.mjs agenda jour*)",
+      "Bash(node 00_systeme/moteur/brain.mjs agenda semaine*)",
+      "Bash(node 00_systeme/moteur/brain.mjs agenda conflits*)",
+      "Bash(node 00_systeme/moteur/brain.mjs agenda creneaux*)",
+      "Bash(node 00_systeme/moteur/brain.mjs courrier resume*)",
+      "Bash(node 00_systeme/moteur/brain.mjs courrier lister*)",
       "Skill"
     ],
     "deny": [

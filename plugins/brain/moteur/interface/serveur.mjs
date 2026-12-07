@@ -27,6 +27,12 @@ import { ajouterElement, appliquer as appliquerMaj, etatMaj, mettreAJourPlugins,
 import { catalogue, claudeDisponible, commandesPlugins, installerPack, listerPacks } from '../lib/kit.mjs';
 import { lister as listerRelances, regler as reglerRelances, repondre as repondreRelance } from '../lib/relances.mjs';
 import { ajouterCockpit, etatCockpits, listerCockpits, retirerCockpit, vueDirigeant } from '../lib/cockpits.mjs';
+import { clientConfigure, deconnecter as deconnecterGoogle, demarrerConnexion, enregistrerClient, listerComptes, reglerCompte } from '../lib/google.mjs';
+import { annulerEvenement, conflits, creerEvenement, creneaux, deplacerEvenement, etatAgendas, evenements, suivreCalendrier, synchroniserTousLesAgendas } from '../lib/agenda.mjs';
+import {
+  ACTIONS as GESTES_COURRIER, VUES as VUES_COURRIER, agirCourrier, analyserCourrier, creerBrouillon, listerCourrier, lireMessage, propositions, proposerReponse,
+  reglagesCourrier, reglerCourrier, resumeCourrier, synchroniserTousLesCourriers,
+} from '../lib/courrier.mjs';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ICI, 'public');
@@ -139,8 +145,51 @@ function etatGeneral() {
     telegram: { jeton: telegramExiste(), associe: telegramConfigure() },
     serveur: existe(path.join(brain, '00_systeme/outils/serveur.md')),
     voix: { ecoute_locale: v.ecoute, parole_locale: v.parole },
+    journee: journee(),
   };
 }
+
+// ---------- La journée : rendez-vous et mails, lus dans la copie locale (aucun appel réseau ici) ----------
+
+const jourPlus = (j, n) => { const d = new Date(`${j}T12:00:00`); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv-SE'); };
+function journee() {
+  const comptes = listerComptes();
+  if (!comptes.length) return { relie: false, client: clientConfigure() };
+  const aujourdhui = dateLocale();
+  const rdv = evenements({ du: aujourdhui, au: jourPlus(aujourdhui, 1) });
+  const c = resumeCourrier(brain);
+  return {
+    relie: true, client: true, synchro: synchro.etat,
+    rendez_vous: rdv, conflits: conflits(rdv).length,
+    courrier: { a_traiter: c.a_traiter, non_lus: c.non_lus, suspects: c.suspects, importants: c.importants, mode: c.reglages.mode },
+    comptes: comptes.map((x) => ({ email: x.email, statut: x.statut || 'ok', services: x.services })),
+  };
+}
+
+// La synchronisation tourne dans l'interface : au lancement, puis toutes les 10 minutes. Un seul passage à la fois.
+const synchro = { enCours: null, etat: { derniere: '', erreurs: [] } };
+function synchroniserTout({ analyser = true } = {}) {
+  if (synchro.enCours) return synchro.enCours;
+  synchro.enCours = (async () => {
+    const erreurs = [];
+    try {
+      if (!listerComptes().length) return synchro.etat;
+      const a = await synchroniserTousLesAgendas(); erreurs.push(...a.erreurs);
+      const m = await synchroniserTousLesCourriers(brain); erreurs.push(...m.erreurs);
+      if (analyser && reglagesCourrier(brain).analyse_auto) {
+        try { await analyserCourrier(brain); } catch (e) { erreurs.push({ email: 'analyse', erreur: e.message }); }
+      }
+      // « Synchronisé » ne s'affiche qu'après une synchronisation entièrement réussie ; sinon on garde la précédente et on montre le souci.
+      synchro.etat = { derniere: erreurs.length ? synchro.etat.derniere : new Date().toISOString(), tentative: new Date().toISOString(), erreurs };
+    } catch (e) {
+      synchro.etat = { ...synchro.etat, erreurs: [{ email: '', erreur: e.message }] };
+    } finally { synchro.enCours = null; }
+    return synchro.etat;
+  })();
+  return synchro.enCours;
+}
+// Une connexion Google en attente du « oui » de la personne sur la page de Google.
+const connexion = { etat: 'aucune', email: '', erreur: '' };
 
 function lireVues() {
   const d = path.join(brain, '02_partage/vues');
@@ -303,6 +352,22 @@ async function api(req, res, url) {
     if (chemin === '/api/packs') return repondre(res, 200, listerPacks(brain));
     // La vue dirigeant : le dernier relevé de chaque cockpit, sans appel réseau ; jamais une clé.
     if (chemin === '/api/dirigeant') return repondre(res, 200, { ...vueDirigeant(brain), cockpits: listerCockpits(brain) });
+    if (chemin === '/api/google') return repondre(res, 200, { client: clientConfigure(), comptes: listerComptes(), connexion, synchro: synchro.etat, agendas: etatAgendas(), courrier: reglagesCourrier(brain) });
+    if (chemin === '/api/agenda') {
+      const du = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('du') || '') ? url.searchParams.get('du') : dateLocale();
+      const jours = Math.min(42, Math.max(1, Number(url.searchParams.get('jours')) || 7));
+      const l = evenements({ du, au: jourPlus(du, jours) });
+      return repondre(res, 200, { du, au: jourPlus(du, jours), evenements: l, conflits: conflits(l), agendas: etatAgendas(), synchro: synchro.etat });
+    }
+    if (chemin === '/api/agenda/creneaux') return repondre(res, 200, creneaux({ date: url.searchParams.get('date') || dateLocale(), duree: Number(url.searchParams.get('duree')) || 30 }));
+    if (chemin === '/api/courrier') {
+      return repondre(res, 200, {
+        ...resumeCourrier(brain), vues: Object.entries(VUES_COURRIER).map(([id, v]) => ({ id, titre: v.titre })), gestes: GESTES_COURRIER, synchro: synchro.etat,
+        messages: listerCourrier({ vue: url.searchParams.get('vue') || 'prioritaires', compte: url.searchParams.get('compte') || '', recherche: url.searchParams.get('recherche') || '' }),
+        propositions: propositions(brain).map((p) => ({ ...p, nombre: p.cibles.length })),
+      });
+    }
+    if (chemin === '/api/courrier/message') return repondre(res, 200, await lireMessage(url.searchParams.get('compte') || '', url.searchParams.get('id') || ''));
     if (chemin === '/api/relance') return repondre(res, 200, repondreRelance(brain, url.searchParams.get('id') || '', 'montrer'));
     if (chemin === '/api/confiance') {
       const r = lireRegles(brain);
@@ -355,6 +420,27 @@ async function api(req, res, url) {
   if (chemin === '/api/dirigeant/actualiser') { await etatCockpits(brain, {}); return repondre(res, 200, { ...vueDirigeant(brain), cockpits: listerCockpits(brain) }); }
   if (chemin === '/api/cockpits/ajouter') return repondre(res, 200, await ajouterCockpit(brain, { domaine: String(corps.domaine || ''), url: String(corps.url || ''), cle: String(corps.cle || '') }));
   if (chemin === '/api/cockpits/retirer') return repondre(res, 200, retirerCockpit(brain, String(corps.id || '')));
+  // Agenda et mails : chaque geste part d'un clic de la personne dans sa propre interface.
+  if (chemin === '/api/google/client') return repondre(res, 200, enregistrerClient(String(corps.texte || '')));
+  if (chemin === '/api/google/connecter') {
+    const { url: page, fin } = await demarrerConnexion({ domaine: String(corps.domaine || '') });
+    Object.assign(connexion, { etat: 'en-attente', email: '', erreur: '' });
+    fin.then((c) => { Object.assign(connexion, { etat: 'reliee', email: c.email }); synchroniserTout(); })
+      .catch((e) => { Object.assign(connexion, { etat: 'echec', erreur: e.message }); });
+    return repondre(res, 200, { url: page });
+  }
+  if (chemin === '/api/google/compte') return repondre(res, 200, reglerCompte(String(corps.email || ''), { domaine: typeof corps.domaine === 'string' ? corps.domaine : undefined, services: Array.isArray(corps.services) ? corps.services : undefined }));
+  if (chemin === '/api/google/deconnecter') return repondre(res, 200, await deconnecterGoogle(String(corps.email || '')));
+  if (chemin === '/api/synchroniser') return repondre(res, 200, await synchroniserTout({ analyser: corps.analyser !== false }));
+  if (chemin === '/api/agenda/suivre') return repondre(res, 200, suivreCalendrier(String(corps.email || ''), String(corps.id || ''), Boolean(corps.suivi)));
+  if (chemin === '/api/agenda/creer') return repondre(res, 200, await creerEvenement(String(corps.compte || ''), String(corps.agenda || ''), { titre: corps.titre, debut: corps.debut, fin: corps.fin, lieu: corps.lieu || '' }));
+  if (chemin === '/api/agenda/deplacer') return repondre(res, 200, await deplacerEvenement(String(corps.compte || ''), String(corps.agenda || ''), String(corps.id || ''), { debut: corps.debut, fin: corps.fin }));
+  if (chemin === '/api/agenda/annuler') return repondre(res, 200, await annulerEvenement(String(corps.compte || ''), String(corps.agenda || ''), String(corps.id || '')));
+  if (chemin === '/api/courrier/reglages') return repondre(res, 200, reglerCourrier(brain, { mode: corps.mode, analyse_auto: corps.analyse_auto }));
+  if (chemin === '/api/courrier/analyser') return repondre(res, 200, await analyserCourrier(brain, { max: 25 }));
+  if (chemin === '/api/courrier/agir') return repondre(res, 200, await agirCourrier(brain, String(corps.action || ''), Array.isArray(corps.cibles) ? corps.cibles : []));
+  if (chemin === '/api/courrier/proposer-reponse') return repondre(res, 200, await proposerReponse(brain, String(corps.compte || ''), String(corps.id || ''), String(corps.consigne || '')));
+  if (chemin === '/api/courrier/brouillon') return repondre(res, 200, await creerBrouillon(String(corps.compte || ''), String(corps.id || ''), String(corps.texte || '')));
   if (chemin === '/api/relances/pause') return repondre(res, 200, reglerRelances(brain, { pause: Boolean(corps.pause) }));
   if (chemin === '/api/voix/dire') return repondre(res, 200, await dire(corps.texte || ''), 'audio/wav');
   if (chemin === '/api/reglages/telegram') return repondre(res, 200, enregistrerJeton(String(corps.jeton || '')));
@@ -392,6 +478,8 @@ serveur.on('error', (e) => {
 serveur.listen(port, '127.0.0.1', () => {
   const adresse = `http://127.0.0.1:${port}/?code=${code}`;
   process.stdout.write(`\n  ${config(brain).assistant || 'Ton assistant'} t'attend ici :\n\n    ${adresse}\n\n  Cette page n'est visible que depuis cet ordinateur.\n  Garde cette fenêtre ouverte ; Ctrl+C pour arrêter l'interface.\n\n`);
+  setTimeout(() => { synchroniserTout(); }, 4000).unref();
+  setInterval(() => { synchroniserTout(); }, 10 * 60 * 1000).unref();
   if (opt['sans-ouvrir'] || process.env.BRAIN_OS_AUTOMATIQUE) return;
   const [commande, args] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', adresse]] : process.platform === 'darwin' ? ['open', [adresse]] : ['xdg-open', [adresse]];
   try { spawn(commande, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref(); } catch { /* le lien est affiché, cela suffit */ }

@@ -1,5 +1,24 @@
 # Journal des versions
 
+## 1.5.0 — 7 décembre 2026
+
+Ton agenda et ta boîte mail dans l'interface, depuis ton ordinateur. (La 1.4.0, essayée puis retirée, n'a jamais été publiée.)
+
+- **Relier Google (Gmail et Google Agenda)** depuis l'interface : un pas-à-pas pour créer son accès Google, puis un clic. Plusieurs comptes possibles, chacun rattaché à une entreprise. L'accès reste dans le dossier privé de l'ordinateur, jamais dans le Brain ; « Retirer » le révoque.
+- **La page « Aujourd'hui »** devient la journée : rendez-vous, tâches prioritaires et mails importants côte à côte, avec le brief au-dessus.
+- **La page « Agenda »** : la semaine de tous les agendas suivis, sans doublon, les conflits signalés (jamais corrigés tout seuls), les créneaux libres, créer, déplacer ou supprimer un rendez-vous (toujours après confirmation, en disant qui sera prévenu).
+- **La page « Mails »** :
+  - le tri par règles, puis l'analyse par l'IA, qui ne voit que l'expéditeur, l'objet et l'aperçu, sans aucun outil ;
+  - les mails qui demandent un paiement, un code ou un mot de passe sont marqués « suspect » ;
+  - deux modes : observation (par défaut, rien ne bouge) et assisté (Jarvis propose, tu valides d'un clic) ;
+  - lu, archiver, ranger dans un libellé `Jarvis/…`, corbeille (récupérable 30 jours) ;
+  - **jamais de suppression définitive, jamais d'envoi** : une réponse proposée devient un brouillon dans Gmail.
+- **Synchronisation** au démarrage de l'interface puis toutes les 10 minutes ; la dernière synchronisation réussie et la dernière erreur sont affichées.
+- **Commandes du moteur** : `google`, `agenda`, `courrier`. La routine du matin, la voix et le téléphone peuvent seulement lire l'agenda et le résumé des mails.
+- Le brief du matin lit l'agenda et les mails quand un compte est relié.
+
+**Vérifié** avec un faux Google local (tests automatiques) et dans l'interface. **Pas encore vérifié** avec un vrai compte Google : à faire au premier branchement.
+
 ## 1.3.0 — 4 décembre 2026
 
 La vue dirigeant, multi-entreprise et multi-IA. Chaque entreprise peut avoir son **cockpit** (son site, avec ses pôles et ses agents) ; le Brain s'y relie sans refaire ce que le cockpit fait.
