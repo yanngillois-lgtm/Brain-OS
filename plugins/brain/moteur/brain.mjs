@@ -43,7 +43,7 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   agenda synchroniser | jour [--date AAAA-MM-JJ] | semaine [--date …] | conflits [--du … --au …] | creneaux [--date …] [--duree 30] [--de 09:00 --a 18:00]
   agenda creer --compte … --agenda … --titre "…" --debut … --fin … [--lieu …] | deplacer --compte … --agenda … --id … --debut … --fin … | annuler --compte … --agenda … --id …
   courrier synchroniser | resume | lister [--vue prioritaires|a-repondre|boite|newsletters|…] [--compte …] [--max 30] | lire --compte … --id …
-  courrier analyser [--max 25] | mode observation|assiste | agir --action lu|archiver|corbeille|restaurer|ranger|… --cibles compte:id,compte:id
+  courrier analyser [--max 25] | mode observation|assiste [--jours 3-60] | agir --action lu|archiver|corbeille|restaurer|ranger|… --cibles compte:id,compte:id
   courrier brouillon --compte … --id … --texte @fichier   (range une réponse dans les brouillons de Gmail ; n'envoie rien)
   desinstaller inventaire | demander --mode 1|2|3 --phrase "…" | annuler | confirmer
   diagnostic | interface [--port 4173] | version
@@ -357,7 +357,7 @@ async function principal() {
       if (sous === 'lister') return dire(m.listerCourrier({ vue: opt.vue !== true ? opt.vue : undefined, compte: opt.compte !== true ? opt.compte : '', max: Number(opt.max) || 30 }).map((x) => ({ compte: x.compte, id: x.id, date: x.date, de: x.de, objet: x.objet, extrait: x.extrait.slice(0, 200), categorie: x.categorie, priorite: x.priorite, analyse: x.analyse || null })));
       if (sous === 'lire') return dire(await m.lireMessage(String(opt.compte || ''), String(opt.id || '')));
       if (sous === 'analyser') return dire(await m.analyserCourrier(brain, { max: Number(opt.max) || 25 }));
-      if (sous === 'mode') return dire(m.reglerCourrier(brain, { mode: reste[0] }));
+      if (sous === 'mode') return dire(m.reglerCourrier(brain, { mode: reste[0], ...(opt.jours !== undefined ? { jours: opt.jours } : {}) }));
       if (sous === 'agir') return dire(await m.agirCourrier(brain, String(opt.action || ''), liste(opt.cibles).map((x) => { const i = x.lastIndexOf(':'); return { compte: x.slice(0, i), id: x.slice(i + 1) }; })));
       if (sous === 'brouillon') { if (typeof opt.texte !== 'string' || !opt.texte.startsWith('@')) erreur('Donne la réponse dans un fichier : --texte @chemin'); return dire(await m.creerBrouillon(String(opt.compte || ''), String(opt.id || ''), lireValeur(opt.texte))); }
       erreur('Commandes : courrier synchroniser | resume | lister | lire | analyser | mode | agir | brouillon');

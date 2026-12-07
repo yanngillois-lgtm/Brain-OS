@@ -178,7 +178,7 @@ async function terminerConnexion(client, code, verifieur, retour, domaine) {
   const l = lireComptes(); const ancien = l.find((x) => x.email.toLowerCase() === profil.email.toLowerCase());
   const compte = {
     fournisseur: 'google', email: profil.email, domaine: (ancien && ancien.domaine) || String(domaine || '').replace(/[^\w-]/g, '').slice(0, 80),
-    services: ancien && Array.isArray(ancien.services) ? ancien.services.filter((s) => services.includes(s)) : services,
+    services, // se reconnecter, c'est redonner ses droits : les services suivent ce que Google vient d'accorder
     droits: accordes, ajoute: (ancien && ancien.ajoute) || new Date().toISOString(), statut: 'ok', jeton: j.refresh_token,
   };
   ecrireComptes([...l.filter((x) => x !== ancien), compte]);
