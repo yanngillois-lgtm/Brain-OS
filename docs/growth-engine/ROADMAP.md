@@ -69,6 +69,8 @@ Critères : AC-12, AC-13.
 
 ## Lot 5 — Publicité
 
+**Livré en partie en 1.10.0** : connexion Meta Ads par jeton, lecture des campagnes et de leurs mesures, tableau de bord, garde-fous de budget, trois niveaux d'autonomie, pause et budget d'une campagne, campagne créée en pause à partir d'un contenu approuvé, arrêt d'urgence. **Pas faits** : lecture et création des ensembles de publicités et des annonces (donc pas de campagne complète ni de lancement depuis Brain OS), budgets réglés par ensemble, monnaies sans centimes. **Jamais essayé sur un vrai compte publicitaire** : testé contre un faux Meta Ads.
+
 Connexion Meta Ads, lecture (campagnes, ensembles, annonces, mesures), tableau de bord, garde-fous de budget, préparation d'une campagne à partir d'un contenu, exécution selon le niveau d'autonomie, arrêt d'urgence.
 Critères : AC-14, AC-15 ; parcours E. Jamais de compte publicitaire réel dans les tests automatiques.
 

@@ -945,7 +945,7 @@
     if (jeton !== cr.jeton) return undefined;
     const ent = base.entreprises.find((e) => e.id === cr.entreprise);
     if (!d.reglages.configure && cr.vue === 'semaine') cr.vue = 'reglages';
-    const onglets = h('div', { class: 'sous-onglets defile', role: 'group', 'aria-label': 'Parties' }, [['semaine', 'Semaine'], ['campagnes', 'Idées et campagnes'], ['studio', 'Studio'], ['publier', 'Publier'], ['concurrents', 'Concurrents'], ['marque', `Marque ${d.marque.remplies}/${d.marque.total}`], ['reglages', 'Réglages']]
+    const onglets = h('div', { class: 'sous-onglets defile', role: 'group', 'aria-label': 'Parties' }, [['semaine', 'Semaine'], ['campagnes', 'Idées et campagnes'], ['studio', 'Studio'], ['publier', 'Publier'], ['concurrents', 'Concurrents'], ['publicite', 'Publicité'], ['marque', `Marque ${d.marque.remplies}/${d.marque.total}`], ['reglages', 'Réglages']]
       .map(([id, nom]) => h('button', { type: 'button', 'aria-pressed': String(cr.vue === id), onclick: () => { cr.vue = id; cr.ouvert = ''; recharger(); } }, nom)));
     const tete = entete('Croissance', `${ent.nom}${ent.cockpit ? ' · cockpit relié' : ''}`, choix);
     const tous = [...d.semaine.jours.flatMap((j) => j.contenus), ...d.semaine.a_placer];
@@ -1351,6 +1351,88 @@
               h('td', { class: 'nombre' }, x.ecart !== null ? `× ${String(x.ecart).replace('.', ',')}` : '—')))))),
           h('p', { class: 'petit' }, b.fiable ? `« Par rapport à d'habitude » compare les vues à ta médiane (${val(b.mediane_vues)} vues sur ${b.echantillon} contenus).` : `La comparaison « par rapport à d'habitude » s'affichera à partir de 5 contenus mesurés (${b.echantillon} pour l'instant) : avant, elle ne voudrait rien dire.`)));
       return poser(tete, onglets, bandeauTravaux, h('div', { class: 'grille g-3' }, org.plateformes.map(carteCompte)), resultats);
+    }
+
+    // --- Publicité : le compte Meta Ads de cette entreprise, ses garde-fous, ses campagnes. Lecture seule par défaut.
+    if (cr.vue === 'publicite') {
+      const pu = await appel(`/api/croissance/publicite?id=${encodeURIComponent(cr.entreprise)}`);
+      if (jeton !== cr.jeton) return undefined;
+      const g = pu.garde; const devise = (pu.compte && pu.compte.devise) || '';
+      let monnaie = null; try { if (devise) monnaie = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: devise }); } catch { monnaie = null; }
+      const argent = (n) => (Number.isFinite(n) ? (monnaie ? monnaie.format(n) : `${nombre(n)} ${devise}`) : '—');
+      const val = (n) => (Number.isFinite(n) ? nombre(n) : '—');
+      // Le compte
+      const champJeton = h('input', { class: 'champ', type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: 'Colle ici le jeton Meta', 'aria-label': 'Jeton Meta Ads' });
+      const champCompte = h('input', { class: 'champ', type: 'text', inputmode: 'numeric', placeholder: 'Numéro du compte publicitaire', 'aria-label': 'Numéro du compte publicitaire', maxlength: '24' });
+      if (pu.compte) champCompte.value = pu.compte.identifiant.replace('act_', '');
+      const relier = h('div', { class: 'formulaire large' }, champCompte, champJeton, h('button', { class: 'bouton plein', type: 'button', onclick: async () => { const j = champJeton.value.trim(); champJeton.value = ''; if (!j || !champCompte.value.trim()) { bulle('Donne le numéro du compte et le jeton.', true); return; } await faire('/api/croissance/pub/relier', { jeton: j, compte: champCompte.value.trim() }, 'Compte publicitaire relié, en lecture seule.'); } }, pu.compte ? 'Relier de nouveau' : 'Relier'));
+      const guide = h('details', { class: 'guide' }, h('summary', null, 'Comment obtenir le jeton et le numéro'), h('ol', null, pu.etapes.map((e) => h('li', null, e))));
+      guide.open = !pu.compte;
+      const carteCompte = h('section', { class: 'carte' },
+        h('div', { class: 'tete' }, h('h2', null, 'Compte publicitaire Meta'), pu.compte ? h('span', { class: `etiquette ${pu.compte.etat === 'relie' ? 'ok' : 'retard'}` }, pu.compte.etat === 'relie' ? 'Relié' : 'À relier de nouveau') : h('span', { class: 'etiquette' }, 'Non relié')),
+        pu.compte ? h('p', null, h('strong', null, pu.compte.nom), ` · ${pu.compte.identifiant} · ${pu.compte.devise}${pu.compte.actif ? '' : ' · compte non actif chez Meta'}`) : h('p', { class: 'petit' }, 'Relie le compte publicitaire de cette entreprise pour voir ses campagnes ici. Brain OS commence en lecture seule : il ne touche à rien tant que tu n\'as pas changé le niveau d\'autonomie.'),
+        pu.compte && pu.compte.souci ? h('p', { class: 'alerte-ligne' }, pu.compte.souci) : null,
+        guide, pu.compte && pu.compte.etat === 'relie' ? h('details', { class: 'guide' }, h('summary', null, 'Changer de jeton'), relier) : relier,
+        h('p', { class: 'petit' }, 'Le jeton reste dans le dossier privé de cet ordinateur, hors du Brain. Il n\'est jamais réaffiché.'),
+        pu.compte ? h('div', { class: 'bas' }, h('button', { class: 'relire', type: 'button', onclick: () => { if (window.confirm('Retirer ce compte publicitaire de Brain OS ? Tes campagnes chez Meta ne sont pas touchées.')) faire('/api/croissance/pub/retirer', {}, 'Compte publicitaire retiré.'); } }, 'Retirer ce compte')) : null);
+      // L'arrêt d'urgence
+      const carteArret = h('section', { class: `carte${g.arret_urgence ? ' alerte-carte' : ''}` },
+        h('div', { class: 'tete' }, h('h2', null, 'Arrêt d\'urgence'), g.arret_urgence ? h('span', { class: 'etiquette retard' }, 'Actif') : null),
+        g.arret_urgence
+          ? h('div', null, h('p', null, 'Toutes les modifications depuis Brain OS sont bloquées. Tes campagnes actives ont été mises en pause.'), h('div', { class: 'bas' }, h('button', { class: 'bouton', type: 'button', onclick: () => { if (window.confirm('Lever l\'arrêt d\'urgence ? Rien n\'est relancé : tes campagnes restent en pause.')) faire('/api/croissance/pub/lever', {}, 'Arrêt levé. Tes campagnes restent en pause.'); } }, 'Lever l\'arrêt')))
+          : h('div', null, h('p', { class: 'petit' }, 'Un clic met en pause toutes les campagnes actives de ce compte et bloque toute modification depuis Brain OS.'), h('div', { class: 'bas' }, h('button', { class: 'bouton danger', type: 'button', onclick: async () => { if (!window.confirm('Mettre en pause TOUTES les campagnes actives de ce compte, maintenant ?')) return; try { const r = await appel('/api/croissance/pub/arret', { entreprise: cr.entreprise }); bulle(r.message, r.echecs.length > 0); await recharger(); } catch (e) { bulle(e.message, true); } } }, 'Tout mettre en pause'))));
+      // Les garde-fous
+      const niveau = h('select', { class: 'champ', 'aria-label': 'Niveau d\'autonomie' }, Object.entries(pu.niveaux).map(([id, nom]) => h('option', { value: id }, `${id} · ${nom}`))); niveau.value = String(g.niveau);
+      const montant = (nom, v) => { const c = h('input', { class: 'champ mini', type: 'text', inputmode: 'decimal', 'aria-label': nom }); c.value = v ? String(v).replace('.', ',') : ''; return c; };
+      const pJour = montant('Plafond par jour', g.plafond_jour); const pMois = montant('Plafond par mois', g.plafond_mois); const pCamp = montant('Plafond par campagne', g.plafond_campagne); const pVar = montant('Hausse maximale', g.variation_max_pct);
+      const cases = Object.entries(pu.actions).map(([id, nom]) => { const c = h('input', { type: 'checkbox' }); c.checked = g.actions_auto.includes(id); return [id, c, h('label', { class: 'case' }, c, ` ${nom}`)]; });
+      const carteGarde = h('section', { class: 'carte' }, h('h2', null, 'Garde-fous'),
+        h('p', { class: 'petit' }, 'Vérifiés par Brain OS avant chaque modification. Ils ne limitent pas ce que tu fais toi-même dans le Gestionnaire de publicités de Meta.'),
+        h('label', { class: 'rubrique' }, h('span', null, 'Ce que Brain OS a le droit de faire'), niveau),
+        h('div', { class: 'bas reglage-ligne' }, h('span', { class: 'petit' }, 'Par jour, toutes campagnes'), pJour, h('span', { class: 'petit' }, `${devise} · par campagne et par jour`), pCamp, h('span', { class: 'petit' }, `${devise} · par mois`), pMois, h('span', { class: 'petit' }, `${devise} · hausse d'un budget, au plus`), pVar, h('span', { class: 'petit' }, '% à la fois')),
+        h('div', { class: 'pile' }, h('p', { class: 'petit' }, 'Au niveau 3 seulement, ton assistant peut faire seul :'), cases.map((x) => x[2])),
+        h('p', { class: 'petit' }, 'Créer une campagne demande toujours ton clic, et elle est créée en pause. Brain OS ne lance jamais une campagne : tu la mets en route toi-même chez Meta.'),
+        h('div', { class: 'bas' }, h('button', { class: 'bouton plein', type: 'button', onclick: () => faire('/api/croissance/pub/garde-fous', { changement: { niveau: Number(niveau.value), plafond_jour: pJour.value || '0', plafond_mois: pMois.value || '0', plafond_campagne: pCamp.value || '0', variation_max_pct: pVar.value, actions_auto: cases.filter((x) => x[1].checked).map((x) => x[0]) } }, 'Garde-fous enregistrés.') }, 'Enregistrer')));
+      if (!pu.compte) return poser(tete, onglets, carteCompte, carteGarde);
+      // Ce que l'assistant propose
+      const attente = pu.propositions.filter((p) => p.etat === 'a-approuver');
+      const cartePropositions = attente.length ? h('section', { class: 'carte' }, h('h2', null, 'Ton assistant propose'), h('ul', { class: 'liste' }, attente.map((p) => h('li', { class: 'ligne' },
+        h('div', { class: 'corps' }, h('div', { class: 'titre' }, p.action === 'pause' ? `Mettre en pause « ${p.campagne_nom || p.campagne} »` : `Passer « ${p.campagne_nom || p.campagne} » à ${argent(p.valeur)} par jour`), p.raison ? h('div', { class: 'detail' }, p.raison) : null, p.erreur ? h('div', { class: 'alerte-ligne' }, p.erreur) : null),
+        h('button', { class: 'bouton plein', type: 'button', onclick: () => faire('/api/croissance/pub/approuver', { id: p.id }, 'C\'est fait.') }, 'Approuver'),
+        h('button', { class: 'relire', type: 'button', onclick: () => faire('/api/croissance/pub/ecarter', { id: p.id }, 'Proposition écartée.') }, 'Écarter'))))) : null;
+      // Les campagnes
+      const r = pu.releve;
+      const periode = h('select', { class: 'champ mini', 'aria-label': 'Période' }, [['7j', '7 derniers jours'], ['30j', '30 derniers jours'], ['mois', 'Ce mois-ci']].map(([id, nom]) => h('option', { value: id }, nom))); periode.value = (r && r.periode) || '7j';
+      const relever = () => faire('/api/croissance/pub/relever', { periode: periode.value }, 'Chiffres à jour.');
+      periode.addEventListener('change', relever);
+      const peutAgir = g.niveau >= 2 && pu.compte.etat === 'relie';
+      const noms = { ACTIVE: ['Active', 'ok'], PAUSED: ['En pause', ''], CAMPAIGN_PAUSED: ['En pause', ''], WITH_ISSUES: ['Problème', 'retard'], IN_PROCESS: ['En cours de traitement', ''], ARCHIVED: ['Archivée', ''], DELETED: ['Supprimée', ''] };
+      const ligne = (c) => { const m = c.mesures || {}; const e = noms[c.etat] || [c.etat, '']; return h('tr', null,
+        h('td', null, h('div', null, c.nom), h('span', { class: `etiquette ${e[1]}` }, e[0])),
+        h('td', { class: 'nombre' }, c.budget_jour !== null ? argent(c.budget_jour) : 'par ensemble'),
+        h('td', { class: 'nombre' }, argent(m.depense)), h('td', { class: 'nombre' }, val(m.impressions)), h('td', { class: 'nombre' }, val(m.clics)),
+        h('td', { class: 'nombre' }, Number.isFinite(m.ctr) ? `${String(Math.round(m.ctr * 100) / 100).replace('.', ',')} %` : '—'), h('td', { class: 'nombre' }, argent(m.cpc)),
+        h('td', null, peutAgir ? h('div', { class: 'bas' },
+          c.etat === 'ACTIVE' ? h('button', { class: 'relire', type: 'button', onclick: () => { if (window.confirm(`Mettre en pause « ${c.nom} » ?`)) faire('/api/croissance/pub/pause', { id: c.id }, 'Campagne en pause.'); } }, 'Pause') : null,
+          c.budget_jour !== null && !g.arret_urgence ? h('button', { class: 'relire', type: 'button', onclick: () => { const v = window.prompt(`Nouveau budget par jour pour « ${c.nom} » (aujourd'hui ${argent(c.budget_jour)}) :`, String(c.budget_jour).replace('.', ',')); if (v) faire('/api/croissance/pub/budget', { id: c.id, montant: v }, 'Budget changé.'); } }, 'Budget') : null) : null)); };
+      const carteCampagnes = h('section', { class: 'carte' },
+        h('div', { class: 'tete' }, h('h2', null, 'Campagnes'), h('div', { class: 'bas' }, periode, h('button', { class: 'bouton', type: 'button', onclick: relever }, 'Actualiser'))),
+        !r ? h('p', { class: 'vide' }, 'Clique sur « Actualiser » pour lire tes campagnes chez Meta.') : h('div', null,
+          h('div', { class: 'tuiles' }, h('div', { class: 'tuile' }, h('strong', null, argent(r.depense.jour)), h('span', null, `dépensés aujourd'hui${g.plafond_jour ? ` · plafond ${argent(g.plafond_jour)}` : ''}`)), h('div', { class: 'tuile' }, h('strong', null, argent(r.depense.mois)), h('span', null, `ce mois-ci${g.plafond_mois ? ` · plafond ${argent(g.plafond_mois)}` : ''}`)), h('div', { class: 'tuile' }, h('strong', null, argent(r.budgets_actifs)), h('span', null, `par jour, campagnes actives${r.budgets_inconnus ? ` (+ ${r.budgets_inconnus} réglée${r.budgets_inconnus > 1 ? 's' : ''} par ensemble)` : ''}`))),
+          g.plafond_mois ? jauge(r.depense.mois, g.plafond_mois) : null,
+          r.campagnes.length ? h('div', { class: 'tableau-zone' }, h('table', { class: 'tableau' }, h('thead', null, h('tr', null, ['Campagne', 'Budget par jour', 'Dépensé', 'Affichages', 'Clics', 'Taux de clic', 'Coût par clic', ''].map((t) => h('th', null, t)))), h('tbody', null, r.campagnes.map(ligne)))) : h('p', { class: 'vide' }, 'Aucune campagne sur ce compte.'),
+          h('p', { class: 'petit' }, `Relevé chez Meta le ${new Date(r.quand).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}. Un tiret veut dire que Meta n'a pas donné ce chiffre.${g.niveau === 1 ? ' Lecture seule : pour agir d\'ici, passe au niveau 2 dans les garde-fous.' : ''}`)));
+      // Préparer une campagne à partir d'un contenu approuvé
+      const choixContenu = h('select', { class: 'champ', 'aria-label': 'Contenu' }, pu.contenus.map((c) => h('option', { value: c.id }, c.titre)));
+      const choixObjectif = h('select', { class: 'champ', 'aria-label': 'Objectif' }, Object.entries(pu.objectifs).map(([id, nom]) => h('option', { value: id }, nom)));
+      const budgetJour = h('input', { class: 'champ mini', type: 'text', inputmode: 'decimal', placeholder: 'par jour', 'aria-label': 'Budget par jour' });
+      const cartePreparer = h('section', { class: 'carte' }, h('h2', null, 'Préparer une campagne à partir d\'un contenu'),
+        h('p', { class: 'petit' }, 'Brain OS crée la campagne chez Meta, en pause, avec son objectif et son budget par jour. Il ne crée pas encore l\'audience ni l\'annonce : tu les ajoutes dans le Gestionnaire de publicités, puis tu la lances toi-même. Tant que tu ne l\'as pas fait, elle ne dépense rien.'),
+        g.niveau === 1 ? h('p', { class: 'petit' }, 'Passe au niveau 2 dans les garde-fous pour préparer une campagne d\'ici.')
+          : !pu.contenus.length ? h('p', { class: 'vide' }, 'Aucun contenu approuvé à transformer en publicité pour l\'instant.')
+            : h('div', { class: 'formulaire large' }, choixContenu, choixObjectif, budgetJour, h('span', { class: 'petit' }, devise), h('button', { class: 'bouton plein', type: 'button', onclick: () => { if (!budgetJour.value) { bulle('Donne le budget par jour.', true); return; } if (window.confirm(`Créer chez Meta une campagne EN PAUSE à ${budgetJour.value} ${devise} par jour ?`)) faire('/api/croissance/pub/preparer', { id: choixContenu.value, objectif: choixObjectif.value, budget_jour: budgetJour.value }, 'Campagne créée en pause chez Meta.'); } }, 'Créer en pause')),
+        pu.preparees.length ? h('ul', { class: 'liste' }, pu.preparees.map((x) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, x.nom || x.declinaison), h('div', { class: 'detail' }, x.etat === 'en-pause' ? `Créée en pause chez Meta · ${argent(x.budget_jour)} par jour` : x.etat === 'incertain' ? 'La réponse de Meta s\'est perdue : clique de nouveau sur « Créer en pause », Brain OS la retrouvera sans la créer deux fois.' : 'Pas encore créée chez Meta'))))) : null);
+      return poser(tete, onglets, carteArret, cartePropositions, carteCampagnes, cartePreparer, carteGarde, carteCompte);
     }
 
     // --- Mes concurrents : ce qui marche chez eux, pour s'inspirer du mécanisme (jamais du texte).

@@ -47,6 +47,7 @@ import { catalogue as catalogueComptes, delier as delierCompte, listerComptes as
 import { annulerProgrammation, battement, programmer } from '../lib/croissance/publication.mjs';
 import { bilan as bilanOrganique } from '../lib/croissance/mesures.mjs';
 import { adapter as adapterRepere, ajouterConcurrent, ajouterRepere, releverConcurrent, retirerConcurrent, veille } from '../lib/croissance/concurrents.mjs';
+import * as pub from '../lib/croissance/publicite.mjs';
 import { activer as activerTreg, delier as delierTreg, diagnostic as diagnosticTreg, etat as etatTreg, reglerPlafonds, relier as relierTreg } from '../lib/croissance/passerelle.mjs';
 import { MODELES as MODELES_MINIATURE, creerMiniature, variantes as variantesMiniature } from '../lib/croissance/miniatures.mjs';
 
@@ -418,6 +419,7 @@ async function api(req, res, url) {
         campagnes: listerCampagnes(brain, ent), idees: ideesDisponibles(brain, ent), travaux: listerTravaux(brain, { entreprise: ent, jours: 2 }),
       });
     }
+    if (chemin === '/api/croissance/publicite') return repondre(res, 200, pub.etat(brain, url.searchParams.get('id') || ''));
     if (chemin === '/api/croissance/treg/diagnostic') return repondre(res, 200, await diagnosticTreg(brain));
     // L'Organique : comptes reliés (jamais le jeton), résultats et concurrents d'UNE entreprise.
     if (chemin === '/api/croissance/organique') {
@@ -564,6 +566,22 @@ async function api(req, res, url) {
     if (chemin === '/api/croissance/concurrent') return repondre(res, 200, ajouterConcurrent(brain, ent, { nom: corps.nom, plateforme: corps.plateforme || 'instagram', lien: corps.lien || '', abonnes: corps.abonnes, note: corps.note || '' }));
     if (chemin === '/api/croissance/concurrent/retirer') return repondre(res, 200, retirerConcurrent(brain, ent, id));
     if (chemin === '/api/croissance/repere') return repondre(res, 200, ajouterRepere(brain, ent, { concurrent: id, lien: corps.lien || '', vues: corps.vues, date: corps.date || '', accroche: corps.accroche || '', mecanisme: corps.mecanisme || '' }));
+    // La publicité : chaque route vient d'un clic de la personne (accord), et le moteur revérifie les garde-fous à chaque fois.
+    if (chemin.startsWith('/api/croissance/pub/')) {
+      const action = chemin.slice('/api/croissance/pub/'.length);
+      if (action === 'relier') return repondre(res, 200, await pub.relier(brain, ent, String(corps.jeton || '').trim(), String(corps.compte || '')));
+      if (action === 'retirer') return repondre(res, 200, pub.delier(brain, ent));
+      if (action === 'garde-fous') return repondre(res, 200, pub.reglerGardeFous(brain, ent, corps.changement && typeof corps.changement === 'object' ? corps.changement : {}));
+      if (action === 'relever') return repondre(res, 200, await pub.relever(brain, ent, { periode: String(corps.periode || '7j') }));
+      const apres = async (r) => { try { await pub.relever(brain, ent, { periode: (pub.etat(brain, ent).releve || {}).periode || '7j' }); } catch { /* la photo se refera */ } return repondre(res, 200, r); };
+      if (action === 'pause') return apres(await pub.mettreEnPause(brain, ent, id, { accord: true }));
+      if (action === 'budget') return apres(await pub.changerBudget(brain, ent, id, corps.montant, { accord: true }));
+      if (action === 'preparer') return apres(await pub.preparerCampagne(brain, ent, { declinaison: id, objectif: String(corps.objectif || ''), budget_jour: corps.budget_jour, accord: true }));
+      if (action === 'approuver') return apres(await pub.approuver(brain, ent, id));
+      if (action === 'ecarter') return repondre(res, 200, pub.ecarter(brain, ent, id));
+      if (action === 'arret') return apres(await pub.arretUrgence(brain, ent));
+      if (action === 'lever') return repondre(res, 200, pub.leverArret(brain, ent));
+    }
     // La passerelle Treg : la clé arrive du champ de la page et ne revient jamais ; un appel au-dessus du seuil demande un clic.
     if (chemin === '/api/croissance/treg/relier') return repondre(res, 200, await relierTreg(brain, String(corps.jeton || '').trim()));
     if (chemin === '/api/croissance/treg/retirer') return repondre(res, 200, delierTreg(brain));

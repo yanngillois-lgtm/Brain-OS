@@ -141,6 +141,10 @@
         {
           "nom": "publier",
           "resume": "Dit ce qui est programmé et ce qui est parti, relève les résultats, tient la liste des concurrents et transforme un contenu repéré en idée."
+        },
+        {
+          "nom": "publicite",
+          "resume": "Lit tes campagnes Meta et tes dépenses, les explique, propose une pause ou un changement de budget que tu approuves, et sait tout mettre en pause en urgence."
         }
       ]
     },

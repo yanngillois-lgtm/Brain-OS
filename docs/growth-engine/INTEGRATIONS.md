@@ -81,3 +81,12 @@ Les scripts, analyses et plans sont écrits par l'assistant de la personne (Clau
 - Non documenté, donc lu avec prudence : la forme de `/auth/me` et de `/billing` (on y cherche `balance_micro`), et les champs des reels (`shortcode|code`, `views|plays|play_count`, `createdUtc|taken_at`).
 - Licence : leur README autorise l'appel de l'API hébergée depuis un produit tiers. Aucun fichier de Treg n'est livré.
 - Outil branché : `treg.instagram.user.reels` (environ 0,0009 $ l'appel, jusqu'à 0,008 $ selon le fournisseur, relevé le 8 décembre 2026).
+
+## Meta Ads : état réel au 8 décembre 2026 (version 1.10.0)
+
+- Appel direct de `https://graph.facebook.com/v27.0`, jeton dans l'en-tête `Authorization: Bearer`, jamais dans l'adresse. Aucune bibliothèque de Meta n'est livrée.
+- La personne colle un jeton et le numéro de son compte publicitaire. Autorisations : `ads_read` pour lire, `ads_management` pour agir. L'accès standard suffit pour son propre compte. Pas de renouvellement automatique : il demanderait le secret de l'application, que Brain OS ne garde pas. Le guide conseille un jeton d'utilisateur système (longue durée).
+- Lu dans la documentation de Meta : les champs du compte (`name`, `currency`, `account_status`, `min_daily_budget`), la liste des campagnes, les mesures par `date_preset`, la création d'une campagne (`special_ad_categories` obligatoire, `status`, objectifs `OUTCOME_*`), les codes d'erreur 190, 200, 17, 613, 80000, 80004.
+- Supposé, à confirmer au premier essai réel : le paramètre `level=campaign` des mesures, la modification d'une campagne par `POST` sur son identifiant (`status`, `daily_budget`), et l'unité de `daily_budget` (lue en centimes, monnaies à deux décimales seulement).
+- Écritures limitées exprès à trois : mettre en pause, changer le budget par jour d'une campagne, créer une campagne en pause. Pas d'ensemble de publicités : en Europe il exige le bénéficiaire et le payeur (DSA) et une audience.
+- Création sans doublon : un repère `[pu-xxxx]` est mis dans le nom de la campagne ; après une coupure, Brain OS la cherche avant de recréer.

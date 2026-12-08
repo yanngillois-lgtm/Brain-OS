@@ -1,5 +1,40 @@
 [
   {
+    "version": "1.10.0",
+    "date": "2026-12-08",
+    "resume": "Publicité : relie ton compte publicitaire Meta, suis tes campagnes et tes dépenses, règle des plafonds, et garde un bouton d'arrêt d'urgence.",
+    "elements": [
+      {
+        "id": "publicite",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Dans la page Croissance, l'onglet « Publicité » : tes campagnes Meta (Facebook et Instagram), leur budget, leur dépense et leurs résultats. Au départ, Brain OS ne fait que lire.",
+        "actions": []
+      },
+      {
+        "id": "garde-fous-pub",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Tu choisis ce que ton assistant a le droit de faire (lire, proposer, ou agir seul sur ce que tu coches) et tu fixes des plafonds par jour, par campagne et par mois. Hors limites, rien ne part.",
+        "actions": []
+      },
+      {
+        "id": "arret-urgence",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Un bouton « Tout mettre en pause » coupe toutes tes campagnes actives d'un clic. Une campagne préparée depuis un contenu est toujours créée en pause : c'est toi qui la lances chez Meta.",
+        "actions": []
+      },
+      {
+        "id": "skill-publicite",
+        "type": "nouveau",
+        "pack": "croissance",
+        "titre": "Skill « publicite » : demande « comment marchent mes pubs ? » ou « coupe tout ».",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.9.0",
     "date": "2026-12-08",
     "resume": "Collecte automatique : relie Treg (facultatif, payant à l'usage) pour relever les reels de tes concurrents, avec des plafonds de dépense que tu règles.",

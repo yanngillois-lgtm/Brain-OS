@@ -54,6 +54,8 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   croissance comptes <entreprise> | annuler <entreprise> <publication> | publier-dus | mesures <entreprise> | bilan <entreprise>   (relier un compte et programmer une publication se font dans l'interface, par toi)
   croissance concurrents <entreprise> | concurrent <entreprise> --nom "@compte" [--lien https://…] [--abonnes 12000] | repere <entreprise> <concurrent> --vues 90000 [--lien …] [--date AAAA-MM-JJ] [--accroche "…"] [--mecanisme "…"] | adapter <entreprise> <repère> [--angle "…"]
   croissance treg [etat|diagnostic|depenses|desactiver] | treg prix <outil> | relever <entreprise> <concurrent>   (relier Treg, régler les plafonds et accepter un prix au-dessus du seuil se font dans l'interface, par toi)
+  croissance pub etat <entreprise> | pub relever <entreprise> [--periode 7j|30j|mois] | pub proposer <entreprise> --action pause|budget --campagne <id> [--valeur 12] [--nom "…"] [--raison "…"] | pub arret <entreprise>
+      (relier le compte publicitaire, régler les garde-fous, approuver, créer une campagne et lever l'arrêt se font dans l'interface, par toi)
   croissance studio outils | installer-transcription | medias <entreprise> | importer <entreprise> <fichier> [--nom "…"] | transcrire <entreprise> <média>
   croissance studio montage <entreprise> <média> [--cadre vertical|carre|horizontal] [--de 12 --a 48] [--accroche "…"] [--contenu dc-0001] | consigne <entreprise> <montage> --texte "…" | rendre <entreprise> <montage>
   croissance studio clips <entreprise> <média> [--chercher] | clip <entreprise> <clip> | miniature <entreprise> <média> --texte "…" [--t 12] [--variantes] | attacher <entreprise> <montage> <contenu>
@@ -412,7 +414,7 @@ async function principal() {
       if (sous === 'plan') return dire(s.proposerPlan(brain, ent, { du: date, appliquer: Boolean(opt.appliquer) }));
       if (sous === 'travaux') return dire(t.listerTravaux(brain, { entreprise: opt.entreprise !== true ? opt.entreprise : undefined }));
       if (sous === 'ouvrier') return dire(await t.ouvrier(brain));
-      if (['comptes', 'annuler', 'publier-dus', 'mesures', 'bilan', 'concurrents', 'concurrent', 'repere', 'adapter', 'relever', 'treg'].includes(sous)) {
+      if (['comptes', 'annuler', 'publier-dus', 'mesures', 'bilan', 'concurrents', 'concurrent', 'repere', 'adapter', 'relever', 'treg', 'pub'].includes(sous)) {
         const co = await import('./lib/croissance/comptes.mjs');
         const pu = await import('./lib/croissance/publication.mjs');
         const ms = await import('./lib/croissance/mesures.mjs');
@@ -428,6 +430,14 @@ async function principal() {
         if (sous === 'repere') return dire(cc.ajouterRepere(brain, ent, { concurrent: id, lien: txt(opt.lien) || '', vues: txt(opt.vues), date: date || '', accroche: txt(opt.accroche) || '', mecanisme: txt(opt.mecanisme) || '' }));
         if (sous === 'adapter') return dire(cc.adapter(brain, ent, id, { angle: txt(opt.angle) || '' }));
         if (sous === 'relever') return dire(await cc.releverConcurrent(brain, ent, id));
+        if (sous === 'pub') {
+          const pb = await import('./lib/croissance/publicite.mjs');
+          if (ent === 'etat') { const e = pb.etat(brain, id); return dire({ compte: e.compte, garde: e.garde, releve: e.releve, propositions: e.propositions, preparees: e.preparees }); }
+          if (ent === 'relever') return dire(await pb.relever(brain, id, { periode: txt(opt.periode) || '7j' }));
+          if (ent === 'proposer') return dire(await pb.proposer(brain, id, { action: txt(opt.action), campagne: txt(opt.campagne), nom: txt(opt.nom) || '', valeur: txt(opt.valeur), raison: txt(opt.raison) || '' }));
+          if (ent === 'arret') return dire(await pb.arretUrgence(brain, id));
+          erreur('Commandes : croissance pub etat | relever | proposer | arret <entreprise>');
+        }
         if (sous === 'treg') {
           const tg = await import('./lib/croissance/passerelle.mjs');
           if (!ent || ent === 'etat') return dire(tg.etat(brain));
@@ -468,7 +478,7 @@ async function principal() {
         if (action === 'attacher') return dire(mo.attacher(brain, se, sid, sval));
         erreur('Commandes : croissance studio outils | installer-transcription | medias | importer | archiver | transcrire | transcription | montage | montages | modifier | consigne | revenir | rendre | clips | clip | miniature | commenter | attacher');
       }
-      erreur('Commandes : croissance entreprises | ensemble | marque | regler | idees | campagne | campagnes | script | scripts | statut | decliner | tracer | semaine | planifier | retirer | plan | travaux | ouvrier | comptes | annuler | publier-dus | mesures | bilan | concurrents | concurrent | repere | adapter | relever | treg | studio …');
+      erreur('Commandes : croissance entreprises | ensemble | marque | regler | idees | campagne | campagnes | script | scripts | statut | decliner | tracer | semaine | planifier | retirer | plan | travaux | ouvrier | comptes | annuler | publier-dus | mesures | bilan | concurrents | concurrent | repere | adapter | relever | treg | pub | studio …');
       break;
     }
     case 'interface': {

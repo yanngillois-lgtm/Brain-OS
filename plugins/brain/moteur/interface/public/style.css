@@ -462,3 +462,8 @@ input[type=date].champ, input[type=time].champ { color-scheme: dark; }
 .tuile span { font-size: 12px; color: var(--doux); }
 .formulaire.large { flex-wrap: wrap; margin-top: 10px; }
 .formulaire.large .champ { min-width: 160px; }
+
+/* Croissance — publicité */
+.bouton.danger { background: var(--alerte); border-color: var(--alerte); color: #1f1300; font-weight: 600; }
+.alerte-carte { border-color: var(--alerte); }
+.case { display: flex; gap: 8px; align-items: center; font-size: 13.5px; }

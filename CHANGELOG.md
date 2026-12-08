@@ -1,5 +1,21 @@
 # Journal des versions
 
+## 1.10.0 — 8 décembre 2026
+
+La publicité Meta : lire ses campagnes, tenir son budget, et ne laisser agir l'assistant que dans des limites réglées. Cinquième lot du Growth Engine.
+
+- **L'onglet « Publicité »** de la page Croissance : un compte publicitaire Meta (Facebook et Instagram) par entreprise, relié avec un jeton et le numéro du compte que la personne colle dans l'interface (guide en 5 étapes). Le jeton reste dans le dossier privé de l'ordinateur et n'est jamais réaffiché. Un même compte ne peut pas servir à deux entreprises.
+- **Lire** : les campagnes avec leur état, leur budget par jour, la dépense, les affichages, les clics, le taux de clic et le coût par clic, sur 7 jours, 30 jours ou le mois ; la dépense du jour et du mois face aux plafonds. Une mesure que Meta ne donne pas reste un tiret.
+- **Trois niveaux d'autonomie**, réglés par la personne : 1 analyse (lecture seule, c'est le réglage de départ) · 2 assistance (l'assistant propose, la personne approuve d'un clic) · 3 autonomie encadrée (l'assistant fait seul uniquement les actions cochées : mettre en pause, baisser un budget, augmenter un budget).
+- **Garde-fous vérifiés avant chaque modification** : plafond par jour pour tout le compte, plafond par campagne, plafond par mois, hausse maximale d'un budget en une fois (20 % au départ). Tant que les plafonds ne sont pas réglés, aucun budget ne se change. Hors limites, rien ne part chez Meta et le refus est noté.
+- **Deux actions sur une campagne existante** : la mettre en pause, changer son budget par jour.
+- **Préparer une campagne à partir d'un contenu approuvé** : créée chez Meta **en pause**, avec son objectif et son budget par jour, toujours sur un clic de la personne, jamais deux fois même après une coupure. Brain OS ne crée pas l'audience ni l'annonce et **ne lance jamais une campagne** : cela se fait dans le Gestionnaire de publicités de Meta.
+- **Arrêt d'urgence** : un bouton (ou `brain croissance pub arret <entreprise>`) met en pause toutes les campagnes actives et bloque toute modification depuis Brain OS, à tous les niveaux. Le lever se fait dans l'interface et ne relance rien.
+- **Tout est noté** dans le journal des actions, sans aucun jeton.
+- Relier, régler les garde-fous, approuver, créer et lever l'arrêt se font seulement dans l'interface. Commandes : `brain croissance pub etat | relever | proposer | arret <entreprise>`. Skill `publicite` dans le pack Croissance.
+- **Limites dites clairement** : Meta seulement. Pas de lecture ni de création des ensembles de publicités et des annonces (le plan les prévoyait) : en Europe un ensemble demande des mentions légales et une audience que Brain OS ne sait pas encore remplir sans risque. Seuls les budgets réglés au niveau de la campagne se changent d'ici. Monnaies à deux décimales seulement. Les garde-fous limitent Brain OS, pas ce que la personne fait elle-même chez Meta. Un jeton pris dans l'outil de test de Meta expire en quelques heures : le guide conseille un jeton d'utilisateur système.
+- **Pas encore essayé sur un vrai compte publicitaire** : tout est testé contre un faux serveur qui parle comme l'API de Meta (version 27.0). Trois points sont à confirmer au premier essai réel : le détail des mesures par campagne, la façon de changer un budget ou un état, et l'unité du budget (lue en centimes).
+
 ## 1.9.0 — 8 décembre 2026
 
 La passerelle Treg : un service extérieur facultatif, appelé avec le compte de chacun, sous plafonds. Quatrième lot du Growth Engine.
