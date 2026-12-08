@@ -54,6 +54,9 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   croissance comptes <entreprise> | annuler <entreprise> <publication> | publier-dus | mesures <entreprise> | bilan <entreprise>   (relier un compte et programmer une publication se font dans l'interface, par toi)
   croissance concurrents <entreprise> | concurrent <entreprise> --nom "@compte" [--lien https://…] [--abonnes 12000] | repere <entreprise> <concurrent> --vues 90000 [--lien …] [--date AAAA-MM-JJ] [--accroche "…"] [--mecanisme "…"] | adapter <entreprise> <repère> [--angle "…"]
   croissance treg [etat|diagnostic|depenses|desactiver] | treg prix <outil> | relever <entreprise> <concurrent>   (relier Treg, régler les plafonds et accepter un prix au-dessus du seuil se font dans l'interface, par toi)
+  croissance ce-qui-marche <entreprise> | bilan-contenu <entreprise> <contenu> | noter-resultat <entreprise> <contenu> --date 2026-12-01 --vues 1200 [--heure 18:00] [--lien …] [--enregistrements 4] [--partages 2] [--commentaires 1] [--comptes-touches 900]
+  croissance essai creer <entreprise> --a <contenu> --b <contenu> --variable accroche|format|heure|legende|miniature|sujet --hypothese "…" [--indicateur vues] [--jours 7] [--ecart 20] | essai arreter <entreprise> --essai <id>
+  croissance reco suivre|ecarter <entreprise> --cle "<clé de la recommandation>"   (suivre prépare au plus un brouillon)
   croissance pub etat <entreprise> | pub relever <entreprise> [--periode 7j|30j|mois] | pub proposer <entreprise> --action pause|budget --campagne <id> [--valeur 12] [--nom "…"] [--raison "…"] | pub arret <entreprise>
       (relier le compte publicitaire, régler les garde-fous, approuver, créer une campagne et lever l'arrêt se font dans l'interface, par toi)
   croissance studio outils | installer-transcription | medias <entreprise> | importer <entreprise> <fichier> [--nom "…"] | transcrire <entreprise> <média>
@@ -414,7 +417,7 @@ async function principal() {
       if (sous === 'plan') return dire(s.proposerPlan(brain, ent, { du: date, appliquer: Boolean(opt.appliquer) }));
       if (sous === 'travaux') return dire(t.listerTravaux(brain, { entreprise: opt.entreprise !== true ? opt.entreprise : undefined }));
       if (sous === 'ouvrier') return dire(await t.ouvrier(brain));
-      if (['comptes', 'annuler', 'publier-dus', 'mesures', 'bilan', 'concurrents', 'concurrent', 'repere', 'adapter', 'relever', 'treg', 'pub'].includes(sous)) {
+      if (['comptes', 'annuler', 'publier-dus', 'mesures', 'bilan', 'concurrents', 'concurrent', 'repere', 'adapter', 'relever', 'treg', 'pub', 'ce-qui-marche', 'bilan-contenu', 'noter-resultat', 'essai', 'reco'].includes(sous)) {
         const co = await import('./lib/croissance/comptes.mjs');
         const pu = await import('./lib/croissance/publication.mjs');
         const ms = await import('./lib/croissance/mesures.mjs');
@@ -430,6 +433,17 @@ async function principal() {
         if (sous === 'repere') return dire(cc.ajouterRepere(brain, ent, { concurrent: id, lien: txt(opt.lien) || '', vues: txt(opt.vues), date: date || '', accroche: txt(opt.accroche) || '', mecanisme: txt(opt.mecanisme) || '' }));
         if (sous === 'adapter') return dire(cc.adapter(brain, ent, id, { angle: txt(opt.angle) || '' }));
         if (sous === 'relever') return dire(await cc.releverConcurrent(brain, ent, id));
+        if (['ce-qui-marche', 'bilan-contenu', 'noter-resultat', 'essai', 'reco'].includes(sous)) {
+          const it = await import('./lib/croissance/intelligence.mjs');
+          if (sous === 'ce-qui-marche') return dire(it.analyser(brain, ent));
+          if (sous === 'bilan-contenu') return dire(it.bilanContenu(brain, ent, id));
+          if (sous === 'noter-resultat') return dire(it.noterResultat(brain, ent, id, { date: date || '', heure: txt(opt.heure) || '12:00', lien: txt(opt.lien) || '', vues: txt(opt.vues), comptes_touches: txt(opt['comptes-touches']), enregistrements: txt(opt.enregistrements), partages: txt(opt.partages), commentaires: txt(opt.commentaires) }));
+          if (sous === 'essai' && ent === 'creer') return dire(it.creerEssai(brain, id, { hypothese: txt(opt.hypothese), variable: txt(opt.variable), a: txt(opt.a), b: txt(opt.b), indicateur: txt(opt.indicateur) || 'vues', jours: Number(txt(opt.jours) || 7), ecart_min: Number(txt(opt.ecart) || 20) }));
+          if (sous === 'essai' && ent === 'arreter') return dire(it.arreterEssai(brain, id, txt(opt.essai) || ''));
+          if (sous === 'reco' && ent === 'suivre') return dire(it.suivre(brain, id, txt(opt.cle) || ''));
+          if (sous === 'reco' && ent === 'ecarter') return dire(it.ecarter(brain, id, txt(opt.cle) || ''));
+          erreur('Commandes : croissance ce-qui-marche | bilan-contenu | noter-resultat | essai creer|arreter | reco suivre|ecarter');
+        }
         if (sous === 'pub') {
           const pb = await import('./lib/croissance/publicite.mjs');
           if (ent === 'etat') { const e = pb.etat(brain, id); return dire({ compte: e.compte, garde: e.garde, releve: e.releve, propositions: e.propositions, preparees: e.preparees }); }
@@ -478,7 +492,7 @@ async function principal() {
         if (action === 'attacher') return dire(mo.attacher(brain, se, sid, sval));
         erreur('Commandes : croissance studio outils | installer-transcription | medias | importer | archiver | transcrire | transcription | montage | montages | modifier | consigne | revenir | rendre | clips | clip | miniature | commenter | attacher');
       }
-      erreur('Commandes : croissance entreprises | ensemble | marque | regler | idees | campagne | campagnes | script | scripts | statut | decliner | tracer | semaine | planifier | retirer | plan | travaux | ouvrier | comptes | annuler | publier-dus | mesures | bilan | concurrents | concurrent | repere | adapter | relever | treg | pub | studio …');
+      erreur('Commandes : croissance entreprises | ensemble | marque | regler | idees | campagne | campagnes | script | scripts | statut | decliner | tracer | semaine | planifier | retirer | plan | travaux | ouvrier | comptes | annuler | publier-dus | mesures | bilan | concurrents | concurrent | repere | adapter | relever | treg | pub | ce-qui-marche | essai | reco | studio …');
       break;
     }
     case 'interface': {

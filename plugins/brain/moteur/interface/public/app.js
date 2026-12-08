@@ -945,7 +945,7 @@
     if (jeton !== cr.jeton) return undefined;
     const ent = base.entreprises.find((e) => e.id === cr.entreprise);
     if (!d.reglages.configure && cr.vue === 'semaine') cr.vue = 'reglages';
-    const onglets = h('div', { class: 'sous-onglets defile', role: 'group', 'aria-label': 'Parties' }, [['semaine', 'Semaine'], ['campagnes', 'Idées et campagnes'], ['studio', 'Studio'], ['publier', 'Publier'], ['concurrents', 'Concurrents'], ['publicite', 'Publicité'], ['marque', `Marque ${d.marque.remplies}/${d.marque.total}`], ['reglages', 'Réglages']]
+    const onglets = h('div', { class: 'sous-onglets defile', role: 'group', 'aria-label': 'Parties' }, [['semaine', 'Semaine'], ['campagnes', 'Idées et campagnes'], ['studio', 'Studio'], ['publier', 'Publier'], ['concurrents', 'Concurrents'], ['publicite', 'Publicité'], ['marche', 'Ce qui marche'], ['marque', `Marque ${d.marque.remplies}/${d.marque.total}`], ['reglages', 'Réglages']]
       .map(([id, nom]) => h('button', { type: 'button', 'aria-pressed': String(cr.vue === id), onclick: () => { cr.vue = id; cr.ouvert = ''; recharger(); } }, nom)));
     const tete = entete('Croissance', `${ent.nom}${ent.cockpit ? ' · cockpit relié' : ''}`, choix);
     const tous = [...d.semaine.jours.flatMap((j) => j.contenus), ...d.semaine.a_placer];
@@ -1351,6 +1351,78 @@
               h('td', { class: 'nombre' }, x.ecart !== null ? `× ${String(x.ecart).replace('.', ',')}` : '—')))))),
           h('p', { class: 'petit' }, b.fiable ? `« Par rapport à d'habitude » compare les vues à ta médiane (${val(b.mediane_vues)} vues sur ${b.echantillon} contenus).` : `La comparaison « par rapport à d'habitude » s'affichera à partir de 5 contenus mesurés (${b.echantillon} pour l'instant) : avant, elle ne voudrait rien dire.`)));
       return poser(tete, onglets, bandeauTravaux, h('div', { class: 'grille g-3' }, org.plateformes.map(carteCompte)), resultats);
+    }
+
+    // --- Ce qui marche : des constats comptés sur les contenus publiés, avec leur fiabilité, leurs preuves, et « observé » séparé de « supposé ».
+    if (cr.vue === 'marche') {
+      const an = await appel(`/api/croissance/intelligence?id=${encodeURIComponent(cr.entreprise)}`);
+      if (jeton !== cr.jeton) return undefined;
+      const couleur = { forte: 'ok', moyenne: 'ok', faible: '', insuffisante: 'retard' };
+      const badge = (f) => h('span', { class: `etiquette ${couleur[f] || ''}` }, an.fiabilites[f]);
+      const un = (r) => String(Math.round(r * 10) / 10).replace('.', ',');
+      const foisTxt = (r) => (r >= 1 ? `${un(r)} fois plus` : `${un(1 / r)} fois moins`);
+      const carteTete = h('section', { class: 'carte' },
+        h('div', { class: 'tete' }, h('h2', null, 'Sur quoi repose cette page'), badge(an.fiabilite)),
+        h('div', { class: 'tuiles' },
+          h('div', { class: 'tuile' }, h('strong', null, nombre(an.echantillon)), h('span', null, `contenu${an.echantillon > 1 ? 's' : ''} publié${an.echantillon > 1 ? 's' : ''} et mesuré${an.echantillon > 1 ? 's' : ''}${an.sans_mesure ? ` · ${an.sans_mesure} sans mesure` : ''}`)),
+          h('div', { class: 'tuile' }, h('strong', null, an.mediane_vues === null ? '—' : nombre(Math.round(an.mediane_vues))), h('span', null, 'vues pour ton contenu du milieu')),
+          h('div', { class: 'tuile' }, h('strong', null, nombre(an.recommandations.length)), h('span', null, `recommandation${an.recommandations.length > 1 ? 's' : ''}${an.ecartees ? ` · ${an.ecartees} écartée${an.ecartees > 1 ? 's' : ''}` : ''}`))),
+        an.message ? h('p', { class: 'alerte-ligne' }, an.message) : null,
+        h('p', { class: 'petit' }, `Tout est compté à partir de tes propres contenus, rien n'est deviné. « Observé » : ce que disent les chiffres. « Supposé » : l'explication probable, à vérifier. Une piste repose sur 3 ou 4 contenus ; à partir de 5 c'est assez fiable, à partir de 10 c'est fiable.`),
+        h('details', { class: 'guide' }, h('summary', null, 'Ce que cette page ne sait pas faire'), h('ul', null, an.limites.map((l) => h('li', null, l)))));
+      // Les recommandations
+      const carteRecos = h('section', { class: 'carte' }, h('h2', null, 'Recommandations'),
+        an.recommandations.length ? h('ul', { class: 'liste' }, an.recommandations.map((r) => h('li', { class: 'ligne' },
+          h('div', { class: 'corps' },
+            h('div', { class: 'titre' }, r.titre, ' ', h('span', { class: `etiquette ${couleur[r.fiabilite] || ''}` }, r.fiabilite_nom), r.etat === 'suivie' ? h('span', { class: 'etiquette ok' }, 'Gardée') : null),
+            h('div', { class: 'detail' }, h('strong', null, 'Observé : '), r.observe),
+            r.suppose ? h('div', { class: 'detail' }, h('strong', null, 'Supposé : '), r.suppose) : null,
+            h('div', { class: 'petit' }, `Repose sur : ${r.donnees.slice(0, 4).map((d) => `« ${d.titre} »${Number.isFinite(d.vues) ? ` (${nombre(d.vues)} vues)` : ''}`).join(', ')}${r.donnees.length > 4 ? ` et ${r.donnees.length - 4} autre${r.donnees.length > 5 ? 's' : ''}` : ''}.`)),
+          r.etat === 'suivie' ? null : h('button', { class: 'bouton plein', type: 'button', onclick: async () => { try { const x = await appel('/api/croissance/intelligence/suivre', { entreprise: cr.entreprise, cle: r.cle }); bulle(x.message); await recharger(); } catch (e) { bulle(e.message, true); } } }, r.action ? r.action.libelle : 'Je la garde'),
+          h('button', { class: 'relire', type: 'button', onclick: () => faire('/api/croissance/intelligence/ecarter', { cle: r.cle }, 'Recommandation écartée.') }, 'Écarter'))))
+          : h('p', { class: 'vide' }, an.echantillon < an.seuils.minimum ? 'Pas encore assez de contenus mesurés pour recommander quoi que ce soit.' : 'Rien ne se détache nettement pour l’instant : aucune recommandation, plutôt qu’une recommandation inventée.'));
+      // Les comparaisons, dimension par dimension
+      const utiles = an.dimensions.filter((d) => d.lignes.length > 1);
+      const carteDimensions = utiles.length ? h('section', { class: 'carte' }, h('h2', null, 'Les comparaisons'),
+        h('p', { class: 'petit' }, 'Chaque ligne est comparée à tous les autres contenus. Sans au moins 3 contenus de chaque côté, la comparaison n’est pas faite.'),
+        utiles.map((d) => h('div', { class: 'tableau-zone' }, h('table', { class: 'tableau' },
+          h('thead', null, h('tr', null, [d.nom, 'Contenus', 'Vues au milieu', 'Par rapport au reste', 'Fiabilité'].map((t) => h('th', null, t)))),
+          h('tbody', null, d.lignes.map((l) => h('tr', null, h('td', null, l.valeur_nom), h('td', { class: 'nombre' }, nombre(l.n)), h('td', { class: 'nombre' }, l.mediane === null ? '—' : nombre(Math.round(l.mediane))),
+            h('td', { class: 'nombre' }, l.rapport === null ? '—' : l.sens === 'pareil' ? `${foisTxt(l.rapport)} · pas de différence nette` : foisTxt(l.rapport)), h('td', null, badge(l.fiabilite))))))))) : null;
+      // Les essais A/B
+      const choix = () => h('select', { class: 'champ' }, an.choix.map((c) => h('option', { value: c.id }, `${c.titre} · ${c.format_nom}`)));
+      const eA = choix(); const eB = choix(); eA.setAttribute('aria-label', 'Contenu A'); eB.setAttribute('aria-label', 'Contenu B'); if (an.choix.length > 1) eB.value = an.choix[1].id;
+      const eHyp = h('input', { class: 'champ', type: 'text', maxlength: '300', placeholder: 'Ce que tu veux vérifier, en une phrase', 'aria-label': 'Hypothèse' });
+      const eVar = h('select', { class: 'champ', 'aria-label': 'Ce qui change' }, Object.entries(an.variables).map(([id, nom]) => h('option', { value: id }, `Ce qui change : ${nom.toLowerCase()}`)));
+      const eInd = h('select', { class: 'champ', 'aria-label': 'Chiffre qui départage' }, Object.entries(an.indicateurs).map(([id, nom]) => h('option', { value: id }, `Départagé par : ${nom.toLowerCase()}`)));
+      const eJours = h('input', { class: 'champ mini', type: 'text', inputmode: 'numeric', 'aria-label': 'Durée en jours' }); eJours.value = '7';
+      const etats = { conclu: ['Terminé', 'ok'], 'en-cours': ['En cours', ''], attente: ['En attente de publication', ''], 'sans-mesure': ['Sans mesure', 'retard'], abandonne: ['Arrêté', ''] };
+      const carteEssais = h('section', { class: 'carte' }, h('h2', null, 'Essais A/B'),
+        h('p', { class: 'petit' }, 'Deux contenus qui ne diffèrent que par une chose. Chacun est mesuré le même nombre de jours après sa publication, et un écart de moins de 20 % ne compte pas.'),
+        an.choix.length < 2 ? h('p', { class: 'vide' }, 'Il faut au moins deux contenus pour lancer un essai.') : h('div', { class: 'formulaire large' }, eHyp, eA, eB, eVar, eInd, eJours, h('span', { class: 'petit' }, 'jours'),
+          h('button', { class: 'bouton plein', type: 'button', onclick: () => faire('/api/croissance/intelligence/essai', { hypothese: eHyp.value, a: eA.value, b: eB.value, variable: eVar.value, indicateur: eInd.value, jours: eJours.value }, 'Essai créé.') }, 'Créer l’essai')),
+        an.essais.length ? h('ul', { class: 'liste' }, an.essais.map((e) => { const et = etats[e.resultat.etat] || [e.resultat.etat, '']; return h('li', { class: 'ligne' },
+          h('div', { class: 'corps' }, h('div', { class: 'titre' }, e.hypothese, ' ', h('span', { class: `etiquette ${et[1]}` }, et[0])),
+            h('div', { class: 'petit' }, `A : « ${e.a_titre} » · B : « ${e.b_titre} » · ${e.variable_nom.toLowerCase()} · ${e.indicateur_nom.toLowerCase()} à ${e.jours} jours`),
+            e.resultat.observe ? h('div', { class: 'detail' }, h('strong', null, 'Observé : '), e.resultat.observe) : null,
+            e.resultat.suppose ? h('div', { class: 'detail' }, h('strong', null, 'Supposé : '), e.resultat.suppose) : null),
+          ['en-cours', 'attente'].includes(e.resultat.etat) ? h('button', { class: 'relire', type: 'button', onclick: () => faire('/api/croissance/intelligence/essai-arreter', { id: e.id }, 'Essai arrêté.') }, 'Arrêter') : null); })) : null);
+      // Les contenus publiés et leur bilan
+      const zoneBilan = h('div', null);
+      const ouvrirBilan = async (c) => { try { const b = await appel(`/api/croissance/intelligence/contenu?id=${encodeURIComponent(cr.entreprise)}&contenu=${encodeURIComponent(c.declinaison)}`); zoneBilan.replaceChildren(h('div', { class: 'guide' }, h('strong', null, `Bilan de « ${b.titre} »`), h('ul', null, b.points.map((p) => h('li', null, p.observe, p.suppose ? h('span', { class: 'petit' }, ` Supposé : ${p.suppose}`) : null))), b.accroche ? h('p', { class: 'petit' }, `Accroche : « ${b.accroche} »`) : null)); zoneBilan.scrollIntoView({ block: 'nearest' }); } catch (e) { bulle(e.message, true); } };
+      const nChoix = choix(); nChoix.setAttribute('aria-label', 'Contenu publié à la main');
+      const nDate = h('input', { class: 'champ mini', type: 'date', 'aria-label': 'Jour de publication' });
+      const chiffre = (nom) => h('input', { class: 'champ mini', type: 'text', inputmode: 'numeric', placeholder: nom, 'aria-label': nom });
+      const nVues = chiffre('Vues'); const nEnr = chiffre('Enregistrements'); const nPart = chiffre('Partages');
+      const carteContenus = h('section', { class: 'carte' }, h('h2', null, 'Tes contenus publiés'),
+        an.contenus.length ? h('ul', { class: 'liste' }, an.contenus.map((c) => h('li', { class: 'ligne' },
+          h('div', { class: 'corps' }, h('div', { class: 'titre' }, c.titre), h('div', { class: 'detail' }, `${c.format_nom} · publié le ${new Date(c.publie_le).toLocaleDateString('fr-FR')}${c.a_la_main ? ' · noté à la main' : ''} · ${c.vues === null ? 'pas encore mesuré' : `${nombre(c.vues)} vues`}${c.ecart !== null ? ` · ${un(c.ecart)} fois ton contenu du milieu` : ''}`)),
+          h('button', { class: 'relire', type: 'button', onclick: () => ouvrirBilan(c) }, 'Bilan')))) : h('p', { class: 'vide' }, 'Aucun contenu publié pour l’instant.'),
+        zoneBilan,
+        h('details', { class: 'guide' }, h('summary', null, 'Noter les chiffres d’un contenu publié à la main'),
+          h('p', { class: 'petit' }, 'Pour un carrousel, un TikTok, un post : tout ce que Brain OS ne publie pas lui-même. Le jour de publication se donne la première fois ; ensuite, seulement les chiffres du jour.'),
+          an.choix.length ? h('div', { class: 'formulaire large' }, nChoix, nDate, nVues, nEnr, nPart, h('button', { class: 'bouton', type: 'button', onclick: () => faire('/api/croissance/intelligence/resultat', { id: nChoix.value, date: nDate.value, vues: nVues.value, enregistrements: nEnr.value, partages: nPart.value }, 'Chiffres notés.') }, 'Noter')) : h('p', { class: 'vide' }, 'Crée d’abord un contenu dans « Idées et campagnes ».')));
+      return poser(tete, onglets, carteTete, carteRecos, carteDimensions, carteEssais, carteContenus);
     }
 
     // --- Publicité : le compte Meta Ads de cette entreprise, ses garde-fous, ses campagnes. Lecture seule par défaut.

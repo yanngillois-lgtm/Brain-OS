@@ -48,6 +48,7 @@ import { annulerProgrammation, battement, programmer } from '../lib/croissance/p
 import { bilan as bilanOrganique } from '../lib/croissance/mesures.mjs';
 import { adapter as adapterRepere, ajouterConcurrent, ajouterRepere, releverConcurrent, retirerConcurrent, veille } from '../lib/croissance/concurrents.mjs';
 import * as pub from '../lib/croissance/publicite.mjs';
+import * as intel from '../lib/croissance/intelligence.mjs';
 import { activer as activerTreg, delier as delierTreg, diagnostic as diagnosticTreg, etat as etatTreg, reglerPlafonds, relier as relierTreg } from '../lib/croissance/passerelle.mjs';
 import { MODELES as MODELES_MINIATURE, creerMiniature, variantes as variantesMiniature } from '../lib/croissance/miniatures.mjs';
 
@@ -419,6 +420,8 @@ async function api(req, res, url) {
         campagnes: listerCampagnes(brain, ent), idees: ideesDisponibles(brain, ent), travaux: listerTravaux(brain, { entreprise: ent, jours: 2 }),
       });
     }
+    if (chemin === '/api/croissance/intelligence') return repondre(res, 200, intel.analyser(brain, url.searchParams.get('id') || ''));
+    if (chemin === '/api/croissance/intelligence/contenu') return repondre(res, 200, intel.bilanContenu(brain, url.searchParams.get('id') || '', url.searchParams.get('contenu') || ''));
     if (chemin === '/api/croissance/publicite') return repondre(res, 200, pub.etat(brain, url.searchParams.get('id') || ''));
     if (chemin === '/api/croissance/treg/diagnostic') return repondre(res, 200, await diagnosticTreg(brain));
     // L'Organique : comptes reliés (jamais le jeton), résultats et concurrents d'UNE entreprise.
@@ -567,6 +570,15 @@ async function api(req, res, url) {
     if (chemin === '/api/croissance/concurrent/retirer') return repondre(res, 200, retirerConcurrent(brain, ent, id));
     if (chemin === '/api/croissance/repere') return repondre(res, 200, ajouterRepere(brain, ent, { concurrent: id, lien: corps.lien || '', vues: corps.vues, date: corps.date || '', accroche: corps.accroche || '', mecanisme: corps.mecanisme || '' }));
     // La publicité : chaque route vient d'un clic de la personne (accord), et le moteur revérifie les garde-fous à chaque fois.
+    // Ce qui marche : des essais, des résultats notés à la main, des recommandations suivies ou écartées. Rien ne part à l'extérieur.
+    if (chemin.startsWith('/api/croissance/intelligence/')) {
+      const action = chemin.slice('/api/croissance/intelligence/'.length);
+      if (action === 'essai') return repondre(res, 200, intel.creerEssai(brain, ent, { hypothese: corps.hypothese, variable: String(corps.variable || ''), a: String(corps.a || ''), b: String(corps.b || ''), indicateur: String(corps.indicateur || 'vues'), jours: Number(corps.jours || 7), ecart_min: Number(corps.ecart_min || 20) }));
+      if (action === 'essai-arreter') return repondre(res, 200, intel.arreterEssai(brain, ent, id));
+      if (action === 'suivre') return repondre(res, 200, intel.suivre(brain, ent, String(corps.cle || '')));
+      if (action === 'ecarter') return repondre(res, 200, intel.ecarter(brain, ent, String(corps.cle || '')));
+      if (action === 'resultat') return repondre(res, 200, intel.noterResultat(brain, ent, id, { date: String(corps.date || ''), heure: String(corps.heure || '12:00'), lien: String(corps.lien || ''), vues: corps.vues, comptes_touches: corps.comptes_touches, enregistrements: corps.enregistrements, partages: corps.partages, commentaires: corps.commentaires }));
+    }
     if (chemin.startsWith('/api/croissance/pub/')) {
       const action = chemin.slice('/api/croissance/pub/'.length);
       if (action === 'relier') return repondre(res, 200, await pub.relier(brain, ent, String(corps.jeton || '').trim(), String(corps.compte || '')));

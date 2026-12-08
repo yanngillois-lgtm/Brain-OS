@@ -1,5 +1,40 @@
 [
   {
+    "version": "1.11.0",
+    "date": "2026-12-08",
+    "resume": "Ce qui marche : Brain OS compte sur tes propres contenus ce qui fait mieux que le reste, te dit jusqu'où t'y fier, et te propose des essais.",
+    "elements": [
+      {
+        "id": "ce-qui-marche",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Dans la page Croissance, l'onglet « Ce qui marche » : format, sujet, accroche, jour et heure comparés sur tes contenus publiés, avec une fiabilité affichée et les contenus cités.",
+        "actions": []
+      },
+      {
+        "id": "observe-suppose",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Chaque recommandation sépare ce qui est observé (les chiffres) de ce qui est supposé (l'explication, à vérifier). Suivre une recommandation prépare au plus un brouillon.",
+        "actions": []
+      },
+      {
+        "id": "essais",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Essais A/B entre deux contenus, bilan de chaque contenu, contenus à reprendre, et chiffres notés à la main pour ce que Brain OS ne publie pas lui-même.",
+        "actions": []
+      },
+      {
+        "id": "skill-ce-qui-marche",
+        "type": "nouveau",
+        "pack": "croissance",
+        "titre": "Skill « ce-qui-marche » : demande « qu'est-ce qui marche chez moi ? » ou « fais le bilan de ce reel ».",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.10.0",
     "date": "2026-12-08",
     "resume": "Publicité : relie ton compte publicitaire Meta, suis tes campagnes et tes dépenses, règle des plafonds, et garde un bouton d'arrêt d'urgence.",

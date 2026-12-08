@@ -143,6 +143,10 @@
           "resume": "Dit ce qui est programmé et ce qui est parti, relève les résultats, tient la liste des concurrents et transforme un contenu repéré en idée."
         },
         {
+          "nom": "ce-qui-marche",
+          "resume": "Dit ce qui marche pour une entreprise à partir de ses contenus mesurés, avec la fiabilité et les preuves, fait le bilan d'un contenu, lance un essai A/B, note des chiffres à la main."
+        },
+        {
           "nom": "publicite",
           "resume": "Lit tes campagnes Meta et tes dépenses, les explique, propose une pause ou un changement de budget que tu approuves, et sait tout mettre en pause en urgence."
         }

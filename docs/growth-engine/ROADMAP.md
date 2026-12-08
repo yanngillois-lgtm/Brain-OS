@@ -76,6 +76,8 @@ Critères : AC-14, AC-15 ; parcours E. Jamais de compte publicitaire réel dans 
 
 ## Lot 6 — Intelligence
 
+**Livré en partie en 1.11.0** : comparaisons par format, sujet, type d'accroche, jour et moment, avec fiabilité et contenus cités ; recommandations « observé / supposé » ; essais A/B ; bilan de chaque contenu ; contenus durables à reprendre ; passerelles organique → publicité et retour (des brouillons) ; chiffres notés à la main. **Pas faits** : comparaison par durée, analyse du texte des accroches par un modèle, comparaisons sur un autre chiffre que les vues, reprogrammation automatique (une reprise est un brouillon à relire). **Essayé seulement avec de faux contenus.**
+
 Ce qui marche pour chaque marque (accroches, sujets, formats, durées), avec un niveau de fiabilité ; essais A/B ; bilan de chaque contenu ; contenus durables à reprogrammer ; passerelles organique → publicité et retour.
 Critères : chaque recommandation cite ses données et distingue « observé » de « supposé ».
 

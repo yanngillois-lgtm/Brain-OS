@@ -1,5 +1,22 @@
 # Journal des versions
 
+## 1.11.0 — 8 décembre 2026
+
+Ce qui marche : Brain OS compte, sur tes propres contenus, ce qui fait mieux que le reste, et dit jusqu'où on peut s'y fier. Sixième lot du Growth Engine.
+
+- **L'onglet « Ce qui marche »** de la page Croissance. Tout est compté à partir des contenus publiés et mesurés de l'entreprise : aucun modèle ne devine, donc chaque chiffre se vérifie.
+- **Des comparaisons** par format, sujet, type d'accroche, jour et moment de publication : les vues du contenu du milieu de chaque groupe, face à tous les autres. Sans au moins 3 contenus de chaque côté, la comparaison n'est pas faite.
+- **Une fiabilité affichée partout** : pas assez de contenus (moins de 3) · piste (3 ou 4) · assez fiable (5 à 9) · fiable (10 ou plus).
+- **Des recommandations qui séparent « observé » et « supposé »** : l'observé donne les chiffres et cite les contenus sur lesquels il repose ; le supposé donne l'explication probable et dit qu'elle reste à vérifier. Quand plusieurs choses désignent exactement les mêmes contenus (tous tes reels parlent du même sujet), Brain OS le dit et ne tranche pas. Une piste ne sert jamais à déconseiller quelque chose.
+- **Essais A/B** : deux contenus, une seule chose qui change, un chiffre qui départage. Chacun est mesuré le même nombre de jours après sa publication ; un écart sous le seuil fixé au départ (20 %) donne « pas de différence nette ». Un essai gagné reste une piste.
+- **Le bilan de chaque contenu** : son rang, son écart à ton contenu du milieu, sa place dans son format, sa progression, ses enregistrements et partages pour 1 000 vues quand ils sont connus.
+- **Contenus durables** : un contenu de plus de 30 jours qui a fait au moins 1,5 fois ton contenu du milieu peut être repris. « Préparer une reprise » crée une copie en brouillon, qui repasse par ta relecture.
+- **Passerelles avec la publicité** : une vidéo qui a nettement mieux marché que d'habitude peut devenir une version publicité (un brouillon, aucune campagne n'est créée) ; une publicité préparée ici dont le taux de clic dépasse nettement tes autres campagnes peut devenir un reel.
+- **Noter des chiffres à la main** pour les contenus que Brain OS ne publie pas lui-même (carrousel, TikTok, post…), pour qu'ils entrent dans l'analyse.
+- Commandes : `brain croissance ce-qui-marche | bilan-contenu | noter-resultat | essai creer|arreter | reco suivre|ecarter`. Skill `ce-qui-marche` dans le pack Croissance. Suivre une recommandation prépare au plus un brouillon : rien n'est publié, rien n'est dépensé.
+- **Limites dites clairement** : la durée des vidéos n'est pas comparée (Brain OS ne la connaît pas pour chaque contenu publié). Le type d'accroche est classé automatiquement d'après ses mots et peut se tromper. Seules les vues servent aux comparaisons. Un écart entre deux groupes n'en donne pas la cause : c'est un comptage, pas une preuve statistique. Les essais comparent deux contenus publiés à des moments différents.
+- **Essayé seulement avec de faux contenus** : l'auteur n'a pas encore assez de contenus publiés et mesurés pour que la page dise quelque chose sur ses vrais comptes.
+
 ## 1.10.0 — 8 décembre 2026
 
 La publicité Meta : lire ses campagnes, tenir son budget, et ne laisser agir l'assistant que dans des limites réglées. Cinquième lot du Growth Engine.
