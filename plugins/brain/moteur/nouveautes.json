@@ -1,5 +1,33 @@
 [
   {
+    "version": "1.7.0",
+    "date": "2026-12-08",
+    "resume": "Le Studio : importe ou enregistre une vidéo, transcris-la sur ton ordinateur, monte un court avec sous-titres, découpe une longue vidéo en passages, fabrique tes miniatures, puis approuve le résultat.",
+    "elements": [
+      {
+        "id": "studio",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "L'onglet « Studio » de la page Croissance : médiathèque par entreprise, enregistreur (caméra ou écran, prompteur), transcription locale, montage court (silences coupés, cadre vertical, sous-titres, accroche), retouches demandées en mots simples, passages à extraire d'une longue vidéo, miniatures 1280 × 720, relecture avec commentaires. Rien n'est publié depuis cette page.",
+        "actions": []
+      },
+      {
+        "id": "studio-validation",
+        "type": "ameliore",
+        "pack": "essentiel",
+        "titre": "L'approbation d'un contenu porte maintenant sur le fichier exact que tu as vu : si la vidéo change ensuite, l'accord tombe.",
+        "actions": []
+      },
+      {
+        "id": "pack-croissance-studio",
+        "type": "nouveau",
+        "pack": "croissance",
+        "titre": "Le pack Croissance gagne le skill « studio » pour monter une vidéo en parlant à ton assistant.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.6.0",
     "date": "2026-12-08",
     "resume": "Croissance : ta semaine de contenu par entreprise. Une idée devient une campagne, chaque format a son script écrit dans ta voix, tu valides, tu places dans la semaine.",

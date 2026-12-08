@@ -432,4 +432,19 @@ input[type=date].champ, input[type=time].champ { color-scheme: dark; }
 .rubrique textarea.champ, .rubrique .champ { width: 100%; font-weight: 400; resize: vertical; }
 .reglage-ligne { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
 .formats { display: flex; gap: 8px 18px; flex-wrap: wrap; margin: 10px 0 14px; }
+.studio-scene { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; justify-items: center; margin: 12px 0; }
+.lecteur { max-width: 100%; height: auto; max-height: 62vh; border-radius: 12px; background: #000; }
+.lecteur-son { width: 100%; }
+.vignette { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; margin-bottom: 8px; }
+.bloc { border-top: 1px solid var(--trait); margin-top: 16px; padding-top: 14px; }
+.bloc h3 { margin: 0 0 8px; font-size: 1rem; }
+.transcription { max-height: 280px; overflow: auto; display: grid; gap: 6px; margin-bottom: 12px; }
+.phrase { display: flex; gap: 10px; align-items: baseline; }
+.phrase span { flex: 1; }
+.temps { font: inherit; font-variant-numeric: tabular-nums; color: var(--milieu); background: none; border: 0; cursor: pointer; padding: 0; min-width: 3.2em; text-align: left; }
+.prompteur { width: 100%; max-width: 760px; height: 190px; overflow: hidden; border: 1px solid var(--trait); border-radius: 12px; padding: 16px 20px; }
+.prompteur-texte { font-size: 1.7rem; line-height: 1.5; white-space: pre-wrap; padding-bottom: 190px; }
+.prise { display: grid; gap: 8px; justify-items: start; border-top: 1px solid var(--trait); padding-top: 12px; }
+.prise .lecteur { max-height: 260px; }
+.titre.barre { text-decoration: line-through; opacity: .6; }
 .campagne + .campagne { border-top: 1px solid var(--trait); padding-top: 16px; }

@@ -124,7 +124,7 @@
       "pour_qui": "Tu veux publier régulièrement pour une ou plusieurs entreprises, sans repartir de zéro chaque semaine.",
       "essayer": "Transforme ma dernière idée en reel et en carrousel",
       "plugin": "brain-croissance",
-      "resume": "Fiche de marque, idée transformée en campagne et en scripts, semaine de contenu par entreprise.",
+      "resume": "Fiche de marque, idée transformée en campagne et en scripts, semaine de contenu par entreprise, et le Studio pour monter tes vidéos.",
       "skills": [
         {
           "nom": "idee-en-campagne",
@@ -133,6 +133,10 @@
         {
           "nom": "plan-de-la-semaine",
           "resume": "Construit et tient la semaine de contenu de chaque entreprise : ce qui est prévu, ce qui manque pour tenir ton rythme, et un plan proposé."
+        },
+        {
+          "nom": "studio",
+          "resume": "Importe et transcrit une vidéo, monte un court (silences coupés, sous-titres, accroche), découpe une longue vidéo en passages, fabrique des miniatures."
         }
       ]
     },

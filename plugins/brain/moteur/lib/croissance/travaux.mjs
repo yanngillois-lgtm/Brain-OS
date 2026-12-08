@@ -93,6 +93,11 @@ async function executer(brain, t) {
     const { ecrireScripts } = await import('./campagnes.mjs');
     return ecrireScripts(brain, t.entreprise, t.entree.campagne);
   }
+  if (t.type === 'transcription') return (await import('./transcription.mjs')).transcrire(brain, t.entreprise, t.entree.media, { langue: t.entree.langue || 'fr' });
+  if (t.type === 'rendu') { const r = await (await import('./montage.mjs')).rendre(brain, t.entreprise, t.entree.montage); return { montage: r.montage.id, rendu: r.rendu.id, duree: r.rendu.duree }; }
+  if (t.type === 'consigne') { const r = await (await import('./montage.mjs')).appliquerConsigne(brain, t.entreprise, t.entree.montage, t.entree.consigne); return { montage: r.montage.id, version: r.montage.version, change: r.change, resume: r.resume }; }
+  if (t.type === 'clips') return (await import('./clips.mjs')).proposerClips(brain, t.entreprise, t.entree.media, { nombre: t.entree.nombre });
+  if (t.type === 'installer-transcription') { const r = await (await import('./outillage.mjs')).installerTranscription(); return { pret: r.pret }; }
   throw new ErreurBrain(`Je ne sais pas faire ce travail : ${t.type}.`);
 }
 

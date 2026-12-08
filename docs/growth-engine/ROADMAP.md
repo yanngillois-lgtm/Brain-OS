@@ -26,6 +26,8 @@ Critères : AC-01 à AC-05, AC-08, AC-15, AC-17, AC-18 (pour ce périmètre). Pa
 
 ## Lot 2 — Le Studio
 
+**Livré en 1.7.0** (tickets 2.1 à 2.9). Restes notés : calques libres dans les miniatures (trois modèles pour l'instant), recadrage vertical centré (pas encore de suivi du visage), passerelle vers `video-agent-skills` limitée à la détection et au renvoi vers ses skills.
+
 Importer, transcrire, monter un court, découper un long en clips, faire une miniature, relire et valider.
 
 | Ticket | Contenu |

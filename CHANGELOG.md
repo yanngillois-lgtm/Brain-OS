@@ -1,5 +1,22 @@
 # Journal des versions
 
+## 1.7.0 — 8 décembre 2026
+
+Le Studio : de la vidéo brute au contenu approuvé. Deuxième lot du Growth Engine.
+
+- **L'onglet « Studio »** de la page Croissance, entreprise par entreprise.
+- **La médiathèque** : importer un fichier (il est copié, l'original ne bouge pas), durée, taille, orientation, droits (« à vérifier » par défaut), étiquettes. Les fichiers vivent dans `02_partage/mediatheque/<entreprise>/studio/` ; les vidéos ne partent pas dans la sauvegarde GitHub.
+- **L'enregistreur** dans le navigateur : caméra ou écran, micro, prompteur qui fait défiler le script du contenu choisi, plusieurs prises, on garde celles qu'on veut.
+- **La transcription sur l'ordinateur** (whisper.cpp), mot par mot : rien ne part sur Internet. Installation en un clic (environ 500 Mo, une fois). Une phrase mal entendue se corrige.
+- **Le montage court** : silences coupés, cadre vertical, carré ou horizontal, sous-titres incrustés, titre d'accroche, son mis au bon niveau. La vidéo d'origine n'est jamais modifiée. Chaque changement est une version, on peut revenir en arrière.
+- **Une retouche en mots simples** (« enlève l'intro », « garde 30 secondes ») : l'assistant prépare une nouvelle version, à relire.
+- **Du long au court** : l'assistant lit la transcription et propose des passages qui se comprennent seuls, notés sur 100 ; chaque passage retenu devient un montage relié à sa vidéo d'origine.
+- **Les miniatures** 1280 × 720 : l'image choisie dans la vidéo, un texte, trois modèles, la couleur de l'entreprise.
+- **La relecture** : commentaires à un instant de la vidéo, « faire appliquer mes remarques », puis rattachement au contenu de la semaine.
+- **L'approbation porte sur le fichier vu** : son empreinte est gardée ; si le fichier change ensuite, l'accord tombe et le contenu ne peut plus être programmé.
+- Les rendus et transcriptions tournent en tâche de fond, un seul à la fois ; fermer la page ne les arrête pas.
+- Outils attendus sur l'ordinateur : ffmpeg (le moteur dit comment l'installer). Commandes `brain croissance studio …`. Skill `studio` dans le pack Croissance.
+
 ## 1.6.0 — 8 décembre 2026
 
 Croissance : la semaine de contenu de chaque entreprise. Premier lot du Growth Engine (voir `docs/growth-engine/`).

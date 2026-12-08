@@ -38,6 +38,12 @@ import { OBJECTIFS, PLATEFORMES, RUBRIQUES, SOURCES_PUB, ecrireMarque, entrepris
 import { FORMATS, NOMS_STATUTS, STATUTS, STATUTS_A_COTE, changerStatut, creerCampagne, decliner, dupliquer, ecrireScript, listerCampagnes, valider as validerContenu } from '../lib/croissance/campagnes.mjs';
 import { ideesDisponibles, planifier, proposerPlan, retirerDuPlan, semaine as semaineContenu, vueEnsemble } from '../lib/croissance/semaine.mjs';
 import { deposer as deposerTravail, lancerOuvrier, listerTravaux, relancer as relancerTravail } from '../lib/croissance/travaux.mjs';
+import { outils as outilsStudio } from '../lib/croissance/outillage.mjs';
+import { DROITS, EXTENSIONS, TYPES_MIME, archiverMedia, cheminMedia, listerMedias, modifierMedia, recevoir as recevoirMedia, trouverMedia } from '../lib/croissance/medias.mjs';
+import { corrigerPhrase, lireTranscription } from '../lib/croissance/transcription.mjs';
+import { CADRES, attacher as attacherMontage, commenter, couleurStudio, creerMontage, listerCommentaires, listerMontages, modifierMontage, reglerStudio, revenirVersion, traiterCommentaire, trouverMontage } from '../lib/croissance/montage.mjs';
+import { ecarterClip, listerClips, retenirClip } from '../lib/croissance/clips.mjs';
+import { MODELES as MODELES_MINIATURE, creerMiniature, variantes as variantesMiniature } from '../lib/croissance/miniatures.mjs';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ICI, 'public');
@@ -62,12 +68,12 @@ const hotes = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
 const origines = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
 
 const ENTETES = {
-  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'no-referrer',
   'Cache-Control': 'no-store',
-  'Permissions-Policy': 'microphone=(self), camera=(), geolocation=()',
+  'Permissions-Policy': 'microphone=(self), camera=(self), display-capture=(self), geolocation=()',
 };
 
 function repondre(res, statut, corps, type = 'application/json; charset=utf-8') {
@@ -76,6 +82,20 @@ function repondre(res, statut, corps, type = 'application/json; charset=utf-8') 
   res.end(donnees);
 }
 const refuser = (res, statut, message) => repondre(res, statut, { erreur: message });
+/** Envoie un fichier lourd par morceaux (le lecteur vidéo demande des tranches pour se déplacer dans la vidéo). */
+function envoyerFichier(req, res, fichier, type) {
+  const taille = fs.statSync(fichier).size;
+  const m = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || ''));
+  let debut = 0; let fin = taille - 1; let statut = 200;
+  if (m && (m[1] || m[2])) {
+    debut = m[1] ? Number(m[1]) : Math.max(0, taille - Number(m[2])); fin = m[1] && m[2] ? Math.min(Number(m[2]), taille - 1) : taille - 1; statut = 206;
+    if (debut > fin || debut >= taille) { res.writeHead(416, { ...ENTETES, 'Content-Range': `bytes */${taille}` }); return res.end(); }
+  }
+  res.writeHead(statut, { ...ENTETES, 'Content-Type': type, 'Content-Length': fin - debut + 1, 'Accept-Ranges': 'bytes', ...(statut === 206 ? { 'Content-Range': `bytes ${debut}-${fin}/${taille}` } : {}) });
+  const flux = fs.createReadStream(fichier, { start: debut, end: fin });
+  flux.on('error', () => res.destroy());
+  return flux.pipe(res);
+}
 
 function memeCode(recu) {
   const a = Buffer.from(String(recu || '')); const b = Buffer.from(code);
@@ -393,6 +413,27 @@ async function api(req, res, url) {
         campagnes: listerCampagnes(brain, ent), idees: ideesDisponibles(brain, ent), travaux: listerTravaux(brain, { entreprise: ent, jours: 2 }),
       });
     }
+    // Le Studio : médias, montages, passages et miniatures d'UNE entreprise.
+    if (chemin === '/api/croissance/studio') {
+      const ent = url.searchParams.get('id') || '';
+      const montages = listerMontages(brain, ent);
+      return repondre(res, 200, {
+        outils: (({ video, transcription, atelier }) => ({ video: { pret: video.pret, aide: video.aide }, transcription: { pret: transcription.pret, aide: transcription.aide }, atelier }))(outilsStudio()),
+        medias: listerMedias(brain, ent), montages: montages.map((m) => ({ ...m, commentaires: listerCommentaires(brain, ent, m.id) })), clips: listerClips(brain, ent),
+        cadres: Object.entries(CADRES).map(([id, c]) => ({ id, nom: c.nom })), modeles: Object.entries(MODELES_MINIATURE).map(([id, c]) => ({ id, nom: c.nom })), droits: DROITS,
+        couleur: couleurStudio(brain, ent), travaux: listerTravaux(brain, { entreprise: ent, jours: 2 }), extensions: Object.keys(EXTENSIONS),
+      });
+    }
+    if (chemin === '/api/croissance/studio/transcription') {
+      const t = lireTranscription(brain, url.searchParams.get('id') || '', url.searchParams.get('media') || '');
+      return repondre(res, 200, t ? { langue: t.langue, phrases: t.phrases, texte: t.texte } : { phrases: [], texte: '' });
+    }
+    if (chemin === '/api/croissance/media') {
+      const ent = url.searchParams.get('entreprise') || '';
+      const media = trouverMedia(brain, ent, url.searchParams.get('id') || '');
+      const fichier = cheminMedia(brain, ent, media);
+      return envoyerFichier(req, res, fichier, TYPES_MIME[path.extname(fichier).toLowerCase()] || 'application/octet-stream');
+    }
     if (chemin === '/api/tri') return repondre(res, 200, { comptes: etatTri({ recherche: url.searchParams.get('recherche') || '', max: Number(url.searchParams.get('max')) || 300 }), erreurs: triErreurs });
     if (chemin === '/api/courrier/message') return repondre(res, 200, await lireMessage(url.searchParams.get('compte') || '', url.searchParams.get('id') || ''));
     if (chemin === '/api/relance') return repondre(res, 200, repondreRelance(brain, url.searchParams.get('id') || '', 'montrer'));
@@ -407,6 +448,12 @@ async function api(req, res, url) {
   if (chemin === '/api/voix/ecouter') {
     const son = await lireCorps(req, 20 * 1024 * 1024);
     return repondre(res, 200, { texte: await ecouter(son) });
+  }
+  // Un fichier envoyé par le navigateur (import ou prise de l'enregistreur) : écrit sur le disque au fil de l'eau.
+  if (chemin === '/api/croissance/studio/televerser') {
+    const p = url.searchParams;
+    const m = await recevoirMedia(brain, p.get('entreprise') || '', req, { nom: String(p.get('nom') || 'media').slice(0, 160), ext: String(p.get('ext') || '').toLowerCase(), origine: p.get('origine') === 'enregistrement' ? 'enregistrement' : 'import', taille: Number(req.headers['content-length']) || 0, declinaison: /^dc-\d+$/.test(p.get('contenu') || '') ? p.get('contenu') : '' });
+    return repondre(res, 200, m);
   }
   const corps = await lireJsonCorps(req);
   if (chemin === '/api/demande') {
@@ -497,6 +544,29 @@ async function api(req, res, url) {
     if (chemin === '/api/croissance/retirer') return repondre(res, 200, retirerDuPlan(brain, ent, id));
     if (chemin === '/api/croissance/plan') return repondre(res, 200, proposerPlan(brain, ent, { du: corps.du || undefined, appliquer: Boolean(corps.appliquer) }));
     if (chemin === '/api/croissance/travail/relancer') { const t = relancerTravail(brain, id); lancerOuvrier(brain); return repondre(res, 200, t); }
+    if (chemin.startsWith('/api/croissance/studio/')) {
+      const action = chemin.slice('/api/croissance/studio/'.length);
+      const travail = (type, titre, entree) => { const t = deposerTravail(brain, { type, entreprise: ent, titre, entree }); lancerOuvrier(brain); return repondre(res, 200, t); };
+      const nombre = (v) => (v === '' || v === null || v === undefined || !Number.isFinite(Number(v)) ? undefined : Number(v));
+      if (action === 'installer-transcription') return travail('installer-transcription', 'Installer la transcription', {});
+      if (action === 'media') return repondre(res, 200, modifierMedia(brain, ent, id, corps.changement && typeof corps.changement === 'object' ? corps.changement : {}));
+      if (action === 'archiver') return repondre(res, 200, archiverMedia(brain, ent, id));
+      if (action === 'transcrire') { const m = trouverMedia(brain, ent, id); if (!outilsStudio().transcription.pret) throw new ErreurBrain(outilsStudio().transcription.aide); return travail('transcription', `Transcrire : ${m.nom}`, { media: m.id, langue: /^[a-z]{2}$/.test(corps.langue || '') ? corps.langue : 'fr' }); }
+      if (action === 'phrase') return repondre(res, 200, corrigerPhrase(brain, ent, id, Number(corps.index), corps.texte));
+      if (action === 'montage') return repondre(res, 200, await creerMontage(brain, ent, { media: id, titre: corps.titre, cadre: corps.cadre || 'vertical', de: nombre(corps.de), a: nombre(corps.a), accroche: corps.accroche, couper_silences: corps.couper_silences !== false, declinaison: typeof corps.contenu === 'string' ? corps.contenu : '' }));
+      if (action === 'modifier') return repondre(res, 200, modifierMontage(brain, ent, id, corps.changement && typeof corps.changement === 'object' ? corps.changement : {}));
+      if (action === 'revenir') return repondre(res, 200, revenirVersion(brain, ent, id, corps.version));
+      if (action === 'rendre') { const m = trouverMontage(brain, ent, id); return travail('rendu', `Rendu : ${m.titre} (v${m.version})`, { montage: m.id, version: m.version }); }
+      if (action === 'consigne') { const m = trouverMontage(brain, ent, id); const texte = String(corps.texte || '').trim().slice(0, 1000); if (!texte) throw new ErreurBrain('Dis ce que tu veux changer.'); return travail('consigne', `Retouche : ${m.titre}`, { montage: m.id, consigne: texte, version: m.version }); }
+      if (action === 'clips') { const m = trouverMedia(brain, ent, id); if (!m.transcrit) throw new ErreurBrain('Transcris d\'abord cette vidéo.'); return travail('clips', `Chercher les passages : ${m.nom}`, { media: m.id, nombre: nombre(corps.nombre) || 6, essai: Date.now() }); }
+      if (action === 'clip-retenir') return repondre(res, 200, await retenirClip(brain, ent, id, { cadre: corps.cadre || 'vertical' }));
+      if (action === 'clip-ecarter') return repondre(res, 200, ecarterClip(brain, ent, id));
+      if (action === 'miniature') { const o = { media: id, t: nombre(corps.t), texte: corps.texte, couleur: corps.couleur }; return repondre(res, 200, corps.variantes ? await variantesMiniature(brain, ent, o) : [await creerMiniature(brain, ent, { ...o, modele: corps.modele || 'bandeau' })]); }
+      if (action === 'commenter') return repondre(res, 200, commenter(brain, ent, id, { t: nombre(corps.t) || 0, texte: corps.texte }));
+      if (action === 'commentaire') return repondre(res, 200, traiterCommentaire(brain, ent, id, corps.traite !== false));
+      if (action === 'attacher') return repondre(res, 200, attacherMontage(brain, ent, id, String(corps.contenu || '')));
+      if (action === 'couleur') return repondre(res, 200, reglerStudio(brain, ent, { couleur: corps.couleur }));
+    }
   }
   if (chemin === '/api/courrier/reglages') return repondre(res, 200, reglerCourrier(brain, { mode: corps.mode, analyse_auto: corps.analyse_auto }));
   if (chemin === '/api/courrier/analyser') return repondre(res, 200, await analyserCourrier(brain, { max: 25 }));
@@ -517,7 +587,8 @@ const serveur = http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://127.0.0.1:${port}`);
     if (url.pathname.startsWith('/api/')) {
       if (req.headers.origin && !origines.has(req.headers.origin)) return refuser(res, 403, 'Origine refusée.');
-      if (!memeCode(req.headers['x-brain-code'])) return refuser(res, 401, 'Code d\'accès manquant ou périmé. Rouvre le lien affiché au lancement de l\'interface.');
+      const lecture = req.method === 'GET' && url.pathname === '/api/croissance/media' && memeCode(url.searchParams.get('code'));
+      if (!lecture && !memeCode(req.headers['x-brain-code'])) return refuser(res, 401, 'Code d\'accès manquant ou périmé. Rouvre le lien affiché au lancement de l\'interface.');
       return await api(req, res, url);
     }
     if (req.method !== 'GET') return refuser(res, 405, 'Méthode refusée.');

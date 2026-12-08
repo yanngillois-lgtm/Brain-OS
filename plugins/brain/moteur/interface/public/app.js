@@ -905,7 +905,7 @@
   }
 
   // ---------- Croissance : la marque, les campagnes et la semaine de contenu, entreprise par entreprise ----------
-  const cr = { entreprise: garde.lire('croissance-entreprise', ''), vue: 'semaine', du: '', ouvert: '', plan: null, base: null, jeton: 0 };
+  const cr = { entreprise: garde.lire('croissance-entreprise', ''), vue: 'semaine', du: '', ouvert: '', plan: null, base: null, jeton: 0, studio: { media: '', montage: '', filtre: '', enregistreur: false, contenu: '', flux: null } };
   const nomJour = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' });
   const zoneTexte = (valeur, lignes, aide) => { const t = h('textarea', { class: 'champ', rows: String(lignes), placeholder: aide || '', maxlength: '20000' }); t.value = valeur || ''; return t; };
   const jauge = (fait, objectif) => { const j = h('div', { class: 'jauge' }, h('i')); j.firstChild.style.width = `${objectif ? Math.min(100, Math.round((fait / objectif) * 100)) : 0}%`; return j; };
@@ -944,13 +944,13 @@
     if (jeton !== cr.jeton) return undefined;
     const ent = base.entreprises.find((e) => e.id === cr.entreprise);
     if (!d.reglages.configure && cr.vue === 'semaine') cr.vue = 'reglages';
-    const onglets = h('div', { class: 'sous-onglets defile', role: 'group', 'aria-label': 'Parties' }, [['semaine', 'Semaine'], ['campagnes', 'Idées et campagnes'], ['marque', `Marque ${d.marque.remplies}/${d.marque.total}`], ['reglages', 'Réglages']]
+    const onglets = h('div', { class: 'sous-onglets defile', role: 'group', 'aria-label': 'Parties' }, [['semaine', 'Semaine'], ['campagnes', 'Idées et campagnes'], ['studio', 'Studio'], ['marque', `Marque ${d.marque.remplies}/${d.marque.total}`], ['reglages', 'Réglages']]
       .map(([id, nom]) => h('button', { type: 'button', 'aria-pressed': String(cr.vue === id), onclick: () => { cr.vue = id; cr.ouvert = ''; recharger(); } }, nom)));
     const tete = entete('Croissance', `${ent.nom}${ent.cockpit ? ' · cockpit relié' : ''}`, choix);
     const tous = [...d.semaine.jours.flatMap((j) => j.contenus), ...d.semaine.a_placer];
     const enCours = d.travaux.filter((t) => ['attente', 'en-cours'].includes(t.etat));
     // Un travail tourne (l'assistant écrit) : la page se remet à jour toute seule tant qu'on y reste.
-    if (enCours.length) setTimeout(() => { if (jeton === cr.jeton && etat.onglet === 'croissance' && !cr.ouvert) recharger(); }, 5000);
+    if (enCours.length && cr.vue !== 'studio') setTimeout(() => { if (jeton === cr.jeton && etat.onglet === 'croissance' && !cr.ouvert) recharger(); }, 5000);
     const bandeauTravaux = d.travaux.length ? h('section', { class: 'carte' }, h('h2', null, 'Ce que fait ton assistant'), h('ul', { class: 'liste' }, d.travaux.slice(0, 5).map((t) => h('li', { class: 'ligne' },
       h('div', { class: 'corps' }, h('div', { class: 'titre' }, t.titre || t.type),
         h('div', { class: 'detail' }, t.etat === 'termine' ? `Terminé${t.resultat && t.resultat.ecrits ? ` : ${t.resultat.ecrits} script${t.resultat.ecrits > 1 ? 's' : ''} à valider` : ''}` : t.etat === 'echec' ? `Échec après ${t.essais} essais : ${t.erreur}` : t.etat === 'en-cours' ? 'En cours…' : t.erreur ? `Nouvel essai à ${heureDe(t.prochain_essai)} : ${t.erreur}` : 'En attente…')),
@@ -977,6 +977,7 @@
         (dec.accroches || []).length ? h('div', null, h('p', { class: 'petit' }, 'Accroches proposées'), h('ul', null, dec.accroches.map((a) => h('li', null, a)))) : null,
         script,
         fige ? h('p', { class: 'petit' }, 'Ce script est validé. Pour le réécrire, passe l\'étape à « À corriger ».') : null,
+        dec.montage ? h('div', { class: 'bas reglage-ligne' }, h('span', { class: 'petit' }, dec.statut === 'revue' ? 'Une vidéo est rattachée : regarde-la avant de valider.' : 'Une vidéo est rattachée à ce contenu.'), h('button', { class: 'bouton', type: 'button', onclick: () => { cr.vue = 'studio'; cr.studio.montage = dec.montage; cr.studio.media = ''; cr.ouvert = ''; recharger(); } }, 'Voir la vidéo')) : null,
         h('div', { class: 'bas' },
           !fige ? h('button', { class: 'bouton', type: 'button', onclick: () => faire('/api/croissance/script', { id: dec.id, script: script.value }, 'Script enregistré : il attend ta validation.') }, 'Enregistrer le script') : null,
           !fige && camp ? h('button', { class: 'bouton', type: 'button', onclick: () => faire('/api/croissance/scripts', { campagne: camp.id }, 'Ton assistant écrit. Tu peux fermer la page : il continue.') }, dec.script ? 'Faire réécrire par mon assistant' : 'Faire écrire par mon assistant') : null,
@@ -1053,6 +1054,233 @@
               c.declinaisons.some((x) => ['script-a-produire', 'a-corriger'].includes(x.statut)) ? h('button', { class: 'relire', type: 'button', onclick: () => faire('/api/croissance/scripts', { campagne: c.id }, 'Ton assistant écrit les scripts manquants.') }, 'Faire écrire les scripts manquants') : null),
             h('div', { class: 'grille g-3' }, c.declinaisons.map((x) => carteContenu(commeCarte(x)))))))
             : h('p', { class: 'vide' }, 'Pas encore de campagne.'))));
+    }
+
+    // --- Studio : médias, montage, passages, miniatures, enregistreur
+    if (cr.vue === 'studio') {
+      const st = cr.studio;
+      const s = await appel(`/api/croissance/studio?id=${encodeURIComponent(cr.entreprise)}`);
+      if (jeton !== cr.jeton) return undefined;
+      const lien = (id) => `/api/croissance/media?entreprise=${encodeURIComponent(cr.entreprise)}&id=${encodeURIComponent(id)}&code=${code}`;
+      const mmss = (t) => { const n = Math.max(0, Math.round(Number(t) || 0)); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; };
+      const poids = (o) => (o > 1e9 ? `${(o / 1e9).toFixed(1)} Go` : o > 1e6 ? `${Math.round(o / 1e6)} Mo` : `${Math.max(1, Math.round(o / 1e3))} Ko`);
+      const NOMS_DROITS = { 'a-moi': 'À moi', licence: 'Sous licence', 'a-verifier': 'Droits à vérifier' };
+      const NOMS_ORIGINE = { import: 'Importé', enregistrement: 'Prise', rendu: 'Rendu', miniature: 'Miniature' };
+      const media = st.media ? s.medias.find((m) => m.id === st.media) : null;
+      const montage = st.montage ? s.montages.find((m) => m.id === st.montage) : null;
+      const contenus = d.campagnes.flatMap((c) => c.declinaisons.map((x) => ({ ...x, campagne_titre: c.titre })));
+      const arreterFlux = () => { if (st.flux) { st.flux.getTracks().forEach((p) => p.stop()); st.flux = null; } };
+      if (!st.enregistreur) arreterFlux();
+      // Un travail tourne (transcription, rendu…) : on regarde sans redessiner la page, et on la remet à jour quand il finit.
+      const actifs = s.travaux.filter((t) => ['attente', 'en-cours'].includes(t.etat)).length;
+      if (actifs) {
+        const veiller = () => setTimeout(async () => {
+          if (jeton !== cr.jeton || etat.onglet !== 'croissance' || cr.vue !== 'studio') return;
+          try { const n = await appel(`/api/croissance/studio?id=${encodeURIComponent(cr.entreprise)}`); if (jeton !== cr.jeton) return; if (n.travaux.filter((t) => ['attente', 'en-cours'].includes(t.etat)).length !== actifs && !st.enregistreur) { recharger(); return; } } catch { /* on réessaie */ }
+          veiller();
+        }, 4000);
+        veiller();
+      }
+      const resultat = (t) => { const r = t.resultat || {}; return t.type === 'transcription' ? `${r.mots || 0} mots` : t.type === 'rendu' ? `vidéo de ${mmss(r.duree)}` : t.type === 'clips' ? `${r.clips || 0} passage${r.clips > 1 ? 's' : ''} proposé${r.clips > 1 ? 's' : ''}` : t.type === 'consigne' ? (r.resume || (r.change ? 'nouvelle version' : 'rien à changer')) : ''; };
+      const travauxStudio = s.travaux.filter((t) => t.type !== 'scripts');
+      const bandeau = travauxStudio.length ? h('section', { class: 'carte' }, h('h2', null, 'En cours dans le Studio'), h('ul', { class: 'liste' }, travauxStudio.slice(0, 5).map((t) => h('li', { class: 'ligne' },
+        h('div', { class: 'corps' }, h('div', { class: 'titre' }, t.titre || t.type),
+          h('div', { class: 'detail' }, t.etat === 'termine' ? `Terminé${resultat(t) ? ` : ${resultat(t)}` : ''}` : t.etat === 'echec' ? `Échec : ${t.erreur}` : t.etat === 'en-cours' ? 'En cours… tu peux fermer la page, ça continue.' : t.erreur ? `Nouvel essai bientôt : ${t.erreur}` : 'En attente')),
+        t.etat === 'echec' ? h('button', { class: 'bouton', type: 'button', onclick: () => faire('/api/croissance/travail/relancer', { id: t.id }, 'C\'est relancé.') }, 'Réessayer') : null)))) : null;
+
+      const outils = [
+        !s.outils.video.pret ? h('p', { class: 'alerte-ligne' }, s.outils.video.aide) : null,
+        !s.outils.transcription.pret ? h('div', { class: 'bas reglage-ligne' }, h('span', { class: 'petit' }, s.outils.transcription.aide),
+          h('button', { class: 'bouton', type: 'button', onclick: () => { if (window.confirm('Installer la transcription ?\n\nTon ordinateur télécharge le programme officiel whisper.cpp et un modèle de parole (environ 500 Mo, une seule fois). C\'est gratuit, et ensuite rien ne part sur Internet.')) faire('/api/croissance/studio/installer-transcription', {}, 'Installation lancée : quelques minutes.'); } }, 'Installer la transcription')) : null,
+      ].filter(Boolean);
+
+      const envoyer = async (fichier, { nom, ext, origine, contenu }) => {
+        const q = new URLSearchParams({ entreprise: cr.entreprise, nom, ext, origine }); if (contenu) q.set('contenu', contenu);
+        let r;
+        try { r = await fetch(`/api/croissance/studio/televerser?${q}`, { method: 'POST', headers: { 'x-brain-code': code, 'content-type': 'application/octet-stream' }, body: fichier }); } catch { throw new Error('L\'envoi a été interrompu.'); }
+        if (!r.ok) { let m = 'L\'envoi a échoué.'; try { m = (await r.json()).erreur || m; } catch { /* pas de détail */ } throw new Error(m); }
+        return r.json();
+      };
+
+      // --- L'enregistreur : caméra ou écran, micro, prompteur, plusieurs prises
+      const enregistreur = () => {
+        const source = h('select', { class: 'champ mini', 'aria-label': 'Source' }, h('option', { value: 'camera' }, 'Caméra + micro'), h('option', { value: 'ecran' }, 'Écran + micro'));
+        const pour = h('select', { class: 'champ mini', 'aria-label': 'Contenu' }, h('option', { value: '' }, 'Sans prompteur'), contenus.filter((x) => x.script).map((x) => h('option', { value: x.id }, `${x.titre} · ${(base.formats.find((f) => f.id === x.format) || {}).nom || x.format}`)));
+        pour.value = st.contenu || '';
+        const vitesse = h('input', { type: 'range', min: '10', max: '80', value: '30', 'aria-label': 'Vitesse du prompteur' });
+        const apercu = h('video', { class: 'lecteur', muted: true, playsinline: true });
+        const texte = h('div', { class: 'prompteur-texte' }); const prompteur = h('div', { class: 'prompteur' }, texte);
+        const ecrire = () => { const x = contenus.find((c) => c.id === pour.value); texte.textContent = x ? x.script : ''; prompteur.hidden = !x; prompteur.scrollTop = 0; st.contenu = pour.value; };
+        pour.addEventListener('change', ecrire); ecrire();
+        const etatPrise = h('span', { class: 'petit' }, 'Prêt.');
+        const demarrer = h('button', { class: 'bouton plein', type: 'button' }, 'Démarrer la prise');
+        const arreter = h('button', { class: 'bouton', type: 'button', disabled: true }, 'Arrêter');
+        const prises = h('div', { class: 'pile' });
+        let enregistreurMedia = null; let morceaux = []; let defile = null; let debut = 0; let chrono = null; let numero = 0;
+        const ouvrir = async () => {
+          arreterFlux();
+          if (source.value === 'ecran') {
+            const ecran = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+            let micro = null; try { micro = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { /* sans micro */ }
+            st.flux = new MediaStream([...ecran.getVideoTracks(), ...(micro ? micro.getAudioTracks() : [])]);
+          } else st.flux = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: true });
+          apercu.srcObject = st.flux; await apercu.play().catch(() => {});
+        };
+        demarrer.addEventListener('click', async () => {
+          try { await ouvrir(); } catch { bulle('Je n\'ai pas accès à la caméra, au micro ou à l\'écran. Autorise-les quand le navigateur le demande.', true); return; }
+          const type = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'].find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+          if (!type) { bulle('Ce navigateur ne sait pas enregistrer.', true); arreterFlux(); return; }
+          morceaux = []; enregistreurMedia = new MediaRecorder(st.flux, { mimeType: type });
+          enregistreurMedia.ondataavailable = (e) => { if (e.data && e.data.size) morceaux.push(e.data); };
+          enregistreurMedia.onstop = () => {
+            clearInterval(defile); clearInterval(chrono); arreterFlux(); apercu.srcObject = null;
+            demarrer.disabled = false; arreter.disabled = true; etatPrise.textContent = 'Prise terminée : garde-la ou refais-en une.';
+            const blob = new Blob(morceaux, { type }); numero += 1; const n = numero; const adresse = URL.createObjectURL(blob);
+            const x = contenus.find((c) => c.id === pour.value);
+            const garder = h('button', { class: 'bouton plein', type: 'button' }, 'Garder cette prise');
+            const carte = h('div', { class: 'prise' }, h('video', { class: 'lecteur', src: adresse, controls: true, playsinline: true }),
+              h('div', { class: 'bas' }, h('span', { class: 'petit' }, `Prise ${n} · ${poids(blob.size)}`), garder,
+                h('button', { class: 'relire', type: 'button', onclick: () => { URL.revokeObjectURL(adresse); carte.remove(); } }, 'Jeter')));
+            garder.addEventListener('click', async () => {
+              garder.disabled = true; garder.textContent = 'Envoi…';
+              try { await envoyer(blob, { nom: `Prise ${n}${x ? ` · ${x.titre}` : ''}`, ext: type.includes('mp4') ? '.mp4' : '.webm', origine: 'enregistrement', contenu: x ? x.id : '' }); garder.textContent = 'Gardée ✓'; bulle('Prise rangée dans la médiathèque.'); } catch (e) { garder.disabled = false; garder.textContent = 'Garder cette prise'; bulle(e.message, true); }
+            });
+            prises.prepend(carte);
+          };
+          enregistreurMedia.start(1000); debut = Date.now(); demarrer.disabled = true; arreter.disabled = false;
+          chrono = setInterval(() => { etatPrise.textContent = `● Enregistrement ${mmss((Date.now() - debut) / 1000)}`; }, 500);
+          prompteur.scrollTop = 0; defile = setInterval(() => { prompteur.scrollTop += Number(vitesse.value) / 20; }, 50);
+        });
+        arreter.addEventListener('click', () => { if (enregistreurMedia && enregistreurMedia.state !== 'inactive') enregistreurMedia.stop(); });
+        return h('section', { class: 'carte' },
+          h('div', { class: 'tete' }, h('h2', null, 'Enregistrer'), h('button', { class: 'relire', type: 'button', onclick: () => { if (enregistreurMedia && enregistreurMedia.state !== 'inactive') enregistreurMedia.stop(); st.enregistreur = false; recharger(); } }, 'Fermer et voir mes prises')),
+          h('p', { class: 'petit' }, 'La vidéo reste sur ton ordinateur. Choisis un contenu pour lire son script pendant la prise.'),
+          h('div', { class: 'bas reglage-ligne' }, source, pour, h('label', { class: 'petit' }, 'Vitesse du texte ', vitesse)),
+          h('div', { class: 'studio-scene' }, apercu, prompteur),
+          h('div', { class: 'bas reglage-ligne' }, demarrer, arreter, etatPrise), prises);
+      };
+
+      // --- La fiche d'un média
+      const ficheMedia = async (m) => {
+        const lecteur = m.type === 'video' ? h('video', { class: 'lecteur', src: lien(m.id), controls: true, playsinline: true, preload: 'metadata' }) : m.type === 'son' ? h('audio', { class: 'lecteur-son', src: lien(m.id), controls: true, preload: 'metadata' }) : h('img', { class: 'lecteur', src: lien(m.id), alt: m.nom });
+        const aller = (t) => { if (lecteur.currentTime !== undefined) { lecteur.currentTime = t; lecteur.play().catch(() => {}); } };
+        const droits = h('select', { class: 'champ mini', 'aria-label': 'Droits' }, s.droits.map((x) => h('option', { value: x }, NOMS_DROITS[x]))); droits.value = m.droits;
+        const personnes = h('input', { type: 'checkbox' }); personnes.checked = Boolean(m.personnes);
+        const etiquettes = h('input', { class: 'champ', type: 'text', placeholder: 'Étiquettes, séparées par des virgules', maxlength: '300', value: (m.etiquettes || []).join(', ') });
+        const cadre = h('select', { class: 'champ mini', 'aria-label': 'Cadre' }, s.cadres.map((c) => h('option', { value: c.id }, c.nom)));
+        const accroche = h('input', { class: 'champ', type: 'text', placeholder: 'Titre d\'accroche affiché au début (facultatif)', maxlength: '120' });
+        const texteMini = h('input', { class: 'champ', type: 'text', placeholder: 'Texte de la miniature (6 mots au plus)', maxlength: '80' });
+        const modele = h('select', { class: 'champ mini', 'aria-label': 'Modèle' }, s.modeles.map((c) => h('option', { value: c.id }, c.nom)));
+        const miniature = (variantes) => faire('/api/croissance/studio/miniature', { id: m.id, t: lecteur.currentTime || 0, texte: texteMini.value, modele: modele.value, variantes }, variantes ? 'Trois miniatures créées : elles sont dans la médiathèque.' : 'Miniature créée : elle est dans la médiathèque.');
+        const transcription = m.transcrit ? await appel(`/api/croissance/studio/transcription?id=${encodeURIComponent(cr.entreprise)}&media=${m.id}`).catch(() => ({ phrases: [] })) : { phrases: [] };
+        const clips = s.clips.filter((c) => c.media === m.id);
+        const parle = ['video', 'son'].includes(m.type);
+        return h('section', { class: 'carte' },
+          h('div', { class: 'tete' }, h('h2', null, m.nom), h('button', { class: 'relire', type: 'button', onclick: () => { st.media = ''; recharger(); } }, 'Fermer')),
+          h('div', { class: 'bas' }, h('span', { class: 'etiquette' }, NOMS_ORIGINE[m.origine] || m.origine), m.duree ? h('span', { class: 'etiquette' }, mmss(m.duree)) : null, m.largeur ? h('span', { class: 'etiquette' }, `${m.largeur} × ${m.hauteur}`) : null, h('span', { class: 'etiquette' }, poids(m.poids)),
+            h('span', { class: `etiquette${m.droits === 'a-verifier' ? ' haute' : ''}` }, NOMS_DROITS[m.droits] || m.droits), m.transcrit ? h('span', { class: 'etiquette accent' }, 'Transcrit') : null),
+          h('div', { class: 'studio-scene' }, lecteur),
+          h('div', { class: 'bas reglage-ligne' }, h('span', { class: 'petit' }, 'Droits :'), droits, h('label', { class: 'case' }, personnes, h('span', null, 'On reconnaît quelqu\'un')), etiquettes,
+            h('button', { class: 'bouton', type: 'button', onclick: () => faire('/api/croissance/studio/media', { id: m.id, changement: { droits: droits.value, personnes: personnes.checked, etiquettes: etiquettes.value } }, 'Fiche enregistrée.') }, 'Enregistrer')),
+          m.type === 'video' ? h('div', { class: 'bloc' }, h('h3', null, 'Monter un court'),
+            h('p', { class: 'petit' }, `Les silences sont coupés tout seuls${m.transcrit ? ', les sous-titres sont ajoutés' : ' (transcris d\'abord la vidéo pour avoir les sous-titres)'}. La vidéo d'origine n'est pas modifiée.`),
+            h('div', { class: 'formulaire' }, cadre, accroche, h('button', { class: 'bouton plein', type: 'button', onclick: async () => { const r = await faire('/api/croissance/studio/montage', { id: m.id, cadre: cadre.value, accroche: accroche.value, contenu: m.declinaison || '' }); if (r) { st.montage = r.id; st.media = ''; bulle('Montage créé.'); recharger(); } } }, 'Créer le montage'))) : null,
+          m.type !== 'son' ? h('div', { class: 'bloc' }, h('h3', null, 'Miniature (1280 × 720)'),
+            h('p', { class: 'petit' }, m.type === 'video' ? 'Mets la vidéo en pause sur la bonne image, écris le texte, choisis un modèle.' : 'Écris le texte, choisis un modèle.'),
+            h('div', { class: 'formulaire' }, texteMini, modele, h('button', { class: 'bouton', type: 'button', onclick: () => miniature(false) }, 'Créer'), h('button', { class: 'bouton', type: 'button', onclick: () => miniature(true) }, 'Les 3 modèles'))) : null,
+          parle ? h('div', { class: 'bloc' }, h('h3', null, 'Ce qui est dit'),
+            m.transcrit ? h('div', { class: 'transcription' }, transcription.phrases.map((p, i) => h('div', { class: 'phrase' }, h('button', { class: 'temps', type: 'button', onclick: () => aller(p.de) }, mmss(p.de)), h('span', null, p.texte),
+              h('button', { class: 'relire', type: 'button', onclick: () => { const t = window.prompt('Corrige cette phrase :', p.texte); if (t && t.trim() && t.trim() !== p.texte) faire('/api/croissance/studio/phrase', { id: m.id, index: i, texte: t.trim() }, 'Phrase corrigée.'); } }, 'Corriger'))))
+              : h('p', { class: 'petit' }, 'Pas encore transcrit.'),
+            h('div', { class: 'bas' }, s.outils.transcription.pret ? h('button', { class: 'bouton', type: 'button', onclick: () => faire('/api/croissance/studio/transcrire', { id: m.id }, 'Transcription lancée. Tu peux fermer la page : ça continue.') }, m.transcrit ? 'Refaire la transcription' : 'Transcrire') : h('span', { class: 'petit' }, 'Installe la transcription (en haut de la page) pour continuer.'),
+              m.transcrit && m.duree >= 60 ? h('button', { class: 'bouton', type: 'button', onclick: () => faire('/api/croissance/studio/clips', { id: m.id }, 'Ton assistant lit la vidéo et cherche les meilleurs passages.') }, clips.length ? 'Chercher d\'autres passages' : 'Trouver les passages à extraire') : null)) : null,
+          clips.length ? h('div', { class: 'bloc' }, h('h3', null, 'Passages proposés'), h('ul', { class: 'liste' }, clips.map((c) => h('li', { class: 'ligne' },
+            h('div', { class: 'corps' }, h('div', { class: 'titre' }, `${c.titre} · ${mmss(c.de)} → ${mmss(c.a)} (${Math.round(c.a - c.de)} s)`), h('div', { class: 'detail' }, [c.accroche ? `« ${c.accroche} »` : '', c.raison].filter(Boolean).join(' — '))),
+            h('span', { class: 'etiquette accent', title: 'Note de 0 à 100 donnée par ton assistant' }, `${c.score}/100`),
+            h('button', { class: 'relire', type: 'button', onclick: () => aller(c.de) }, 'Voir'),
+            c.montage ? h('button', { class: 'bouton', type: 'button', onclick: () => { st.montage = c.montage; st.media = ''; recharger(); } }, 'Ouvrir le montage')
+              : h('button', { class: 'bouton', type: 'button', onclick: async () => { const r = await faire('/api/croissance/studio/clip-retenir', { id: c.id }); if (r) { st.montage = r.id; st.media = ''; bulle('Montage créé à partir de ce passage.'); recharger(); } } }, 'En faire un montage'),
+            c.montage ? null : h('button', { class: 'relire', type: 'button', onclick: () => faire('/api/croissance/studio/clip-ecarter', { id: c.id }, 'Passage écarté.') }, 'Écarter'))))) : null,
+          h('div', { class: 'bas' }, h('button', { class: 'relire', type: 'button', onclick: () => { if (window.confirm(`Archiver « ${m.nom} » ?\n\nIl quitte la médiathèque et son fichier part dans le dossier archives/ du Brain. Rien n'est supprimé.`)) { st.media = ''; faire('/api/croissance/studio/archiver', { id: m.id }, 'Archivé.'); } } }, 'Archiver ce média')));
+      };
+
+      // --- La fiche d'un montage
+      const ficheMontage = (m) => {
+        const source = s.medias.find((x) => x.id === m.media);
+        const aJour = Boolean(m.rendu) && m.rendu_version === m.version;
+        const lecteur = m.rendu && s.medias.some((x) => x.id === m.rendu) ? h('video', { class: 'lecteur', src: lien(m.rendu), controls: true, playsinline: true, preload: 'metadata' }) : null;
+        const cadre = h('select', { class: 'champ mini', 'aria-label': 'Cadre' }, s.cadres.map((c) => h('option', { value: c.id }, c.nom))); cadre.value = m.cadre;
+        const accroche = h('input', { class: 'champ', type: 'text', placeholder: 'Titre d\'accroche (facultatif)', maxlength: '120', value: m.accroche || '' });
+        const sousTitres = h('input', { type: 'checkbox' }); sousTitres.checked = Boolean(m.sous_titres);
+        const son = h('input', { type: 'checkbox' }); son.checked = m.son !== false;
+        const consigne = h('input', { class: 'champ', type: 'text', placeholder: 'Ex. : enlève l\'introduction, garde 30 secondes, change l\'accroche', maxlength: '1000' });
+        const commentaire = h('input', { class: 'champ', type: 'text', placeholder: 'Un commentaire à cet instant de la vidéo', maxlength: '600' });
+        const cible = h('select', { class: 'champ mini', 'aria-label': 'Contenu' }, h('option', { value: '' }, 'Choisir un contenu…'), contenus.filter((x) => !['approuve', 'programme', 'publie', 'analyse', 'annule'].includes(x.statut)).map((x) => h('option', { value: x.id }, `${x.titre} · ${(base.formats.find((f) => f.id === x.format) || {}).nom || x.format}`)));
+        cible.value = m.declinaison && [...cible.options].some((o) => o.value === m.declinaison) ? m.declinaison : '';
+        const lie = m.declinaison ? contenus.find((x) => x.id === m.declinaison) : null;
+        return h('section', { class: 'carte' },
+          h('div', { class: 'tete' }, h('h2', null, m.titre), h('button', { class: 'relire', type: 'button', onclick: () => { st.montage = ''; recharger(); } }, 'Fermer')),
+          h('div', { class: 'bas' }, h('span', { class: 'etiquette' }, `Version ${m.version}`), h('span', { class: 'etiquette' }, mmss(m.duree)), h('span', { class: 'etiquette' }, `${m.segments.length} passage${m.segments.length > 1 ? 's' : ''}`), source ? h('span', { class: 'etiquette' }, `Source : ${source.nom}`) : null,
+            aJour ? h('span', { class: 'etiquette accent' }, 'Rendu à jour') : m.rendu ? h('span', { class: 'etiquette haute' }, `Rendu de la version ${m.rendu_version}`) : h('span', { class: 'etiquette haute' }, 'Pas encore rendu'), lie ? h('span', { class: 'etiquette' }, `Contenu : ${lie.titre}`) : null),
+          m.consigne ? h('p', { class: 'petit' }, `Dernier changement : ${m.consigne}`) : null,
+          lecteur ? h('div', { class: 'studio-scene' }, lecteur) : h('p', { class: 'vide' }, 'Lance le rendu pour voir la vidéo.'),
+          h('div', { class: 'bas' }, h('button', { class: aJour ? 'bouton' : 'bouton plein', type: 'button', disabled: !s.outils.video.pret, onclick: () => faire('/api/croissance/studio/rendre', { id: m.id }, 'Rendu lancé. Tu peux fermer la page : ça continue.') }, aJour ? 'Refaire le rendu' : 'Faire le rendu')),
+          h('div', { class: 'bloc' }, h('h3', null, 'Réglages'),
+            h('div', { class: 'bas reglage-ligne' }, cadre, h('label', { class: 'case' }, sousTitres, h('span', null, 'Sous-titres')), h('label', { class: 'case' }, son, h('span', null, 'Son'))),
+            h('div', { class: 'formulaire' }, accroche, h('button', { class: 'bouton', type: 'button', onclick: () => faire('/api/croissance/studio/modifier', { id: m.id, changement: { cadre: cadre.value, accroche: accroche.value, sous_titres: sousTitres.checked, son: son.checked } }, 'Réglages enregistrés : refais le rendu pour les voir.') }, 'Enregistrer'))),
+          h('div', { class: 'bloc' }, h('h3', null, 'Demander une retouche'),
+            h('div', { class: 'formulaire' }, consigne, h('button', { class: 'bouton', type: 'button', onclick: () => { if (!consigne.value.trim()) { bulle('Dis ce que tu veux changer.', true); return; } faire('/api/croissance/studio/consigne', { id: m.id, texte: consigne.value.trim() }, 'Ton assistant prépare une nouvelle version.'); } }, 'Demander à mon assistant'))),
+          h('div', { class: 'bloc' }, h('h3', null, 'Passages gardés'),
+            h('ul', { class: 'liste' }, m.segments.map((x, i) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, `${mmss(x.de)} → ${mmss(x.a)}`), h('div', { class: 'detail' }, `${(x.a - x.de).toFixed(1)} s de la vidéo d'origine`)),
+              m.segments.length > 1 ? h('button', { class: 'relire', type: 'button', onclick: () => faire('/api/croissance/studio/modifier', { id: m.id, changement: { segments: m.segments.filter((_, j) => j !== i) } }, 'Passage retiré : nouvelle version.') }, 'Retirer') : null)))),
+          lecteur ? h('div', { class: 'bloc' }, h('h3', null, 'Relecture'),
+            h('div', { class: 'formulaire' }, commentaire, h('button', { class: 'bouton', type: 'button', onclick: () => { if (!commentaire.value.trim()) { bulle('Écris le commentaire.', true); return; } faire('/api/croissance/studio/commenter', { id: m.id, t: lecteur.currentTime || 0, texte: commentaire.value.trim() }, 'Commentaire noté.'); } }, 'Commenter à cet instant')),
+            m.commentaires.length ? h('ul', { class: 'liste' }, m.commentaires.map((c) => { const fait = h('input', { type: 'checkbox', 'aria-label': 'Traité' }); fait.checked = Boolean(c.traite); fait.addEventListener('change', () => faire('/api/croissance/studio/commentaire', { id: c.id, traite: fait.checked }));
+              return h('li', { class: 'ligne' }, fait, h('button', { class: 'temps', type: 'button', onclick: () => { lecteur.currentTime = c.t; lecteur.play().catch(() => {}); } }, mmss(c.t)), h('div', { class: 'corps' }, h('div', { class: c.traite ? 'titre barre' : 'titre' }, c.texte), h('div', { class: 'detail' }, `version ${c.version}`))); })) : null,
+            m.commentaires.some((c) => !c.traite) ? h('div', { class: 'bas' }, h('button', { class: 'bouton', type: 'button', onclick: () => faire('/api/croissance/studio/consigne', { id: m.id, texte: `Applique ces remarques de relecture : ${m.commentaires.filter((c) => !c.traite).map((c) => `à ${mmss(c.t)} du montage : ${c.texte}`).join(' ; ')}` }, 'Ton assistant applique tes remarques dans une nouvelle version.') }, 'Faire appliquer mes remarques')) : null) : null,
+          h('div', { class: 'bloc' }, h('h3', null, 'Rattacher à un contenu de la semaine'),
+            h('p', { class: 'petit' }, 'Le contenu passera « À relire » : c\'est toi qui l\'approuves, sur la vidéo que tu as vue.'),
+            h('div', { class: 'formulaire' }, cible, h('button', { class: 'bouton', type: 'button', disabled: !aJour, onclick: async () => { if (!cible.value) { bulle('Choisis un contenu.', true); return; } const r = await faire('/api/croissance/studio/attacher', { id: m.id, contenu: cible.value }); if (r) bulle(r.message); } }, 'Rattacher'),
+              lie ? h('button', { class: 'bouton', type: 'button', onclick: () => { cr.vue = 'campagnes'; cr.ouvert = lie.id; recharger(); } }, 'Ouvrir le contenu') : null)),
+          (m.versions || []).length ? h('div', { class: 'bloc' }, h('h3', null, 'Versions précédentes'), h('ul', { class: 'liste' }, [...m.versions].reverse().map((v) => h('li', { class: 'ligne' },
+            h('div', { class: 'corps' }, h('div', { class: 'titre' }, `Version ${v.n}`), h('div', { class: 'detail' }, `${v.segments.length} passage${v.segments.length > 1 ? 's' : ''} · ${jourLisible(String(v.le).slice(0, 10))}`)),
+            h('button', { class: 'relire', type: 'button', onclick: () => faire('/api/croissance/studio/revenir', { id: m.id, version: v.n }, `Retour à la version ${v.n}.`) }, 'Revenir à cette version'))))) : null);
+      };
+
+      const fichier = h('input', { type: 'file', accept: 'video/*,audio/*,image/*', hidden: true });
+      fichier.addEventListener('change', async () => {
+        const f = fichier.files[0]; if (!f) return;
+        const point = f.name.lastIndexOf('.'); bulle(`Envoi de « ${f.name} »…`);
+        try { const m = await envoyer(f, { nom: point > 0 ? f.name.slice(0, point) : f.name, ext: point > 0 ? f.name.slice(point).toLowerCase() : '', origine: 'import' }); st.media = m.id; bulle('Ajouté à la médiathèque. Vérifie ses droits.'); recharger(); } catch (e) { bulle(e.message, true); }
+      });
+      const filtres = [['', 'Tout'], ['video', 'Vidéos'], ['image', 'Images'], ['son', 'Sons']];
+      const visibles = s.medias.filter((m) => !st.filtre || m.type === st.filtre);
+      const carteMedia = (m) => h('article', { class: `fiche contenu${st.media === m.id ? ' ouvert' : ''}`, tabindex: '0', role: 'button', onclick: () => { st.media = st.media === m.id ? '' : m.id; st.montage = ''; recharger(); }, onkeydown: (e) => { if (e.key === 'Enter') { st.media = m.id; st.montage = ''; recharger(); } } },
+        m.type === 'image' ? h('img', { class: 'vignette', src: lien(m.id), alt: '', loading: 'lazy' }) : null,
+        h('div', { class: 'titre' }, m.nom),
+        h('div', { class: 'bas' }, h('span', { class: 'etiquette' }, NOMS_ORIGINE[m.origine] || m.origine), m.duree ? h('span', { class: 'etiquette' }, mmss(m.duree)) : null, m.orientation ? h('span', { class: 'etiquette' }, m.orientation) : null, m.transcrit ? h('span', { class: 'etiquette accent' }, 'Transcrit') : null, m.droits === 'a-verifier' ? h('span', { class: 'etiquette haute' }, 'Droits à vérifier') : null));
+      const carteMontage = (m) => h('article', { class: `fiche contenu${st.montage === m.id ? ' ouvert' : ''}`, tabindex: '0', role: 'button', onclick: () => { st.montage = st.montage === m.id ? '' : m.id; st.media = ''; recharger(); }, onkeydown: (e) => { if (e.key === 'Enter') { st.montage = m.id; st.media = ''; recharger(); } } },
+        h('div', { class: 'titre' }, m.titre),
+        h('div', { class: 'bas' }, h('span', { class: 'etiquette' }, `v${m.version}`), h('span', { class: 'etiquette' }, mmss(m.duree)), m.rendu && m.rendu_version === m.version ? h('span', { class: 'etiquette accent' }, 'Rendu') : h('span', { class: 'etiquette haute' }, 'À rendre'), m.declinaison ? h('span', { class: 'etiquette' }, 'Rattaché') : null));
+      const couleur = h('input', { type: 'color', value: s.couleur, 'aria-label': 'Couleur des titres' });
+      couleur.addEventListener('change', () => faire('/api/croissance/studio/couleur', { couleur: couleur.value }, 'Couleur enregistrée.'));
+
+      return poser(tete, onglets, h('div', { class: 'pile' },
+        outils.length ? h('section', { class: 'carte' }, h('h2', null, 'À installer'), outils) : null,
+        bandeau,
+        st.enregistreur ? enregistreur() : null,
+        media ? await ficheMedia(media) : null,
+        montage ? ficheMontage(montage) : null,
+        s.montages.length ? h('section', { class: 'carte' }, h('h2', null, 'Mes montages'), h('div', { class: 'grille g-3' }, s.montages.map(carteMontage))) : null,
+        h('section', { class: 'carte' },
+          h('div', { class: 'tete' }, h('h2', null, 'Médiathèque'), h('div', { class: 'bas' }, fichier,
+            h('button', { class: 'bouton plein', type: 'button', onclick: () => fichier.click() }, 'Importer un fichier'),
+            st.enregistreur ? null : h('button', { class: 'bouton', type: 'button', onclick: () => { st.enregistreur = true; st.media = ''; st.montage = ''; recharger(); } }, 'Enregistrer une vidéo'))),
+          h('div', { class: 'sous-onglets', role: 'group', 'aria-label': 'Filtre' }, filtres.map(([id, nom]) => h('button', { type: 'button', 'aria-pressed': String((st.filtre || '') === id), onclick: () => { st.filtre = id; recharger(); } }, nom))),
+          visibles.length ? h('div', { class: 'grille g-3' }, visibles.map(carteMedia)) : h('p', { class: 'vide' }, 'Rien ici pour l\'instant. Importe une vidéo ou enregistre-toi : tout reste sur ton ordinateur.'),
+          h('p', { class: 'petit' }, 'Les vidéos sont trop lourdes pour la sauvegarde GitHub : elles sont couvertes par ta sauvegarde chiffrée.')),
+        h('section', { class: 'carte' }, h('h2', null, 'Couleur des titres'), h('div', { class: 'bas reglage-ligne' }, couleur, h('span', { class: 'petit' }, 'Utilisée pour le titre d\'accroche et les miniatures de cette entreprise.'))),
+        s.outils.atelier.present ? h('p', { class: 'petit' }, s.outils.atelier.aide) : null));
     }
 
     // --- Marque

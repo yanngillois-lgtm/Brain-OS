@@ -28,6 +28,8 @@ Dossier : `02_partage/mediatheque/`.
    - `droits` : `a-verifier` par défaut pour tout ce qui ne vient pas d'elle.
    - `personnes` : `true` si on reconnaît quelqu'un.
 
+Les vidéos du Studio de Croissance (imports, prises, rendus, miniatures) sont dans `02_partage/mediatheque/<domaine>/studio/` ; leur index se lit avec `brain croissance studio medias <domaine>`.
+
 ## Retrouver
 
 Cherche dans les `catalogue.jsonl` (sujet, mots-clés, projet, date), pas dans les fichiers eux-mêmes. Donne 5 résultats au plus, avec le chemin et où le média a déjà servi.

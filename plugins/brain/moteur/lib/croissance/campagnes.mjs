@@ -6,6 +6,7 @@ import { ajouter, budget, lireTable, modifier } from '../donnees.mjs';
 import { lancerClaudeAsync } from '../routines.mjs';
 import { ajouterLigne, empreinte, journaliser, lireLignes, modifierLigne, trouverLigne } from './stockage.mjs';
 import { RUBRIQUES, lireMarque, lireReglages } from './entreprises.mjs';
+import { empreinteFichier } from './medias.mjs';
 
 export const FORMATS = {
   reel: { nom: 'Reel Instagram', plateforme: 'instagram', pole: 'organique', consigne: 'vidéo verticale de 25 à 45 secondes ; accroche dans les 2 premières secondes ; une seule idée ; une phrase de fin qui appelle une action' },
@@ -30,8 +31,17 @@ export const NOMS_STATUTS = {
 const rang = (s) => STATUTS.indexOf(s);
 const court = (v, max) => String(v ?? '').replace(/\r/g, '').trim().slice(0, max);
 
+/** Ce qui est relu avant d'approuver : le script et le contenu exact de chaque fichier. Un fichier changé après coup annule l'accord. */
+export function empreinteRevue(brain, d) {
+  const fichiers = (d.fichiers || []).map((f) => {
+    const abs = path.resolve(brain, String(f));
+    if (!abs.startsWith(path.resolve(brain) + path.sep) || !existe(abs)) return `${f}:absent`;
+    return `${f}:${empreinteFichier(abs)}`;
+  });
+  return empreinte(`${d.script || ''}\n${fichiers.join('\n')}`);
+}
 function validationValable(brain, entreprise, d, type) {
-  const e = type === 'script' ? empreinte(d.script || '') : empreinte(`${d.script || ''}\n${(d.fichiers || []).join('\n')}`);
+  const e = type === 'script' ? empreinte(d.script || '') : empreinteRevue(brain, d);
   return lireLignes(brain, entreprise, 'validations').some((v) => v.objet === d.id && v.type === type && v.decision === 'approuve' && v.empreinte === e);
 }
 
@@ -100,9 +110,10 @@ export function valider(brain, entreprise, { objet, type = 'script', decision = 
   const attendu = type === 'script' ? 'script-a-valider' : 'revue';
   if (d.statut !== attendu) erreur(`Ce contenu n'attend pas cette validation (il est « ${NOMS_STATUTS[d.statut] || d.statut} »).`);
   if (type === 'script' && !d.script) erreur('Il n\'y a pas encore de script à valider.');
-  const e = type === 'script' ? empreinte(d.script) : empreinte(`${d.script || ''}\n${(d.fichiers || []).join('\n')}`);
+  if (type === 'revue' && (d.fichiers || []).some((f) => !existe(path.resolve(brain, String(f))))) erreur('Le fichier de ce contenu a disparu : refais le rendu avant d\'approuver.');
+  const e = type === 'script' ? empreinte(d.script) : empreinteRevue(brain, d);
   const v = ajouterLigne(brain, entreprise, 'validations', { objet: d.id, type, decision, empreinte: e, note: court(note, 600), par: 'dirigeant', le: new Date().toISOString() });
-  const suite = decision === 'a-corriger' ? 'a-corriger' : type === 'script' ? 'production' : 'approuve';
+  const suite = decision === 'a-corriger' ? 'a-corriger' : type === 'script' ? ((d.fichiers || []).length ? 'revue' : 'production') : 'approuve';
   const maj = modifierLigne(brain, entreprise, 'declinaisons', d.id, { statut: suite, ...(decision === 'a-corriger' ? { a_corriger: court(note, 600) } : { a_corriger: '' }) });
   journaliser(brain, entreprise, 'validation', { objet: d.id, type, decision, validation: v.id });
   return { validation: v, declinaison: maj };

@@ -51,6 +51,9 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   croissance script <entreprise> <id> --texte @fichier [--accroches "a|b|c"] | scripts <entreprise> <campagne> | statut <entreprise> <id> <statut> | tracer <entreprise> <id>
   croissance semaine <entreprise> [--date AAAA-MM-JJ] | planifier <entreprise> <id> --date … [--heure 18:00] | retirer <entreprise> <publication> | plan <entreprise> [--date …] [--appliquer]
   croissance ensemble | travaux [--entreprise …] | ouvrier   (valider un script ou un montage se fait dans l'interface, par toi)
+  croissance studio outils | installer-transcription | medias <entreprise> | importer <entreprise> <fichier> [--nom "…"] | transcrire <entreprise> <média>
+  croissance studio montage <entreprise> <média> [--cadre vertical|carre|horizontal] [--de 12 --a 48] [--accroche "…"] [--contenu dc-0001] | consigne <entreprise> <montage> --texte "…" | rendre <entreprise> <montage>
+  croissance studio clips <entreprise> <média> [--chercher] | clip <entreprise> <clip> | miniature <entreprise> <média> --texte "…" [--t 12] [--variantes] | attacher <entreprise> <montage> <contenu>
   desinstaller inventaire | demander --mode 1|2|3 --phrase "…" | annuler | confirmer
   diagnostic | interface [--port 4173] | version
 
@@ -406,7 +409,37 @@ async function principal() {
       if (sous === 'plan') return dire(s.proposerPlan(brain, ent, { du: date, appliquer: Boolean(opt.appliquer) }));
       if (sous === 'travaux') return dire(t.listerTravaux(brain, { entreprise: opt.entreprise !== true ? opt.entreprise : undefined }));
       if (sous === 'ouvrier') return dire(await t.ouvrier(brain));
-      erreur('Commandes : croissance entreprises | ensemble | marque | regler | idees | campagne | campagnes | script | scripts | statut | decliner | tracer | semaine | planifier | retirer | plan | travaux | ouvrier');
+      if (sous === 'studio') {
+        const [action, se, sid, sval] = reste;
+        const ou = await import('./lib/croissance/outillage.mjs');
+        const me = await import('./lib/croissance/medias.mjs');
+        const tc = await import('./lib/croissance/transcription.mjs');
+        const mo = await import('./lib/croissance/montage.mjs');
+        const cl = await import('./lib/croissance/clips.mjs');
+        const mi = await import('./lib/croissance/miniatures.mjs');
+        const txt = (v) => (typeof v === 'string' ? lireValeur(v) : undefined);
+        const nb = (v) => (typeof v === 'string' && v !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined);
+        if (!action || action === 'outils') return dire(ou.outils());
+        if (action === 'installer-transcription') return dire(await ou.installerTranscription({ dire: (m) => process.stderr.write(`${m}\n`) }));
+        if (action === 'medias') return dire(me.listerMedias(brain, se, { type: txt(opt.type), recherche: txt(opt.recherche) }));
+        if (action === 'importer') return dire(await me.importer(brain, se, sid, { nom: txt(opt.nom), droits: txt(opt.droits), etiquettes: typeof opt.etiquettes === 'string' ? opt.etiquettes.split(',') : undefined }));
+        if (action === 'archiver') return dire(me.archiverMedia(brain, se, sid));
+        if (action === 'transcrire') return dire(await tc.transcrire(brain, se, sid, { langue: txt(opt.langue) || 'fr' }));
+        if (action === 'transcription') return dire(tc.lireTranscription(brain, se, sid));
+        if (action === 'montage') return dire(await mo.creerMontage(brain, se, { media: sid, titre: txt(opt.titre), cadre: txt(opt.cadre) || 'vertical', de: nb(opt.de), a: nb(opt.a), accroche: txt(opt.accroche), couper_silences: !opt['garder-silences'], declinaison: txt(opt.contenu) || '' }));
+        if (action === 'montages') return dire(mo.listerMontages(brain, se));
+        if (action === 'modifier') return dire(mo.modifierMontage(brain, se, sid, json()));
+        if (action === 'consigne') return dire(await mo.appliquerConsigne(brain, se, sid, txt(opt.texte) || sval || ''));
+        if (action === 'revenir') return dire(mo.revenirVersion(brain, se, sid, sval));
+        if (action === 'rendre') return dire(await mo.rendre(brain, se, sid));
+        if (action === 'clips') return dire(opt.chercher ? await cl.proposerClips(brain, se, sid, { nombre: nb(opt.nombre) }) : cl.listerClips(brain, se, sid));
+        if (action === 'clip') return dire(await cl.retenirClip(brain, se, sid, { cadre: txt(opt.cadre) || 'vertical' }));
+        if (action === 'miniature') return dire(opt.variantes ? await mi.variantes(brain, se, { media: sid, t: nb(opt.t), texte: txt(opt.texte), couleur: txt(opt.couleur) }) : await mi.creerMiniature(brain, se, { media: sid, t: nb(opt.t), texte: txt(opt.texte), modele: txt(opt.modele) || 'bandeau', couleur: txt(opt.couleur) }));
+        if (action === 'commenter') return dire(mo.commenter(brain, se, sid, { t: nb(opt.t) || 0, texte: txt(opt.texte) }));
+        if (action === 'attacher') return dire(mo.attacher(brain, se, sid, sval));
+        erreur('Commandes : croissance studio outils | installer-transcription | medias | importer | archiver | transcrire | transcription | montage | montages | modifier | consigne | revenir | rendre | clips | clip | miniature | commenter | attacher');
+      }
+      erreur('Commandes : croissance entreprises | ensemble | marque | regler | idees | campagne | campagnes | script | scripts | statut | decliner | tracer | semaine | planifier | retirer | plan | travaux | ouvrier | studio …');
       break;
     }
     case 'interface': {

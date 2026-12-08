@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import { dateLocale, ecrire, ecrireJson, erreur, existe, lire, lireJson } from '../base.mjs';
 import { listerDomaines } from '../registre.mjs';
 
-export const TABLEAUX = { campagnes: 'cp', declinaisons: 'dc', publications: 'pb', validations: 'va' };
+export const TABLEAUX = { campagnes: 'cp', declinaisons: 'dc', publications: 'pb', validations: 'va', medias: 'md', montages: 'mt', clips: 'cl', commentaires: 'cm' };
 const NOM_DOMAINE = /^entreprise-[a-z0-9-]{1,60}$/;
 
 /** Les entreprises du Brain (les domaines « entreprise-… »), dans l'ordre du dossier. */
