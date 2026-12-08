@@ -233,7 +233,12 @@ test('AC-17 : l\'ouvrier est un programme à part — il finit le travail même 
   fs.writeFileSync(lanceur, `import { deposer, lancerOuvrier } from ${JSON.stringify(pathToFileURL(path.join(LIB, 'croissance/travaux.mjs')).href)};
 deposer(${JSON.stringify(BRAIN)}, { type: 'scripts', entreprise: ${JSON.stringify(B)}, titre: 'Scripts', entree: { campagne: ${JSON.stringify(c2.campagne.id)} } });
 lancerOuvrier(${JSON.stringify(BRAIN)}); process.exit(0);`);
-  const env = { ...process.env, BRAIN_OS_CLAUDE: process.platform === 'win32' ? `node "${faux}"` : `node ${faux}` };
+  // Hors Windows, une commande se lance sans interpréteur : il faut un vrai fichier exécutable, pas « node fichier ».
+  const lanceFaux = path.join(TMP, 'faux-claude.sh');
+  if (process.platform !== 'win32') fs.writeFileSync(lanceFaux, `#!/bin/sh
+exec "${process.execPath}" "${faux}" "$@"
+`, { mode: 0o755 });
+  const env = { ...process.env, BRAIN_OS_CLAUDE: process.platform === 'win32' ? `node "${faux}"` : lanceFaux };
   assert.equal(spawnSync(process.execPath, [lanceur], { env, encoding: 'utf8' }).status, 0);
   let fini = null;
   for (let i = 0; i < 80 && !fini; i += 1) {
