@@ -62,6 +62,8 @@ Critères : AC-09, AC-10, AC-11 ; parcours D. Les tests automatiques utilisent d
 
 ## Lot 4 — La passerelle Treg
 
+**Livré en partie en 1.9.0** : connexion par clé (appel direct du service, sans le programme `treg`), quatre états, diagnostic, prix avant appel, plafonds, accord, journal des dépenses, désactivation, mode dégradé, relevé des reels Instagram d'un concurrent. **Pas faits** : publication TikTok par Treg, relevé TikTok, découverte libre du catalogue (un seul outil est branché). **Jamais essayé avec un vrai compte Treg.**
+
 Connexion, état, catalogue, prix avant appel, plafonds, journal, désactivation, mode dégradé. Branchement de la veille et de la publication TikTok dessus.
 Critères : AC-12, AC-13.
 

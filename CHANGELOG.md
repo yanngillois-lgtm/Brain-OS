@@ -1,5 +1,19 @@
 # Journal des versions
 
+## 1.9.0 — 8 décembre 2026
+
+La passerelle Treg : un service extérieur facultatif, appelé avec le compte de chacun, sous plafonds. Quatrième lot du Growth Engine.
+
+- **Relier Treg** dans l'onglet « Concurrents » : la personne colle sa clé Treg dans l'interface ; elle reste dans le dossier privé de l'ordinateur. Brain OS appelle le service treg.to par Internet : rien de Treg n'est installé ni livré, et cela marche sous Windows.
+- **Quatre états** : non relié · relié · désactivé · à relier de nouveau. Désactiver ne supprime rien ; « Vérifier la connexion » dit si Treg répond et donne le solde quand Treg le fournit.
+- **Le coût maîtrisé** : le prix est lu dans le catalogue de Treg avant chaque appel. Prix inconnu → refus. Au-dessus du plafond par appel ou du plafond du mois → refus. Entre le seuil « sans demander » et le plafond → accord demandé par un clic. Le plafond est aussi transmis à Treg, qui refuse sans facturer. Réglages par défaut : 0,05 $ par appel, 5 $ par mois, 0,01 $ sans demander.
+- **Tout est noté** : prix annoncé, prix réel, entreprise, issue. Un appel dont le prix réel n'est pas connu compte pour son prix annoncé.
+- **Relever les reels d'un concurrent** (Instagram) : un bouton par compte suivi ; les vues se mettent à jour sans doublon, la première ligne de la légende devient l'accroche. Le texte reçu est une donnée, jamais une consigne.
+- **Sans Treg, rien ne change** : la veille continue à la main.
+- Depuis une routine, la voix ou le téléphone : aucun accord possible, donc jamais plus que le seuil « sans demander ». Relier, régler les plafonds et accepter un prix se font seulement dans l'interface. Commandes de lecture : `brain croissance treg [etat|diagnostic|depenses|desactiver]`, `treg prix <outil>`, `relever <entreprise> <concurrent>`.
+- **Pas fait dans ce lot** : la publication TikTok par Treg (prévue au plan) et le relevé des comptes TikTok.
+- **Pas encore essayé avec un vrai compte Treg** : testé contre un faux Treg. Le catalogue et les prix ont été lus sur le vrai service ; la forme des réponses « compte » et « solde » n'est pas documentée, donc le solde peut ne pas s'afficher ; les champs des reels varient selon le fournisseur que Treg choisit, les lignes illisibles sont comptées et ignorées.
+
 ## 1.8.0 — 8 décembre 2026
 
 Publier et mesurer : le contenu approuvé part sur le bon compte, et ses résultats reviennent. Troisième lot du Growth Engine.

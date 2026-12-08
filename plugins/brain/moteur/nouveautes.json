@@ -1,5 +1,26 @@
 [
   {
+    "version": "1.9.0",
+    "date": "2026-12-08",
+    "resume": "Collecte automatique : relie Treg (facultatif, payant à l'usage) pour relever les reels de tes concurrents, avec des plafonds de dépense que tu règles.",
+    "elements": [
+      {
+        "id": "treg",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Dans l'onglet « Concurrents » : la passerelle Treg. Relie-la avec ta clé, règle tes plafonds (par appel, par mois, seuil « sans demander »), et un bouton relève les derniers reels d'un compte Instagram.",
+        "actions": []
+      },
+      {
+        "id": "cout-maitrise",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Aucun appel payant sans prix connu : au-dessus du plafond il est refusé, entre le seuil et le plafond ton assistant te demande, et chaque appel est noté avec son prix annoncé et son prix réel.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.8.0",
     "date": "2026-12-08",
     "resume": "Publier : relie le compte Instagram de chaque entreprise, programme tes reels approuvés, suis leurs résultats, et note ce qui marche chez tes concurrents.",

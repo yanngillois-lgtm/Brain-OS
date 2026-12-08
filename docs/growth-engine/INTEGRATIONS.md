@@ -73,3 +73,11 @@ Les scripts, analyses et plans sont écrits par l'assistant de la personne (Clau
 - **Instagram, connexion Instagram** (`graph.instagram.com`, v27.0) : écrit et testé contre un faux serveur. Jeton généré par la personne dans sa propre application Meta, collé dans l'interface, gardé dans `~/.brain-os/croissance/comptes/`, prolongé tout seul après 7 jours. Reels seulement, envoyés depuis le fichier local. **Jamais encore essayé sur un vrai compte.**
 - Point à lever au premier essai réel : Meta documente l'envoi direct du fichier (`rupload.facebook.com`), mais une page le réserve aux applications « connexion Facebook ». Si Meta refuse, il faudra soit une adresse publique temporaire pour la vidéo, soit passer par Treg.
 - Tous les autres réseaux : rien d'écrit. L'interface les affiche « Pas encore ».
+
+## Treg : état réel au 8 décembre 2026 (version 1.9.0)
+
+- Appel direct de `https://treg.to` avec l'en-tête `X-Treg-Token` (pas de CLI : son installeur est un script `sh`, Windows n'est pas documenté). Remplace l'état « non installé » prévu plus haut par « à relier de nouveau ».
+- Lu sur le vrai service (sans compte) : `GET /catalog/endpoints/{id}` → `endpoint.cost.usd`, `cost.type`, `cost.varies`, `endpoint.method`. Lu dans leur documentation : `/call/{id}`, `X-Treg-Route-Max-Cost`, `X-Treg-Cost-Micro`, 402 `insufficient_balance` / `route_max_cost`, un refus ne facture rien.
+- Non documenté, donc lu avec prudence : la forme de `/auth/me` et de `/billing` (on y cherche `balance_micro`), et les champs des reels (`shortcode|code`, `views|plays|play_count`, `createdUtc|taken_at`).
+- Licence : leur README autorise l'appel de l'API hébergée depuis un produit tiers. Aucun fichier de Treg n'est livré.
+- Outil branché : `treg.instagram.user.reels` (environ 0,0009 $ l'appel, jusqu'à 0,008 $ selon le fournisseur, relevé le 8 décembre 2026).

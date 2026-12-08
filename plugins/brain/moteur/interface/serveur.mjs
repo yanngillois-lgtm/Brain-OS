@@ -46,7 +46,8 @@ import { ecarterClip, listerClips, retenirClip } from '../lib/croissance/clips.m
 import { catalogue as catalogueComptes, delier as delierCompte, listerComptes as comptesRelies, relier as relierCompte } from '../lib/croissance/comptes.mjs';
 import { annulerProgrammation, battement, programmer } from '../lib/croissance/publication.mjs';
 import { bilan as bilanOrganique } from '../lib/croissance/mesures.mjs';
-import { adapter as adapterRepere, ajouterConcurrent, ajouterRepere, retirerConcurrent, veille } from '../lib/croissance/concurrents.mjs';
+import { adapter as adapterRepere, ajouterConcurrent, ajouterRepere, releverConcurrent, retirerConcurrent, veille } from '../lib/croissance/concurrents.mjs';
+import { activer as activerTreg, delier as delierTreg, diagnostic as diagnosticTreg, etat as etatTreg, reglerPlafonds, relier as relierTreg } from '../lib/croissance/passerelle.mjs';
 import { MODELES as MODELES_MINIATURE, creerMiniature, variantes as variantesMiniature } from '../lib/croissance/miniatures.mjs';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
@@ -417,10 +418,11 @@ async function api(req, res, url) {
         campagnes: listerCampagnes(brain, ent), idees: ideesDisponibles(brain, ent), travaux: listerTravaux(brain, { entreprise: ent, jours: 2 }),
       });
     }
+    if (chemin === '/api/croissance/treg/diagnostic') return repondre(res, 200, await diagnosticTreg(brain));
     // L'Organique : comptes reliés (jamais le jeton), résultats et concurrents d'UNE entreprise.
     if (chemin === '/api/croissance/organique') {
       const ent = url.searchParams.get('id') || '';
-      return repondre(res, 200, { comptes: comptesRelies(brain, ent), plateformes: catalogueComptes(), bilan: bilanOrganique(brain, ent), veille: veille(brain, ent), travaux: listerTravaux(brain, { entreprise: ent, jours: 2 }).filter((t) => ['publication', 'mesures'].includes(t.type)) });
+      return repondre(res, 200, { comptes: comptesRelies(brain, ent), plateformes: catalogueComptes(), bilan: bilanOrganique(brain, ent), veille: veille(brain, ent), treg: etatTreg(brain), travaux: listerTravaux(brain, { entreprise: ent, jours: 2 }).filter((t) => ['publication', 'mesures'].includes(t.type)) });
     }
     // Le Studio : médias, montages, passages et miniatures d'UNE entreprise.
     if (chemin === '/api/croissance/studio') {
@@ -562,6 +564,14 @@ async function api(req, res, url) {
     if (chemin === '/api/croissance/concurrent') return repondre(res, 200, ajouterConcurrent(brain, ent, { nom: corps.nom, plateforme: corps.plateforme || 'instagram', lien: corps.lien || '', abonnes: corps.abonnes, note: corps.note || '' }));
     if (chemin === '/api/croissance/concurrent/retirer') return repondre(res, 200, retirerConcurrent(brain, ent, id));
     if (chemin === '/api/croissance/repere') return repondre(res, 200, ajouterRepere(brain, ent, { concurrent: id, lien: corps.lien || '', vues: corps.vues, date: corps.date || '', accroche: corps.accroche || '', mecanisme: corps.mecanisme || '' }));
+    // La passerelle Treg : la clé arrive du champ de la page et ne revient jamais ; un appel au-dessus du seuil demande un clic.
+    if (chemin === '/api/croissance/treg/relier') return repondre(res, 200, await relierTreg(brain, String(corps.jeton || '').trim()));
+    if (chemin === '/api/croissance/treg/retirer') return repondre(res, 200, delierTreg(brain));
+    if (chemin === '/api/croissance/treg/activer') return repondre(res, 200, activerTreg(brain, corps.actif === true));
+    if (chemin === '/api/croissance/treg/plafonds') return repondre(res, 200, reglerPlafonds(brain, corps.changement && typeof corps.changement === 'object' ? corps.changement : {}));
+    if (chemin === '/api/croissance/concurrent/relever') {
+      try { return repondre(res, 200, await releverConcurrent(brain, ent, id, { accord: corps.accord === true })); } catch (e) { if (e instanceof ErreurBrain && e.accord) return repondre(res, 200, { accord_requis: e.accord }); throw e; }
+    }
     if (chemin === '/api/croissance/adapter') return repondre(res, 200, adapterRepere(brain, ent, id, { angle: corps.angle || '' }));
     if (chemin.startsWith('/api/croissance/studio/')) {
       const action = chemin.slice('/api/croissance/studio/'.length);

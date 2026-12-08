@@ -1360,12 +1360,50 @@
       const nom = champ('text', '@compte', 80); const lien = champ('url', 'Lien du compte (facultatif)', 400); const abonnes = champ('number', 'Abonnés (facultatif)');
       const choixC = h('select', { class: 'champ', 'aria-label': 'Compte' }, v.concurrents.map((c) => h('option', { value: c.id }, `@${c.nom}`)));
       const rLien = champ('url', 'Lien du contenu', 400); const rVues = champ('number', 'Nombre de vues'); const rDate = h('input', { class: 'champ', type: 'date', 'aria-label': 'Date du contenu' });
+      // --- La passerelle Treg : facultative, payante à l'usage, avec des plafonds. Sans elle, tout se note à la main.
+      const tg = org.treg;
+      const dollars = (n) => `${String(n).replace('.', ',')} $`;
+      const relever = async (c, accord) => {
+        try {
+          const r = await appel('/api/croissance/concurrent/relever', { entreprise: cr.entreprise, id: c.id, accord });
+          if (r.accord_requis) { if (window.confirm(`Relever les reels de @${c.nom} coûte d'habitude environ ${dollars(r.accord_requis.environ)} sur ton solde Treg, et jamais plus de ${dollars(r.accord_requis.au_plus)} cette fois. Continuer ?`)) await relever(c, true); return; }
+          bulle(`${r.ajoutes} contenu${r.ajoutes > 1 ? 's' : ''} ajouté${r.ajoutes > 1 ? 's' : ''}, ${r.mis_a_jour} mis à jour${r.ignores ? `, ${r.ignores} illisible${r.ignores > 1 ? 's' : ''}` : ''}. Coût : ${r.cout === null ? `non précisé par Treg (environ ${dollars(r.annonce)})` : dollars(r.cout)}.`);
+          await recharger();
+        } catch (e) { bulle(e.message, true); }
+      };
+      const carteTreg = (() => {
+        const noms = { 'non-relie': ['Non relié', ''], relie: ['Relié', 'ok'], desactive: ['Désactivé', ''], 'a-reconnecter': ['À relier de nouveau', 'retard'] };
+        const cle = h('input', { class: 'champ', type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: 'Colle ici ta clé Treg', 'aria-label': 'Clé Treg' });
+        const formulaire = h('div', { class: 'formulaire' }, cle, h('button', { class: 'bouton plein', type: 'button', onclick: async () => { const jeton = cle.value.trim(); cle.value = ''; if (!jeton) { bulle('Colle d\'abord la clé.', true); return; } await faire('/api/croissance/treg/relier', { jeton }, 'Treg est relié.'); } }, tg.etat === 'non-relie' ? 'Relier' : 'Relier de nouveau'));
+        const guide = h('details', { class: 'guide' }, h('summary', null, 'Comment relier Treg'), h('ol', null, tg.etapes.map((e) => h('li', null, e))));
+        guide.open = tg.etat === 'non-relie';
+        const plafond = (nom, valeur) => { const c = h('input', { class: 'champ mini', type: 'text', inputmode: 'decimal', 'aria-label': nom }); c.value = String(valeur).replace('.', ','); return c; };
+        const pAppel = plafond('Plafond par appel', tg.plafonds.appel); const pMois = plafond('Plafond par mois', tg.plafonds.mois); const pSeuil = plafond('Sans demander en dessous de', tg.plafonds.sans_demander);
+        const verdict = h('p', { class: 'petit' }, '');
+        return h('section', { class: 'carte' },
+          h('div', { class: 'tete' }, h('h2', null, 'Collecte automatique (Treg)'), h('span', { class: `etiquette ${noms[tg.etat][1]}` }, noms[tg.etat][0])),
+          h('p', { class: 'petit' }, 'Facultatif. Treg est un service extérieur payant à l\'usage : il sait lire les reels publics d\'un compte Instagram, pour t\'éviter de les noter un par un. Sans lui, cette page marche pareil, à la main.'),
+          tg.souci ? h('p', { class: 'alerte-ligne' }, tg.souci) : null,
+          tg.etat !== 'non-relie' ? h('p', null, h('strong', null, `${dollars(tg.depense_mois)} dépensés ce mois-ci`), ` sur ${dollars(tg.plafonds.mois)} autorisés · ${tg.appels_mois} appel${tg.appels_mois > 1 ? 's' : ''}`) : null,
+          tg.etat !== 'non-relie' ? jauge(tg.depense_mois, tg.plafonds.mois) : null,
+          h('div', { class: 'bas reglage-ligne' }, h('span', { class: 'petit' }, 'Par appel, au plus'), pAppel, h('span', { class: 'petit' }, '$ · par mois, au plus'), pMois, h('span', { class: 'petit' }, '$ · sans me demander en dessous de'), pSeuil, h('span', { class: 'petit' }, '$'),
+            h('button', { class: 'bouton', type: 'button', onclick: () => faire('/api/croissance/treg/plafonds', { changement: { appel: pAppel.value, mois: pMois.value, sans_demander: pSeuil.value } }, 'Plafonds enregistrés.') }, 'Enregistrer')),
+          h('p', { class: 'petit' }, 'Un outil dont le prix est inconnu n\'est jamais appelé. Au-dessus d\'un plafond, l\'appel est refusé. Entre le seuil et le plafond, Jarvis te demande.'),
+          guide, tg.etat === 'relie' || tg.etat === 'desactive' ? h('details', { class: 'guide' }, h('summary', null, 'Changer de clé'), formulaire) : formulaire,
+          tg.etat !== 'non-relie' ? h('div', { class: 'bas' },
+            h('button', { class: 'bouton', type: 'button', onclick: async () => { verdict.textContent = 'Je vérifie…'; try { const r = await appel('/api/croissance/treg/diagnostic'); verdict.textContent = r.message; } catch (e) { verdict.textContent = e.message; } } }, 'Vérifier la connexion'),
+            tg.etat === 'desactive' ? h('button', { class: 'bouton', type: 'button', onclick: () => faire('/api/croissance/treg/activer', { actif: true }, 'Treg est réactivé.') }, 'Réactiver') : tg.etat === 'relie' ? h('button', { class: 'bouton', type: 'button', onclick: () => faire('/api/croissance/treg/activer', { actif: false }, 'Treg est désactivé : plus aucun appel ne part.') }, 'Désactiver') : null,
+            h('button', { class: 'relire', type: 'button', onclick: () => { if (window.confirm('Retirer Treg de cet ordinateur ? La clé est effacée ici ; ton compte Treg n\'est pas touché.')) faire('/api/croissance/treg/retirer', {}, 'Treg est retiré.'); } }, 'Retirer Treg')) : null,
+          verdict,
+          tg.derniers.length ? h('details', { class: 'guide' }, h('summary', null, 'Les derniers appels'), h('ul', null, tg.derniers.map((x) => h('li', null, `${new Date(x.quand).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · ${x.outil} · annoncé ${dollars(x.annonce)} · ${x.issue === 'refuse' ? 'refusé, rien facturé' : x.reel === null ? 'prix réel non précisé' : `facturé ${dollars(x.reel)}`}`)))) : null);
+      })();
       const rAccroche = champ('text', 'Son accroche (les premiers mots)', 300); const rMeca = champ('text', 'Pourquoi ça marche, selon toi (le mécanisme)', 300);
       return poser(tete, onglets,
         h('section', { class: 'carte' }, h('h2', null, 'Les comptes que tu suis'),
-          h('p', { class: 'petit' }, 'Tu notes ici ce que tu vois chez eux. Brain OS calcule ce qui sort de leur ordinaire ; la collecte automatique viendra plus tard.'),
+          h('p', { class: 'petit' }, 'Tu notes ici ce que tu vois chez eux, ou tu fais relever leurs reels par Treg (plus bas). Brain OS calcule ce qui sort de leur ordinaire.'),
           v.concurrents.length ? h('ul', { class: 'liste' }, v.concurrents.map((c) => h('li', { class: 'ligne' },
             h('div', { class: 'corps' }, h('div', { class: 'titre' }, `@${c.nom}`), h('div', { class: 'detail' }, `${c.plateforme_nom}${Number.isFinite(c.abonnes) ? ` · ${nombre(c.abonnes)} abonnés` : ''} · ${c.contenus} contenu${c.contenus > 1 ? 's' : ''} noté${c.contenus > 1 ? 's' : ''}${c.mediane_vues ? ` · médiane ${nombre(c.mediane_vues)} vues` : ''}${c.fiable ? '' : ' · il en faut 5 pour un score fiable'}`)),
+            tg.etat === 'relie' && c.plateforme === 'instagram' ? h('button', { class: 'bouton', type: 'button', title: c.releve_le ? `Dernier relevé : ${c.releve_le}` : 'Par Treg, payant : le prix est vérifié avant', onclick: () => relever(c, false) }, 'Relever ses reels') : null,
             h('button', { class: 'relire', type: 'button', onclick: () => faire('/api/croissance/concurrent/retirer', { id: c.id }, 'Compte retiré de ta liste.') }, 'Retirer')))) : h('p', { class: 'vide' }, 'Aucun compte suivi pour l\'instant.'),
           h('div', { class: 'formulaire large' }, nom, lien, abonnes, h('button', { class: 'bouton', type: 'button', onclick: () => faire('/api/croissance/concurrent', { nom: nom.value, lien: lien.value, abonnes: abonnes.value }, 'Compte ajouté.') }, 'Ajouter'))),
         v.concurrents.length ? h('section', { class: 'carte' }, h('h2', null, 'Noter un contenu vu chez eux'),
@@ -1379,7 +1417,8 @@
               r.mecanisme ? h('div', { class: 'detail' }, `Mécanisme : ${r.mecanisme}`) : null),
             r.lien ? h('a', { class: 'relire', href: r.lien, target: '_blank', rel: 'noopener noreferrer' }, 'Voir') : null,
             r.idee ? h('span', { class: 'etiquette ok' }, 'Adapté') : h('button', { class: 'bouton', type: 'button', onclick: () => faire('/api/croissance/adapter', { id: r.id }, 'Idée ajoutée : retrouve-la dans « Idées et campagnes ».') }, 'Adapter à mon entreprise')))),
-          h('p', { class: 'petit' }, 'Le score dit combien de fois ce contenu dépasse la médiane des contenus notés du même compte. On s\'inspire du mécanisme, on ne recopie pas le texte.')) : null);
+          h('p', { class: 'petit' }, 'Le score dit combien de fois ce contenu dépasse la médiane des contenus notés du même compte. On s\'inspire du mécanisme, on ne recopie pas le texte.')) : null,
+        carteTreg);
     }
 
     if (cr.vue === 'marque') {

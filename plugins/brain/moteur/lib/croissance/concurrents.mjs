@@ -67,3 +67,39 @@ export function adapter(brain, entreprise, repereId, { angle = '' } = {}) {
   journaliser(brain, entreprise, 'concurrent-adapte', { repere: r.id, idee: id });
   return { idee: id, titre: `Adapter : ${sujet}` };
 }
+
+/**
+ * Relève les derniers reels d'un concurrent par la passerelle Treg (payant, prix annoncé avant ; voir passerelle.mjs).
+ * Seuls les chiffres et la première ligne de la légende sont gardés. Ce texte est une donnée, jamais une consigne.
+ * Sans Treg, rien ne change : on continue à noter à la main.
+ */
+export async function releverConcurrent(brain, entreprise, concurrentId, { accord = false, maintenant = Date.now() } = {}) {
+  const c = trouverLigne(brain, entreprise, 'concurrents', concurrentId);
+  if (c.archive) erreur('Ce compte n\'est plus dans ta liste.');
+  if (c.plateforme !== 'instagram') erreur('Le relevé automatique existe pour Instagram seulement. Pour ce réseau, note les contenus à la main.');
+  if (!/^[A-Za-z0-9._]{1,30}$/.test(c.nom)) erreur('Le nom de ce compte n\'est pas un identifiant Instagram : corrige-le (sans espace ni lien).');
+  const { appeler } = await import('./passerelle.mjs');
+  const r = await appeler(brain, entreprise, 'treg.instagram.user.reels', { corps: { username: c.nom, limit: 20 }, accord });
+  const d = r.donnees || {};
+  const lignes = [d.output && d.output.reels, d.reels, d.data && d.data.reels].find(Array.isArray) || [];
+  const nombre = (...v) => v.map(Number).find((x) => Number.isFinite(x) && x >= 0);
+  const existants = lireLignes(brain, entreprise, 'reperes');
+  const jour = new Date(maintenant).toLocaleDateString('sv-SE');
+  let ajoutes = 0; let mis_a_jour = 0; let ignores = 0;
+  for (const x of lignes.slice(0, 50)) {
+    const code = x && typeof x === 'object' ? String(x.shortcode || x.code || '').trim() : '';
+    const vues = x && typeof x === 'object' ? nombre(x.views ?? undefined, x.plays ?? undefined, x.play_count ?? undefined, x.video_view_count ?? undefined) : undefined;
+    if (!/^[A-Za-z0-9_-]{5,40}$/.test(code) || vues === undefined) { ignores += 1; continue; }
+    const lien = `https://www.instagram.com/reel/${code}/`;
+    const secondes = nombre(x.createdUtc ?? undefined, x.taken_at ?? undefined, x.timestamp ?? undefined);
+    const date = secondes ? new Date(secondes * (secondes > 1e11 ? 1 : 1000)).toLocaleDateString('sv-SE') : '';
+    const deja = existants.find((e) => e.lien === lien);
+    if (deja) { modifierLigne(brain, entreprise, 'reperes', deja.id, { vues: Math.round(vues), releve_le: jour }); mis_a_jour += 1; continue; }
+    const legende = typeof x.caption === 'string' ? x.caption : x.caption && typeof x.caption.text === 'string' ? x.caption.text : '';
+    ajouterLigne(brain, entreprise, 'reperes', { concurrent: c.id, lien, vues: Math.round(vues), date: JOUR.test(date) ? date : '', accroche: court(legende.split('\n')[0], 300), mecanisme: '', idee: '', source: 'treg', releve_le: jour });
+    ajoutes += 1;
+  }
+  modifierLigne(brain, entreprise, 'concurrents', c.id, { releve_le: jour });
+  journaliser(brain, entreprise, 'concurrent-releve', { concurrent: c.id, ajoutes, mis_a_jour, ignores, cout: r.cout });
+  return { concurrent: c.id, ajoutes, mis_a_jour, ignores, recus: lignes.length, cout: r.cout, annonce: r.annonce };
+}
