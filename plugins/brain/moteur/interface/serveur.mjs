@@ -34,6 +34,10 @@ import {
   reglagesCourrier, reglerCourrier, resumeCourrier, synchroniserTousLesCourriers,
 } from '../lib/courrier.mjs';
 import { agirTri, annulerTri, compterTri, etatTri, inventorier } from '../lib/grand-tri.mjs';
+import { OBJECTIFS, PLATEFORMES, RUBRIQUES, SOURCES_PUB, ecrireMarque, entreprises as entreprisesCroissance, lireMarque, lireReglages, reglerEntreprise } from '../lib/croissance/entreprises.mjs';
+import { FORMATS, NOMS_STATUTS, STATUTS, STATUTS_A_COTE, changerStatut, creerCampagne, decliner, dupliquer, ecrireScript, listerCampagnes, valider as validerContenu } from '../lib/croissance/campagnes.mjs';
+import { ideesDisponibles, planifier, proposerPlan, retirerDuPlan, semaine as semaineContenu, vueEnsemble } from '../lib/croissance/semaine.mjs';
+import { deposer as deposerTravail, lancerOuvrier, listerTravaux, relancer as relancerTravail } from '../lib/croissance/travaux.mjs';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ICI, 'public');
@@ -373,6 +377,22 @@ async function api(req, res, url) {
         propositions: propositions(brain).map((p) => ({ ...p, nombre: p.cibles.length })),
       });
     }
+    // Croissance : la liste des entreprises ne porte que des compteurs ; le détail se demande entreprise par entreprise.
+    if (chemin === '/api/croissance') {
+      return repondre(res, 200, {
+        entreprises: entreprisesCroissance(brain), ensemble: vueEnsemble(brain, { du: url.searchParams.get('du') || undefined }),
+        formats: Object.entries(FORMATS).map(([id, x]) => ({ id, nom: x.nom, plateforme: x.plateforme, pole: x.pole })),
+        plateformes: PLATEFORMES, objectifs: OBJECTIFS, sources_pub: SOURCES_PUB, rubriques: RUBRIQUES.map(([id, nom, aide]) => ({ id, nom, aide })),
+        statuts: [...STATUTS, ...STATUTS_A_COTE].map((id) => ({ id, nom: NOMS_STATUTS[id] })),
+      });
+    }
+    if (chemin === '/api/croissance/entreprise') {
+      const ent = url.searchParams.get('id') || '';
+      return repondre(res, 200, {
+        marque: lireMarque(brain, ent), reglages: lireReglages(brain, ent), semaine: semaineContenu(brain, ent, { du: url.searchParams.get('du') || undefined }),
+        campagnes: listerCampagnes(brain, ent), idees: ideesDisponibles(brain, ent), travaux: listerTravaux(brain, { entreprise: ent, jours: 2 }),
+      });
+    }
     if (chemin === '/api/tri') return repondre(res, 200, { comptes: etatTri({ recherche: url.searchParams.get('recherche') || '', max: Number(url.searchParams.get('max')) || 300 }), erreurs: triErreurs });
     if (chemin === '/api/courrier/message') return repondre(res, 200, await lireMessage(url.searchParams.get('compte') || '', url.searchParams.get('id') || ''));
     if (chemin === '/api/relance') return repondre(res, 200, repondreRelance(brain, url.searchParams.get('id') || '', 'montrer'));
@@ -456,6 +476,28 @@ async function api(req, res, url) {
   if (chemin === '/api/tri/compter') return repondre(res, 200, await compterTri(cibleTri()));
   if (chemin === '/api/tri/agir') return repondre(res, 200, await agirTri(brain, { ...cibleTri(), attendu: Number.isFinite(corps.attendu) ? corps.attendu : undefined }));
   if (chemin === '/api/tri/annuler') return repondre(res, 200, await annulerTri(brain, String(corps.compte || '')));
+  // Croissance : chaque écriture part d'un clic de la personne ; l'entreprise est vérifiée par le moteur à chaque appel.
+  if (chemin.startsWith('/api/croissance/')) {
+    const ent = String(corps.entreprise || '');
+    const id = String(corps.id || '');
+    const scripts = (campagne, titre) => { const t = deposerTravail(brain, { type: 'scripts', entreprise: ent, titre: `Scripts : ${titre}`, entree: { campagne } }); lancerOuvrier(brain); return t; };
+    if (chemin === '/api/croissance/marque') return repondre(res, 200, ecrireMarque(brain, ent, corps.changement && typeof corps.changement === 'object' ? corps.changement : {}));
+    if (chemin === '/api/croissance/regler') return repondre(res, 200, reglerEntreprise(brain, ent, corps.changement && typeof corps.changement === 'object' ? corps.changement : {}));
+    if (chemin === '/api/croissance/campagne') {
+      const r = creerCampagne(brain, ent, { idee: typeof corps.idee === 'string' ? corps.idee : undefined, titre: corps.titre, objectif: corps.objectif, pilier: corps.pilier, offre: corps.offre, formats: corps.formats });
+      return repondre(res, 200, { ...r, travail: corps.ecrire ? scripts(r.campagne.id, r.campagne.titre) : null });
+    }
+    if (chemin === '/api/croissance/scripts') { const c = listerCampagnes(brain, ent).find((x) => x.id === String(corps.campagne || '')); if (!c) throw new ErreurBrain('Campagne inconnue.'); return repondre(res, 200, scripts(c.id, c.titre)); }
+    if (chemin === '/api/croissance/script') return repondre(res, 200, ecrireScript(brain, ent, id, { script: corps.script, accroches: corps.accroches, titre: corps.titre }));
+    if (chemin === '/api/croissance/valider') return repondre(res, 200, validerContenu(brain, ent, { objet: id, type: corps.type, decision: corps.decision, note: corps.note }));
+    if (chemin === '/api/croissance/statut') return repondre(res, 200, changerStatut(brain, ent, id, String(corps.statut || '')));
+    if (chemin === '/api/croissance/decliner') return repondre(res, 200, decliner(brain, ent, id, String(corps.format || '')));
+    if (chemin === '/api/croissance/dupliquer') return repondre(res, 200, dupliquer(brain, ent, id));
+    if (chemin === '/api/croissance/planifier') return repondre(res, 200, planifier(brain, ent, id, { date: corps.date, heure: corps.heure || undefined }));
+    if (chemin === '/api/croissance/retirer') return repondre(res, 200, retirerDuPlan(brain, ent, id));
+    if (chemin === '/api/croissance/plan') return repondre(res, 200, proposerPlan(brain, ent, { du: corps.du || undefined, appliquer: Boolean(corps.appliquer) }));
+    if (chemin === '/api/croissance/travail/relancer') { const t = relancerTravail(brain, id); lancerOuvrier(brain); return repondre(res, 200, t); }
+  }
   if (chemin === '/api/courrier/reglages') return repondre(res, 200, reglerCourrier(brain, { mode: corps.mode, analyse_auto: corps.analyse_auto }));
   if (chemin === '/api/courrier/analyser') return repondre(res, 200, await analyserCourrier(brain, { max: 25 }));
   if (chemin === '/api/courrier/agir') return repondre(res, 200, await agirCourrier(brain, String(corps.action || ''), Array.isArray(corps.cibles) ? corps.cibles : []));

@@ -118,6 +118,25 @@
       ]
     },
     {
+      "id": "croissance",
+      "icone": "📈",
+      "titre": "Croissance",
+      "pour_qui": "Tu veux publier régulièrement pour une ou plusieurs entreprises, sans repartir de zéro chaque semaine.",
+      "essayer": "Transforme ma dernière idée en reel et en carrousel",
+      "plugin": "brain-croissance",
+      "resume": "Fiche de marque, idée transformée en campagne et en scripts, semaine de contenu par entreprise.",
+      "skills": [
+        {
+          "nom": "idee-en-campagne",
+          "resume": "Transforme une idée du Brain en campagne de contenu : choix des formats, un script par format écrit dans ta voix, puis ta validation."
+        },
+        {
+          "nom": "plan-de-la-semaine",
+          "resume": "Construit et tient la semaine de contenu de chaque entreprise : ce qui est prévu, ce qui manque pour tenir ton rythme, et un plan proposé."
+        }
+      ]
+    },
+    {
       "id": "vie",
       "icone": "🌿",
       "titre": "Patrimoine & Vie",

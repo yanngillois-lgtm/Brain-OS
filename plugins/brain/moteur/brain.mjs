@@ -36,7 +36,7 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   relances lister [--toutes] | repondre [id] --reponse montrer|reporter|faite|ecartee|utile|pas-utile [--jusqua ce-soir|demain|semaine|3h] | pause | reprendre
   telegram jeton @fichier | associer | envoyer --texte "…" | ecouter
   maj verifier | etat | nouveautes | appliquer [--elements a,b] [--jamais c] [--refuses d] | ajouter <élément> | plugins | revenir | reporter [--jours 7] [--ignorer X.Y.Z]
-  packs lister | installer <entreprise|erp|24h|studio|vie> | retirer <pack>
+  packs lister | installer <entreprise|erp|24h|studio|croissance|vie> | retirer <pack>
   cockpits lister | ajouter --domaine … --url … --cle @fichier | cle <id> --cle @fichier | retirer <id>
   cockpits etat [<id>] [--periode 7j|30j|90j] | vue | tache <id> --titre "…" [--pole …] [--priorite …] [--echeance AAAA-MM-JJ] [--ref …]
   google client --fichier @client.json | connecter [--domaine …] | comptes | compte <email> [--domaine …] [--services agenda,mails] | deconnecter <email>
@@ -46,6 +46,11 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   courrier analyser [--max 25] | mode observation|assiste [--jours 3-60] | agir --action lu|archiver|corbeille|restaurer|ranger|… --cibles compte:id,compte:id
   courrier brouillon --compte … --id … --texte @fichier   (range une réponse dans les brouillons de Gmail ; n'envoie rien)
   tri inventaire --compte … | etat [--recherche …] | compter|agir --compte … --expediteur …|--paquet … --action archiver|lu|corbeille | annuler --compte …   (le grand tri de toute la boîte)
+  croissance entreprises | marque <entreprise> [--json @fichier] | regler <entreprise> --json '{"plateformes":["instagram"],"rythme":{"instagram":4}}'
+  croissance idees <entreprise> | campagne <entreprise> --idee i-0001 --formats reel,carrousel [--objectif "…"] | campagnes <entreprise>
+  croissance script <entreprise> <id> --texte @fichier [--accroches "a|b|c"] | scripts <entreprise> <campagne> | statut <entreprise> <id> <statut> | tracer <entreprise> <id>
+  croissance semaine <entreprise> [--date AAAA-MM-JJ] | planifier <entreprise> <id> --date … [--heure 18:00] | retirer <entreprise> <publication> | plan <entreprise> [--date …] [--appliquer]
+  croissance ensemble | travaux [--entreprise …] | ouvrier   (valider un script ou un montage se fait dans l'interface, par toi)
   desinstaller inventaire | demander --mode 1|2|3 --phrase "…" | annuler | confirmer
   diagnostic | interface [--port 4173] | version
 
@@ -373,6 +378,35 @@ async function principal() {
       if (sous === 'agir') return dire(await m.agirCourrier(brain, String(opt.action || ''), liste(opt.cibles).map((x) => { const i = x.lastIndexOf(':'); return { compte: x.slice(0, i), id: x.slice(i + 1) }; })));
       if (sous === 'brouillon') { if (typeof opt.texte !== 'string' || !opt.texte.startsWith('@')) erreur('Donne la réponse dans un fichier : --texte @chemin'); return dire(await m.creerBrouillon(String(opt.compte || ''), String(opt.id || ''), lireValeur(opt.texte))); }
       erreur('Commandes : courrier synchroniser | resume | lister | lire | analyser | mode | agir | brouillon');
+      break;
+    }
+    case 'croissance': {
+      const e = await import('./lib/croissance/entreprises.mjs');
+      const c = await import('./lib/croissance/campagnes.mjs');
+      const s = await import('./lib/croissance/semaine.mjs');
+      const t = await import('./lib/croissance/travaux.mjs');
+      const [ent, id, valeur] = reste;
+      const json = () => { try { return JSON.parse(lireValeur(opt.json)); } catch { return erreur('Donne les changements en JSON : --json @fichier.'); } };
+      const date = typeof opt.date === 'string' ? opt.date : undefined;
+      if (!sous || sous === 'entreprises') return dire(e.entreprises(brain));
+      if (sous === 'ensemble') return dire(s.vueEnsemble(brain, { du: date }));
+      if (sous === 'marque') return dire(opt.json ? e.ecrireMarque(brain, ent, json()) : e.lireMarque(brain, ent));
+      if (sous === 'regler') return dire(opt.json ? e.reglerEntreprise(brain, ent, json()) : e.lireReglages(brain, ent));
+      if (sous === 'idees') return dire(s.ideesDisponibles(brain, ent));
+      if (sous === 'campagne') return dire(c.creerCampagne(brain, ent, { idee: opt.idee !== true ? opt.idee : undefined, titre: lireValeur(opt.titre), objectif: lireValeur(opt.objectif), pilier: lireValeur(opt.pilier), offre: lireValeur(opt.offre), formats: liste(opt.formats) }));
+      if (sous === 'campagnes') return dire(c.listerCampagnes(brain, ent));
+      if (sous === 'script') { if (typeof opt.texte !== 'string') erreur('Donne le script : --texte @fichier'); return dire(c.ecrireScript(brain, ent, id, { script: lireValeur(opt.texte), accroches: typeof opt.accroches === 'string' ? opt.accroches.split('|') : undefined }, { par: 'assistant' })); }
+      if (sous === 'scripts') return dire(await c.ecrireScripts(brain, ent, id));
+      if (sous === 'statut') return dire(c.changerStatut(brain, ent, id, valeur));
+      if (sous === 'decliner') return dire(c.decliner(brain, ent, id, valeur));
+      if (sous === 'tracer') return dire(c.tracer(brain, ent, id));
+      if (sous === 'semaine') return dire(s.semaine(brain, ent, { du: date }));
+      if (sous === 'planifier') return dire(s.planifier(brain, ent, id, { date, heure: typeof opt.heure === 'string' ? opt.heure : undefined }));
+      if (sous === 'retirer') return dire(s.retirerDuPlan(brain, ent, id));
+      if (sous === 'plan') return dire(s.proposerPlan(brain, ent, { du: date, appliquer: Boolean(opt.appliquer) }));
+      if (sous === 'travaux') return dire(t.listerTravaux(brain, { entreprise: opt.entreprise !== true ? opt.entreprise : undefined }));
+      if (sous === 'ouvrier') return dire(await t.ouvrier(brain));
+      erreur('Commandes : croissance entreprises | ensemble | marque | regler | idees | campagne | campagnes | script | scripts | statut | decliner | tracer | semaine | planifier | retirer | plan | travaux | ouvrier');
       break;
     }
     case 'interface': {

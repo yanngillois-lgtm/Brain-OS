@@ -423,3 +423,13 @@ input[type=date].champ, input[type=time].champ { color-scheme: dark; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* Croissance */
+.fiche.contenu { cursor: pointer; }
+.fiche.contenu.ouvert { border-color: var(--milieu); }
+.fiche-contenu textarea.champ { width: 100%; font-family: inherit; line-height: 1.5; resize: vertical; }
+.rubrique { display: grid; gap: 6px; font-weight: 600; }
+.rubrique textarea.champ, .rubrique .champ { width: 100%; font-weight: 400; resize: vertical; }
+.reglage-ligne { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.formats { display: flex; gap: 8px 18px; flex-wrap: wrap; margin: 10px 0 14px; }
+.campagne + .campagne { border-top: 1px solid var(--trait); padding-top: 16px; }

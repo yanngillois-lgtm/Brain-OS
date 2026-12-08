@@ -1,5 +1,19 @@
 # Journal des versions
 
+## 1.6.0 — 8 décembre 2026
+
+Croissance : la semaine de contenu de chaque entreprise. Premier lot du Growth Engine (voir `docs/growth-engine/`).
+
+- **La page « Croissance »** de l'interface, avec un sélecteur d'entreprise. « Toutes les entreprises » ne montre que des compteurs : les contenus de deux entreprises ne sont jamais affichés côte à côte.
+- **La fiche de marque** de chaque entreprise (dix rubriques). L'assistant la lit avant d'écrire ; ce qui n'y est pas, il ne l'invente pas.
+- **Une idée devient une campagne** : on coche les formats (reel, TikTok, short, vidéo YouTube, carrousel, post, article, newsletter, stories, publicité vidéo ou image), chaque format a son propre script, réécrit pour sa plateforme. Tout reste relié : publication → déclinaison → campagne → idée.
+- **Les scripts écrits par l'assistant**, en tâche de fond : fermer la page ne l'arrête pas ; un échec est réessayé (4 fois au plus) et expliqué en une phrase.
+- **La validation est à la personne** : un script validé porte son empreinte ; s'il change, la validation tombe. Le moteur refuse de sauter une validation, et n'en accepte aucune depuis une routine, la voix ou le téléphone.
+- **La semaine de contenu** : sept jours, glisser-déposer, le rythme voulu par plateforme (prévus sur objectif), les conflits (deux contenus trop proches, une campagne en double), et un plan proposé qui dit aussi ce qui manque.
+- **Deux pôles** : chaque entreprise choisit sa source principale en organique et en publicité. Les comptes ne sont pas encore reliés : **rien n'est publié ni dépensé** depuis cette version.
+- **Le pack Croissance** (`brain-croissance`) : les skills `idee-en-campagne` et `plan-de-la-semaine`. Commandes `brain croissance …`.
+- Les données d'une entreprise vivent dans `01_domaines/<entreprise>/croissance/` ; la file de travaux dans le dossier privé de l'ordinateur.
+
 ## 1.5.0 — 7 décembre 2026
 
 Ton agenda et ta boîte mail dans l'interface, depuis ton ordinateur. (La 1.4.0, essayée puis retirée, n'a jamais été publiée.)

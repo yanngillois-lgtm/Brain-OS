@@ -37,7 +37,7 @@ Champs communs à toutes les lignes : `id`, `cree`, `maj`, `statut`. Le champ `d
 
 | Entité du PRD | Fichier | Champs propres |
 | --- | --- | --- |
-| Business, BrandProfile, Offer, Audience | `marque.md` | `nom`, `description`, `positionnement`, `audiences[]`, `problemes[]`, `transformation`, `offres[]` (liens vers `departements/offres`), `ton`, `vocabulaire[]`, `interdits[]`, `preuves[]`, `canaux[]`. L'identité visuelle reste dans `charte/` (un fait, un seul endroit) |
+| Business, BrandProfile, Offer, Audience | `marque.json` | `nom`, `description`, `positionnement`, `audiences[]`, `problemes[]`, `transformation`, `offres[]` (liens vers `departements/offres`), `ton`, `vocabulaire[]`, `interdits[]`, `preuves[]`, `canaux[]`. L'identité visuelle reste dans `charte/` (un fait, un seul endroit) |
 | Idea | `02_partage/donnees/idees.jsonl` (existant) | on ajoute `analyse` : `probleme`, `audience`, `objectif`, `offre`, `pilier`, `plateformes[]`, `risque_repetition` |
 | ContentCampaign | `campagnes.jsonl` | `idee` (id), `titre`, `objectif`, `pilier`, `offre`, `pole` (`organique` ou `publicite`) |
 | ContentAsset + ContentVariant | `declinaisons.jsonl` | `campagne`, `format` (`reel`, `short`, `tiktok`, `video-longue`, `carrousel`, `post`, `article`, `newsletter`, `story`, `pub-video`, `pub-image`), `plateforme`, `script`, `accroches[]`, `fichiers[]`, `projet_studio`, `version_validee` |

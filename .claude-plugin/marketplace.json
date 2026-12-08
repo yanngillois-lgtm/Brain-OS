@@ -31,6 +31,11 @@
       "description": "Brain OS — pack Studio : montage vidéo et médiathèque par entreprise et par projet."
     },
     {
+      "name": "brain-croissance",
+      "source": "./plugins/brain-croissance",
+      "description": "Brain OS — pack Croissance : la fiche de marque, une idée transformée en campagne et en scripts, et la semaine de contenu de chaque entreprise."
+    },
+    {
       "name": "brain-vie",
       "source": "./plugins/brain-vie",
       "description": "Brain OS — pack Patrimoine & Vie : patrimoine, immobilier, budget, administratif, santé, vie perso, apprentissage, introspection, accès d'urgence."

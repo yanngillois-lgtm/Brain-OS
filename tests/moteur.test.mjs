@@ -308,7 +308,7 @@ test('mises à jour sans étiquette : le dépôt avance, le Brain le voit, garde
 
 test('les packs : le catalogue, l\'installation par Claude Code, la ligne à copier sinon, et jamais sans la personne', () => {
   const l = brain(['packs', 'lister']).json;
-  assert.deepEqual(l.packs.map((p) => p.id), ['entreprise', 'erp', '24h', 'studio', 'vie']);
+  assert.deepEqual(l.packs.map((p) => p.id), ['entreprise', 'erp', '24h', 'studio', 'croissance', 'vie']);
   for (const p of l.packs) {
     assert.ok(p.titre && p.pour_qui && p.essayer && p.skills.length > 0, `fiche incomplète : ${p.id}`);
     assert.equal(p.skills.length, fs.readdirSync(path.join(RACINE, 'plugins', p.plugin, 'skills')).length, `le catalogue ne suit plus les skills de ${p.plugin}`);
@@ -562,7 +562,7 @@ test('l\'interface : fermée sans code, fermée aux autres hôtes, et elle ne se
     const h = { 'x-brain-code': code, 'content-type': 'application/json' };
     assert.equal((await fetch(`${base}/api/packs`)).status, 401);
     const packs = await (await fetch(`${base}/api/packs`, { headers: h })).json();
-    assert.equal(packs.packs.length, 5);
+    assert.equal(packs.packs.length, 6);
     const pose = await (await fetch(`${base}/api/packs/installer`, { method: 'POST', headers: h, body: JSON.stringify({ pack: 'studio' }) })).json();
     assert.equal(pose.installe, true, JSON.stringify(pose));
     const maj = await (await fetch(`${base}/api/maj`, { headers: h })).json();

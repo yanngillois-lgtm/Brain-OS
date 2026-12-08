@@ -25,6 +25,7 @@
     maj: 'M12 4v11 M7 11l5 5 5-5 M5 20h14',
     agenda: 'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5 M8 14h3 M13 14h3 M8 17h3',
     mail: 'M3 6h18v12H3z M3 7l9 6 9-6',
+    croissance: 'M4 20V10 M10 20V4 M16 20v-7 M22 20H2 M15 6l3-3 3 3 M18 3v7',
     dirigeant: 'M3 21h18 M5 21V7l7-4 7 4v14 M9 21v-5h6v5 M9 10h.01 M15 10h.01 M12 10h.01',
   };
   function icone(nom) {
@@ -114,12 +115,12 @@
   // ---------- L'état ----------
   const etat = { onglet: 'aujourdhui', agendaDu: '', vueMails: '', compteMails: '', rechercheMails: '', mailOuvert: null, packNeuf: '', general: null, session: '', fil: [], sousIdees: 'idees', vue: '', moisVue: null, registre: null };
   const ONGLETS = [
-    ['aujourdhui', 'Aujourd\'hui', 'accueil'], ['agenda', 'Agenda', 'agenda'], ['mails', 'Mails', 'mail'], ['dirigeant', 'Dirigeant', 'dirigeant'], ['parler', 'Parler', 'micro'], ['idees', 'Idées', 'idee'], ['taches', 'Tâches', 'tache'],
+    ['aujourdhui', 'Aujourd\'hui', 'accueil'], ['agenda', 'Agenda', 'agenda'], ['mails', 'Mails', 'mail'], ['dirigeant', 'Dirigeant', 'dirigeant'], ['parler', 'Parler', 'micro'], ['idees', 'Idées', 'idee'], ['taches', 'Tâches', 'tache'], ['croissance', 'Croissance', 'croissance'],
     ['vues', 'Vues', 'vues'], ['equipe', 'Équipe', 'equipe'], ['routines', 'Routines', 'routine'], ['outils', 'Outils', 'outil'], ['confiance', 'Confiance', 'bouclier'], ['packs', 'Packs', 'paquet'], ['h24', '24 h sur 24', 'serveur'], ['maj', 'Mises à jour', 'maj'], ['reglages', 'Réglages', 'reglage'],
   ];
   // Le menu est rangé par grands axes, que l'on replie ou déplie d'un clic. Le choix est gardé sur cet ordinateur.
   const GROUPES = [
-    ['quotidien', 'Au quotidien', ['aujourdhui', 'agenda', 'mails', 'dirigeant', 'parler', 'idees', 'taches', 'vues']],
+    ['quotidien', 'Au quotidien', ['aujourdhui', 'agenda', 'mails', 'dirigeant', 'parler', 'idees', 'taches', 'croissance', 'vues']],
     ['assistant', 'Mon assistant', ['equipe', 'routines', 'outils', 'confiance']],
     ['brain', 'Mon Brain', ['packs', 'h24', 'maj', 'reglages']],
   ];
@@ -903,6 +904,199 @@
           { accepte: () => true, deposer: deplacer })));
   }
 
+  // ---------- Croissance : la marque, les campagnes et la semaine de contenu, entreprise par entreprise ----------
+  const cr = { entreprise: garde.lire('croissance-entreprise', ''), vue: 'semaine', du: '', ouvert: '', plan: null, base: null, jeton: 0 };
+  const nomJour = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' });
+  const zoneTexte = (valeur, lignes, aide) => { const t = h('textarea', { class: 'champ', rows: String(lignes), placeholder: aide || '', maxlength: '20000' }); t.value = valeur || ''; return t; };
+  const jauge = (fait, objectif) => { const j = h('div', { class: 'jauge' }, h('i')); j.firstChild.style.width = `${objectif ? Math.min(100, Math.round((fait / objectif) * 100)) : 0}%`; return j; };
+  const etiquetteStatut = (c) => h('span', { class: `etiquette${['script-a-valider', 'revue'].includes(c.statut) ? ' accent' : ['a-corriger', 'bloque', 'echec-publication'].includes(c.statut) ? ' retard' : ['approuve', 'publie', 'programme', 'analyse'].includes(c.statut) ? ' ok' : ''}` }, c.statut_nom);
+  async function pageCroissance() {
+    const jeton = ++cr.jeton;
+    const recharger = () => pageCroissance().catch((e) => bulle(e.message, true));
+    const faire = async (chemin, corps, message) => { try { const r = await appel(chemin, { entreprise: cr.entreprise, ...corps }); if (message) bulle(message); await recharger(); return r; } catch (e) { bulle(e.message, true); return null; } };
+    const base = await appel(`/api/croissance${cr.du ? `?du=${cr.du}` : ''}`);
+    cr.base = base;
+    if (cr.entreprise && !base.entreprises.some((e) => e.id === cr.entreprise)) cr.entreprise = '';
+    const choix = h('select', { class: 'champ mini', 'aria-label': 'Entreprise' }, h('option', { value: '' }, 'Toutes les entreprises'), base.entreprises.map((e) => h('option', { value: e.id }, e.nom)));
+    choix.value = cr.entreprise;
+    choix.addEventListener('change', () => { cr.entreprise = choix.value; cr.ouvert = ''; cr.plan = null; garde.ecrire('croissance-entreprise', cr.entreprise); recharger(); });
+    if (!base.entreprises.length) {
+      return poser(entete('Croissance', 'Tes contenus de la semaine, entreprise par entreprise.'), h('div', { class: 'carte' }, h('p', { class: 'vide' }, 'Aucune entreprise dans ce Brain pour l\'instant. Dis à ton assistant « nouvelle entreprise » pour en créer une.')));
+    }
+
+    // --- Toutes les entreprises : des compteurs seulement, jamais les contenus de l'une à côté de l'autre.
+    if (!cr.entreprise) {
+      return poser(entete('Croissance', 'Où en est la semaine de chaque entreprise.', choix),
+        h('div', { class: 'grille g-3' }, base.ensemble.map((e) => {
+          const fiche = base.entreprises.find((x) => x.id === e.id) || {};
+          return h('article', { class: 'carte' },
+            h('div', { class: 'tete' }, h('h2', null, e.nom), fiche.cockpit ? h('span', { class: 'etiquette accent', title: 'Cette entreprise a son cockpit relié' }, 'Cockpit relié') : null),
+            fiche.configure
+              ? h('div', null, h('p', null, h('strong', null, `${e.prevus} contenu${e.prevus > 1 ? 's' : ''} prévu${e.prevus > 1 ? 's' : ''}`), e.objectif ? ` sur ${e.objectif} cette semaine` : ' cette semaine'), jauge(e.prevus, e.objectif),
+                h('p', { class: 'petit' }, `${e.a_placer} à placer · ${e.a_valider} à valider${e.conflits ? ` · ${e.conflits} conflit${e.conflits > 1 ? 's' : ''}` : ''} · fiche de marque ${e.marque.remplies}/${e.marque.total}`))
+              : h('p', { class: 'petit' }, 'Pas encore réglée : choisis ses plateformes et son rythme pour commencer.'),
+            h('div', { class: 'bas' }, h('button', { class: fiche.configure ? 'bouton' : 'bouton plein', type: 'button', onclick: () => { cr.entreprise = e.id; cr.vue = fiche.configure ? 'semaine' : 'reglages'; garde.ecrire('croissance-entreprise', e.id); recharger(); } }, fiche.configure ? 'Ouvrir' : 'Configurer')));
+        })),
+        h('p', { class: 'petit' }, 'Chaque entreprise garde ses contenus, sa marque et ses réglages dans son propre dossier. Rien ne part vers un réseau depuis cette page : la publication viendra avec la connexion des comptes.'));
+    }
+
+    const d = await appel(`/api/croissance/entreprise?id=${encodeURIComponent(cr.entreprise)}${cr.du ? `&du=${cr.du}` : ''}`);
+    if (jeton !== cr.jeton) return undefined;
+    const ent = base.entreprises.find((e) => e.id === cr.entreprise);
+    if (!d.reglages.configure && cr.vue === 'semaine') cr.vue = 'reglages';
+    const onglets = h('div', { class: 'sous-onglets defile', role: 'group', 'aria-label': 'Parties' }, [['semaine', 'Semaine'], ['campagnes', 'Idées et campagnes'], ['marque', `Marque ${d.marque.remplies}/${d.marque.total}`], ['reglages', 'Réglages']]
+      .map(([id, nom]) => h('button', { type: 'button', 'aria-pressed': String(cr.vue === id), onclick: () => { cr.vue = id; cr.ouvert = ''; recharger(); } }, nom)));
+    const tete = entete('Croissance', `${ent.nom}${ent.cockpit ? ' · cockpit relié' : ''}`, choix);
+    const tous = [...d.semaine.jours.flatMap((j) => j.contenus), ...d.semaine.a_placer];
+    const enCours = d.travaux.filter((t) => ['attente', 'en-cours'].includes(t.etat));
+    // Un travail tourne (l'assistant écrit) : la page se remet à jour toute seule tant qu'on y reste.
+    if (enCours.length) setTimeout(() => { if (jeton === cr.jeton && etat.onglet === 'croissance' && !cr.ouvert) recharger(); }, 5000);
+    const bandeauTravaux = d.travaux.length ? h('section', { class: 'carte' }, h('h2', null, 'Ce que fait ton assistant'), h('ul', { class: 'liste' }, d.travaux.slice(0, 5).map((t) => h('li', { class: 'ligne' },
+      h('div', { class: 'corps' }, h('div', { class: 'titre' }, t.titre || t.type),
+        h('div', { class: 'detail' }, t.etat === 'termine' ? `Terminé${t.resultat && t.resultat.ecrits ? ` : ${t.resultat.ecrits} script${t.resultat.ecrits > 1 ? 's' : ''} à valider` : ''}` : t.etat === 'echec' ? `Échec après ${t.essais} essais : ${t.erreur}` : t.etat === 'en-cours' ? 'En cours…' : t.erreur ? `Nouvel essai à ${heureDe(t.prochain_essai)} : ${t.erreur}` : 'En attente…')),
+      t.etat === 'echec' ? h('button', { class: 'bouton', type: 'button', onclick: () => faire('/api/croissance/travail/relancer', { id: t.id }, 'C\'est relancé.') }, 'Réessayer') : null)))) : null;
+
+    // --- La fiche d'un contenu : son script, sa validation, sa place dans la semaine.
+    const ficheContenu = (c) => {
+      const camp = d.campagnes.find((x) => x.id === c.campagne); const dec = camp ? camp.declinaisons.find((x) => x.id === c.id) : null;
+      if (!dec) return null;
+      const script = zoneTexte(dec.script, 12, 'Le script de ce contenu. Écris-le, ou demande-le à ton assistant.');
+      const fige = !['idee', 'a-strategier', 'brief-valide', 'script-a-produire', 'script-a-valider', 'a-corriger'].includes(dec.statut);
+      script.readOnly = fige;
+      const date = h('input', { class: 'champ mini', type: 'date', 'aria-label': 'Jour' }); date.value = c.date || '';
+      const heure = h('input', { class: 'champ mini', type: 'time', 'aria-label': 'Heure' }); heure.value = c.heure || d.reglages.heure;
+      const statut = h('select', { class: 'champ mini', 'aria-label': 'Étape' }, base.statuts.filter((s) => s.id !== 'echec-publication').map((s) => h('option', { value: s.id }, s.nom))); statut.value = dec.statut;
+      statut.addEventListener('change', () => faire('/api/croissance/statut', { id: dec.id, statut: statut.value }, 'Étape changée.'));
+      const format = h('select', { class: 'champ mini', 'aria-label': 'Décliner en' }, h('option', { value: '' }, 'Décliner en…'), base.formats.filter((f) => f.id !== dec.format).map((f) => h('option', { value: f.id }, f.nom)));
+      format.addEventListener('change', () => { if (format.value) faire('/api/croissance/decliner', { id: dec.id, format: format.value }, 'Nouveau format ajouté à la campagne.'); });
+      const note = h('input', { class: 'champ', type: 'text', placeholder: 'Ce qu\'il faut corriger (facultatif)', maxlength: '600' });
+      return h('section', { class: 'carte fiche-contenu' },
+        h('div', { class: 'tete' }, h('h2', null, dec.titre), h('button', { class: 'relire', type: 'button', onclick: () => { cr.ouvert = ''; recharger(); } }, 'Fermer')),
+        h('div', { class: 'bas' }, h('span', { class: 'etiquette' }, c.format_nom), etiquetteStatut(c), c.pole === 'publicite' ? h('span', { class: 'etiquette haute' }, 'Publicité') : null, camp ? h('span', { class: 'etiquette' }, `Campagne : ${camp.titre}`) : null, camp && camp.idee ? h('span', { class: 'etiquette' }, `Idée ${camp.idee}`) : null),
+        dec.a_corriger ? h('p', { class: 'alerte-ligne' }, `À corriger : ${dec.a_corriger}`) : null,
+        (dec.accroches || []).length ? h('div', null, h('p', { class: 'petit' }, 'Accroches proposées'), h('ul', null, dec.accroches.map((a) => h('li', null, a)))) : null,
+        script,
+        fige ? h('p', { class: 'petit' }, 'Ce script est validé. Pour le réécrire, passe l\'étape à « À corriger ».') : null,
+        h('div', { class: 'bas' },
+          !fige ? h('button', { class: 'bouton', type: 'button', onclick: () => faire('/api/croissance/script', { id: dec.id, script: script.value }, 'Script enregistré : il attend ta validation.') }, 'Enregistrer le script') : null,
+          !fige && camp ? h('button', { class: 'bouton', type: 'button', onclick: () => faire('/api/croissance/scripts', { campagne: camp.id }, 'Ton assistant écrit. Tu peux fermer la page : il continue.') }, dec.script ? 'Faire réécrire par mon assistant' : 'Faire écrire par mon assistant') : null,
+          dec.statut === 'script-a-valider' ? h('button', { class: 'bouton plein', type: 'button', onclick: async () => { if (script.value.trim() !== (dec.script || '').trim()) { bulle('Tu as modifié le script : enregistre-le avant de le valider.', true); return; } await faire('/api/croissance/valider', { id: dec.id, type: 'script', decision: 'approuve' }, 'Script validé.'); } }, 'Valider ce script') : null,
+          dec.statut === 'revue' ? h('button', { class: 'bouton plein', type: 'button', onclick: () => faire('/api/croissance/valider', { id: dec.id, type: 'revue', decision: 'approuve' }, 'Contenu approuvé.') }, 'Approuver ce contenu') : null),
+        ['script-a-valider', 'revue'].includes(dec.statut) ? h('div', { class: 'formulaire' }, note, h('button', { class: 'bouton', type: 'button', onclick: () => faire('/api/croissance/valider', { id: dec.id, type: dec.statut === 'revue' ? 'revue' : 'script', decision: 'a-corriger', note: note.value }, 'Renvoyé en correction.') }, 'Demander une correction')) : null,
+        h('div', { class: 'bas reglage-ligne' }, h('span', { class: 'petit' }, 'Dans la semaine :'), date, heure,
+          h('button', { class: 'bouton', type: 'button', onclick: () => { if (!date.value) { bulle('Choisis un jour.', true); return; } faire('/api/croissance/planifier', { id: dec.id, date: date.value, heure: heure.value }, 'Placé dans la semaine.'); } }, c.publication ? 'Déplacer' : 'Placer'),
+          c.publication ? h('button', { class: 'relire', type: 'button', onclick: () => faire('/api/croissance/retirer', { id: c.publication }, 'Retiré de la semaine.') }, 'Retirer de la semaine') : null),
+        h('div', { class: 'bas reglage-ligne' }, h('span', { class: 'petit' }, 'Étape :'), statut, format,
+          h('button', { class: 'relire', type: 'button', onclick: () => faire('/api/croissance/dupliquer', { id: dec.id }, 'Variante créée.') }, 'Créer une variante')));
+    };
+    const carteContenu = (c) => h('article', { class: `fiche contenu${cr.ouvert === c.id ? ' ouvert' : ''}`, tabindex: '0', role: 'button', onclick: () => { cr.ouvert = cr.ouvert === c.id ? '' : c.id; recharger(); }, onkeydown: (e) => { if (e.key === 'Enter') { cr.ouvert = c.id; recharger(); } } },
+      h('div', { class: 'titre' }, c.titre),
+      h('div', { class: 'bas' }, c.heure ? h('span', { class: 'etiquette' }, c.heure) : null, h('span', { class: 'etiquette' }, c.format_nom), etiquetteStatut(c), c.pole === 'publicite' ? h('span', { class: 'etiquette haute' }, 'Pub') : null));
+
+    // --- Semaine
+    if (cr.vue === 'semaine') {
+      const s = d.semaine;
+      const cetteSemaine = !cr.du;
+      const nav = h('div', { class: 'formulaire' },
+        h('button', { class: 'bouton', type: 'button', onclick: () => { cr.du = ajouterJours(s.du, -7); cr.plan = null; recharger(); } }, '← Semaine d\'avant'),
+        cetteSemaine ? null : h('button', { class: 'bouton', type: 'button', onclick: () => { cr.du = ''; cr.plan = null; recharger(); } }, 'Cette semaine'),
+        h('button', { class: 'bouton', type: 'button', onclick: () => { cr.du = ajouterJours(s.du, 7); cr.plan = null; recharger(); } }, 'Semaine d\'après →'),
+        h('button', { class: 'bouton plein', type: 'button', onclick: async () => { try { cr.plan = await appel('/api/croissance/plan', { entreprise: cr.entreprise, du: s.du }); await recharger(); } catch (e) { bulle(e.message, true); } } }, 'Proposer un plan'));
+      const plan = cr.plan && cr.plan.du === s.du ? h('section', { class: 'carte' }, h('h2', null, 'Plan proposé pour cette semaine'),
+        cr.plan.propositions.length ? h('ul', { class: 'liste' }, cr.plan.propositions.map((x) => h('li', { class: 'ligne' }, h('div', { class: 'heure' }, x.heure), h('div', { class: 'corps' }, h('div', { class: 'titre' }, x.titre), h('div', { class: 'detail' }, `${nomJour(x.date)} · ${x.format_nom} · ${x.statut_nom}`)))))
+          : h('p', { class: 'vide' }, 'Aucun contenu en attente à placer.'),
+        cr.plan.manques.length ? h('p', { class: 'alerte-ligne' }, `Il manque ${cr.plan.manques.map((m) => `${m.manque} contenu${m.manque > 1 ? 's' : ''} pour ${m.nom}`).join(', ')} pour tenir ton rythme.`) : null,
+        cr.plan.idees.length ? h('p', { class: 'petit' }, `Idées à transformer : ${cr.plan.idees.map((i) => i.titre).join(' · ')}`) : null,
+        h('div', { class: 'bas' },
+          cr.plan.propositions.length ? h('button', { class: 'bouton plein', type: 'button', onclick: async () => { const r = await faire('/api/croissance/plan', { du: s.du, appliquer: true }, 'Plan appliqué.'); if (r) cr.plan = null; } }, 'Appliquer ce plan') : null,
+          cr.plan.manques.length ? h('button', { class: 'bouton', type: 'button', onclick: () => { cr.vue = 'campagnes'; cr.plan = null; recharger(); } }, 'Transformer des idées') : null,
+          h('button', { class: 'relire', type: 'button', onclick: () => { cr.plan = null; recharger(); } }, 'Fermer'))) : null;
+      const ouvert = cr.ouvert ? tous.find((c) => c.id === cr.ouvert) : null;
+      return poser(tete, onglets,
+        h('div', { class: 'pile' },
+          h('section', { class: 'carte' }, h('div', { class: 'tete' }, h('h2', null, `Semaine du ${jourLisible(s.du)} au ${jourLisible(s.au)}`), nav),
+            s.rythme.length ? h('div', { class: 'grille g-3' }, s.rythme.map((r) => h('div', null, h('p', null, h('strong', null, r.nom), ` · ${r.prevus} sur ${r.objectif}`), jauge(r.prevus, r.objectif)))) : h('p', { class: 'petit' }, 'Aucune plateforme choisie : va dans Réglages.'),
+            s.conflits.map((c) => h('p', { class: 'alerte-ligne' }, c.texte)),
+            h('p', { class: 'petit aide-glisser' }, 'Glisse une carte d\'un jour à l\'autre, ou clique dessus pour l\'ouvrir.')),
+          plan, bandeauTravaux, ouvert ? ficheContenu(ouvert) : null,
+          colonnes([['À placer', s.a_placer, ''], ...s.jours.map((j) => [nomJour(j.date), j.contenus, j.date])], carteContenu, {
+            accepte: () => true,
+            deposer: (c, jour) => (jour ? faire('/api/croissance/planifier', { id: c.id, date: jour, heure: c.heure || undefined }, 'Déplacé.') : c.publication ? faire('/api/croissance/retirer', { id: c.publication }, 'Retiré de la semaine.') : null),
+          })));
+    }
+
+    // --- Idées et campagnes
+    if (cr.vue === 'campagnes') {
+      const cases = base.formats.map((f) => { const c = h('input', { type: 'checkbox', value: f.id }); c.checked = ['reel', 'carrousel'].includes(f.id); return [f, c]; });
+      const choisis = () => cases.filter(([, c]) => c.checked).map(([f]) => f.id);
+      const titre = h('input', { class: 'champ', type: 'text', placeholder: 'Ou écris une idée ici', maxlength: '200', 'aria-label': 'Nouvelle idée' });
+      const creer = async (corps) => {
+        if (!choisis().length) { bulle('Coche au moins un format.', true); return; }
+        const r = await faire('/api/croissance/campagne', { ...corps, formats: choisis(), ecrire: true }, 'Campagne créée. Ton assistant écrit les scripts : tu peux fermer la page, il continue.');
+        if (r) titre.value = '';
+      };
+      const ouvert = cr.ouvert ? d.campagnes.flatMap((c) => c.declinaisons).find((x) => x.id === cr.ouvert) : null;
+      const commeCarte = (x) => tous.find((c) => c.id === x.id) || { id: x.id, titre: x.titre, format: x.format, format_nom: (base.formats.find((f) => f.id === x.format) || {}).nom || x.format, plateforme: x.plateforme, pole: x.pole, statut: x.statut, statut_nom: (base.statuts.find((s) => s.id === x.statut) || {}).nom || x.statut, campagne: x.campagne, publication: '', date: '', heure: '' };
+      return poser(tete, onglets, h('div', { class: 'pile' },
+        h('section', { class: 'carte' }, h('h2', null, 'Transformer une idée en contenus'),
+          h('p', { class: 'petit' }, 'Coche les formats voulus, puis choisis une idée. Chaque format aura son propre script, écrit pour sa plateforme.'),
+          h('div', { class: 'bas formats' }, cases.map(([f, c]) => h('label', { class: 'case' }, c, h('span', null, f.nom), f.pole === 'publicite' ? h('span', { class: 'etiquette haute' }, 'Pub') : null))),
+          h('div', { class: 'formulaire' }, titre, h('button', { class: 'bouton plein', type: 'button', onclick: () => { if (!titre.value.trim()) { bulle('Écris l\'idée.', true); return; } creer({ titre: titre.value.trim() }); } }, 'Créer la campagne')),
+          d.idees.length ? h('ul', { class: 'liste' }, d.idees.slice(0, 30).map((i) => h('li', { class: 'ligne' },
+            h('div', { class: 'corps' }, h('div', { class: 'titre' }, i.titre), h('div', { class: 'detail' }, [i.signal > 1 ? `revenue ${i.signal} fois` : '', i.priorite ? `priorité ${i.priorite}` : '', i.projet, i.a_rattacher ? 'pas encore rattachée à une entreprise' : ''].filter(Boolean).join(' · '))),
+            h('button', { class: 'bouton', type: 'button', onclick: () => creer({ idee: i.id }) }, 'En faire une campagne'))))
+            : h('p', { class: 'vide' }, 'Aucune idée en attente pour cette entreprise. Ajoute-en dans « Idées », ou écris-en une ci-dessus.')),
+        bandeauTravaux, ouvert ? ficheContenu(commeCarte(ouvert)) : null,
+        h('section', { class: 'carte' }, h('h2', null, 'Les campagnes'),
+          d.campagnes.length ? h('div', { class: 'pile' }, d.campagnes.map((c) => h('div', { class: 'campagne' },
+            h('div', { class: 'tete' }, h('strong', null, c.titre), h('span', { class: 'petit' }, `${c.idee ? `idée ${c.idee} · ` : ''}créée le ${jourLisible(c.cree)}`),
+              c.declinaisons.some((x) => ['script-a-produire', 'a-corriger'].includes(x.statut)) ? h('button', { class: 'relire', type: 'button', onclick: () => faire('/api/croissance/scripts', { campagne: c.id }, 'Ton assistant écrit les scripts manquants.') }, 'Faire écrire les scripts manquants') : null),
+            h('div', { class: 'grille g-3' }, c.declinaisons.map((x) => carteContenu(commeCarte(x)))))))
+            : h('p', { class: 'vide' }, 'Pas encore de campagne.'))));
+    }
+
+    // --- Marque
+    if (cr.vue === 'marque') {
+      const champs = base.rubriques.map((r) => [r, zoneTexte(d.marque[r.id], 3, r.aide)]);
+      return poser(tete, onglets, h('section', { class: 'carte' }, h('h2', null, 'La fiche de marque'),
+        h('p', { class: 'petit' }, 'Ton assistant la lit avant d\'écrire un contenu pour cette entreprise. Ce qui n\'y est pas, il ne l\'invente pas. Les couleurs et le logo restent dans la charte de l\'entreprise.'),
+        h('div', { class: 'pile' }, champs.map(([r, c]) => h('label', { class: 'rubrique' }, h('span', null, r.nom), c))),
+        h('div', { class: 'bas' }, h('button', { class: 'bouton plein', type: 'button', onclick: () => faire('/api/croissance/marque', { changement: Object.fromEntries(champs.map(([r, c]) => [r.id, c.value])) }, 'Fiche de marque enregistrée.') }, 'Enregistrer'),
+          d.marque.maj ? h('span', { class: 'petit' }, `Dernière modification ${jourLisible(d.marque.maj)}`) : null)));
+    }
+
+    // --- Réglages
+    const r = d.reglages;
+    const objectif = h('select', { class: 'champ' }, h('option', { value: '' }, 'Choisir…'), Object.entries(base.objectifs).map(([id, nom]) => h('option', { value: id }, nom))); objectif.value = r.objectif;
+    const lignes = Object.entries(base.plateformes).map(([id, nom]) => {
+      const c = h('input', { type: 'checkbox' }); c.checked = r.plateformes.includes(id);
+      const n = h('input', { class: 'champ mini', type: 'number', min: '0', max: '14', 'aria-label': `Contenus par semaine sur ${nom}` }); n.value = String(r.rythme[id] ?? 3);
+      return { id, nom, c, n };
+    });
+    const organique = h('select', { class: 'champ' }, Object.entries(base.plateformes).map(([id, nom]) => h('option', { value: id }, nom))); organique.value = r.source_organique || 'instagram';
+    const pub = h('select', { class: 'champ' }, h('option', { value: '' }, 'Pas de publicité pour l\'instant'), Object.entries(base.sources_pub).map(([id, nom]) => h('option', { value: id }, nom))); pub.value = r.source_publicite;
+    const heure = h('input', { class: 'champ mini', type: 'time' }); heure.value = r.heure;
+    const enregistrer = async () => {
+      const plateformes = lignes.filter((l) => l.c.checked).map((l) => l.id);
+      if (!plateformes.length) { bulle('Coche au moins une plateforme.', true); return; }
+      const ok = await faire('/api/croissance/regler', { changement: { objectif: objectif.value, plateformes, rythme: Object.fromEntries(lignes.filter((l) => l.c.checked).map((l) => [l.id, Number(l.n.value) || 0])), source_organique: plateformes.includes(organique.value) ? organique.value : plateformes[0], source_publicite: pub.value, heure: heure.value || '18:00' } }, 'Réglages enregistrés.');
+      if (ok && !r.configure) { cr.vue = d.marque.remplies ? 'semaine' : 'marque'; recharger(); }
+    };
+    return poser(tete, onglets, h('div', { class: 'pile' },
+      !r.configure ? h('section', { class: 'carte' }, h('h2', null, `Configurer ${ent.nom}`), h('p', null, 'Trois choix, et ta semaine de contenu est prête : ton objectif, tes plateformes, ton rythme. Tu pourras tout changer ensuite.')) : null,
+      h('section', { class: 'carte' }, h('h2', null, 'Objectif et rythme'),
+        h('label', { class: 'rubrique' }, h('span', null, 'Ton objectif principal'), objectif),
+        h('p', { class: 'petit' }, 'Tes plateformes, et le nombre de contenus par semaine sur chacune (3 à 5 est un bon départ ; mets ce que tu peux vraiment tenir).'),
+        h('ul', { class: 'liste' }, lignes.map((l) => h('li', { class: 'ligne' }, h('label', { class: 'case corps' }, l.c, h('span', null, l.nom)), l.n, h('span', { class: 'petit' }, 'par semaine')))),
+        h('label', { class: 'rubrique' }, h('span', null, 'Heure habituelle de publication'), heure)),
+      h('section', { class: 'carte' }, h('h2', null, 'Les deux pôles'),
+        h('div', { class: 'grille g-3' },
+          h('label', { class: 'rubrique' }, h('span', null, 'Organique : source principale'), organique),
+          h('label', { class: 'rubrique' }, h('span', null, 'Publicité : source principale'), pub)),
+        h('p', { class: 'petit' }, 'Les comptes eux-mêmes ne sont pas encore reliés : la connexion des réseaux et de la régie publicitaire arrive dans une prochaine version. D\'ici là, rien n\'est publié ni dépensé depuis ici.'),
+        h('div', { class: 'bas' }, h('button', { class: 'bouton plein', type: 'button', onclick: enregistrer }, 'Enregistrer')))));
+  }
+
   // ---------- Vues ----------
   function celluleValeur(v) { return v === undefined || v === null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v); }
   function rendreVue(d) {
@@ -1404,7 +1598,7 @@
             h('div', { class: 'paire' }, h('span', null, 'Couleurs'), h('span', null, 'dans 00_systeme/interface.json'))))));
   }
 
-  const PAGES = { aujourdhui: pageAujourdhui, agenda: pageAgenda, mails: pageMails, dirigeant: pageDirigeant, parler: pageParler, idees: pageIdees, taches: pageTaches, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, confiance: pageConfiance, packs: pagePacks, h24: page24h, maj: pageMaj, reglages: pageReglages };
+  const PAGES = { aujourdhui: pageAujourdhui, agenda: pageAgenda, mails: pageMails, dirigeant: pageDirigeant, parler: pageParler, idees: pageIdees, taches: pageTaches, croissance: pageCroissance, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, confiance: pageConfiance, packs: pagePacks, h24: page24h, maj: pageMaj, reglages: pageReglages };
 
   // ---------- Départ ----------
   if (!code) porte();

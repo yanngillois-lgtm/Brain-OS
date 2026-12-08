@@ -1,5 +1,26 @@
 [
   {
+    "version": "1.6.0",
+    "date": "2026-12-08",
+    "resume": "Croissance : ta semaine de contenu par entreprise. Une idée devient une campagne, chaque format a son script écrit dans ta voix, tu valides, tu places dans la semaine.",
+    "elements": [
+      {
+        "id": "croissance-socle",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "La page « Croissance » de l'interface : fiche de marque, idées transformées en campagnes et en scripts, semaine de contenu par entreprise avec ton rythme et les conflits. Rien n'est publié depuis cette page.",
+        "actions": []
+      },
+      {
+        "id": "pack-croissance",
+        "type": "nouveau",
+        "pack": "croissance",
+        "titre": "Le pack Croissance : les skills « idee-en-campagne » et « plan-de-la-semaine » pour faire la même chose en parlant à ton assistant.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.5.0",
     "date": "2026-12-07",
     "resume": "Ton agenda et ta boîte mail dans l'interface : ta journée d'un coup d'œil, tes rendez-vous, et Jarvis qui trie et analyse tes mails sans jamais rien envoyer ni effacer définitivement.",
