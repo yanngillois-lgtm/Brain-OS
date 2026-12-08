@@ -46,6 +46,8 @@ Critères : AC-06, AC-07, AC-08 ; parcours C. Test de rendu réel sur une courte
 
 ## Lot 3 — Organique
 
+**Livré en partie en 1.8.0** : 3.1 (contrat de connecteur, comptes par entreprise), 3.2 pour **Instagram seulement et les reels seulement**, la publication programmée sans doublon, les mesures et « Mes concurrents » en saisie à la main. **Pas faits** : Facebook, YouTube (3.3), TikTok, LinkedIn ; images et carrousels Instagram (ils demandent une adresse publique) ; collecte automatique chez les concurrents (lot 4, Treg). **À confirmer sur un vrai compte** : l'envoi direct du fichier (`upload_type=resumable`) pour une application « connexion Instagram ». Aucune publication réelle n'a encore été faite.
+
 | Ticket | Contenu |
 | --- | --- |
 | 3.1 | Contrat `Connecteur` + capacités ; gestion des comptes par entreprise |

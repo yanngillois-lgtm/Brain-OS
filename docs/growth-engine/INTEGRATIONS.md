@@ -67,3 +67,9 @@ Les scripts, analyses et plans sont écrits par l'assistant de la personne (Clau
 | Montage par ffmpeg seul moins « stylé » que l'atelier de référence | moyenne | modèles d'habillage simples aux couleurs de la charte ; l'atelier optionnel pour aller plus loin |
 | Ampleur du projet | forte | lots livrables un par un ; chaque lot sert seul |
 | Attribution des ventes à un contenu | moyenne | on ne montre une conversion que si une source de suivi la donne (lien marqué, cockpit, Meta) ; sinon « non mesuré » |
+
+## État réel au 8 décembre 2026 (version 1.8.0)
+
+- **Instagram, connexion Instagram** (`graph.instagram.com`, v27.0) : écrit et testé contre un faux serveur. Jeton généré par la personne dans sa propre application Meta, collé dans l'interface, gardé dans `~/.brain-os/croissance/comptes/`, prolongé tout seul après 7 jours. Reels seulement, envoyés depuis le fichier local. **Jamais encore essayé sur un vrai compte.**
+- Point à lever au premier essai réel : Meta documente l'envoi direct du fichier (`rupload.facebook.com`), mais une page le réserve aux applications « connexion Facebook ». Si Meta refuse, il faudra soit une adresse publique temporaire pour la vidéo, soit passer par Treg.
+- Tous les autres réseaux : rien d'écrit. L'interface les affiche « Pas encore ».

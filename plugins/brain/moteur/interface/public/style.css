@@ -448,3 +448,17 @@ input[type=date].champ, input[type=time].champ { color-scheme: dark; }
 .prise .lecteur { max-height: 260px; }
 .titre.barre { text-decoration: line-through; opacity: .6; }
 .campagne + .campagne { border-top: 1px solid var(--trait); padding-top: 16px; }
+
+/* Croissance — publier, résultats, concurrents */
+.bloc-publication { border-top: 1px solid var(--trait); margin-top: 14px; padding-top: 12px; display: grid; gap: 8px; }
+.bloc-publication h3 { margin: 0; font-size: 14px; }
+.legende-vue { white-space: pre-wrap; }
+.guide { margin: 10px 0; font-size: 13px; }
+.guide summary { cursor: pointer; font-weight: 600; }
+.guide ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; }
+.tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 6px 0 12px; }
+.tuile { border: 1px solid var(--trait); border-radius: var(--rayon); padding: 12px 14px; display: grid; gap: 2px; }
+.tuile strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+.tuile span { font-size: 12px; color: var(--doux); }
+.formulaire.large { flex-wrap: wrap; margin-top: 10px; }
+.formulaire.large .champ { min-width: 160px; }

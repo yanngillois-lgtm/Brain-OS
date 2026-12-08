@@ -1,5 +1,40 @@
 [
   {
+    "version": "1.8.0",
+    "date": "2026-12-08",
+    "resume": "Publier : relie le compte Instagram de chaque entreprise, programme tes reels approuvés, suis leurs résultats, et note ce qui marche chez tes concurrents.",
+    "elements": [
+      {
+        "id": "publier",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "L'onglet « Publier » de la page Croissance : relier le compte Instagram d'une entreprise (guide en 5 étapes), programmer un reel approuvé ou le publier tout de suite, voir ce qui est parti, et les résultats relevés chaque jour.",
+        "actions": []
+      },
+      {
+        "id": "concurrents",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "L'onglet « Concurrents » : note les contenus vus chez les comptes que tu suis, vois ceux qui sortent de leur ordinaire, et transforme-les en idée pour ton entreprise.",
+        "actions": []
+      },
+      {
+        "id": "publication-sure",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Une publication ne part jamais deux fois, même si la connexion coupe, et jamais si le fichier a changé depuis ton accord.",
+        "actions": []
+      },
+      {
+        "id": "pack-croissance-publier",
+        "type": "nouveau",
+        "pack": "croissance",
+        "titre": "Le pack Croissance gagne le skill « publier » : demande à ton assistant ce qui part cette semaine et comment tes contenus ont marché.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.7.0",
     "date": "2026-12-08",
     "resume": "Le Studio : importe ou enregistre une vidéo, transcris-la sur ton ordinateur, monte un court avec sous-titres, découpe une longue vidéo en passages, fabrique tes miniatures, puis approuve le résultat.",

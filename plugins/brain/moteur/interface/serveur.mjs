@@ -43,6 +43,10 @@ import { DROITS, EXTENSIONS, TYPES_MIME, archiverMedia, cheminMedia, listerMedia
 import { corrigerPhrase, lireTranscription } from '../lib/croissance/transcription.mjs';
 import { CADRES, attacher as attacherMontage, commenter, couleurStudio, creerMontage, listerCommentaires, listerMontages, modifierMontage, reglerStudio, revenirVersion, traiterCommentaire, trouverMontage } from '../lib/croissance/montage.mjs';
 import { ecarterClip, listerClips, retenirClip } from '../lib/croissance/clips.mjs';
+import { catalogue as catalogueComptes, delier as delierCompte, listerComptes as comptesRelies, relier as relierCompte } from '../lib/croissance/comptes.mjs';
+import { annulerProgrammation, battement, programmer } from '../lib/croissance/publication.mjs';
+import { bilan as bilanOrganique } from '../lib/croissance/mesures.mjs';
+import { adapter as adapterRepere, ajouterConcurrent, ajouterRepere, retirerConcurrent, veille } from '../lib/croissance/concurrents.mjs';
 import { MODELES as MODELES_MINIATURE, creerMiniature, variantes as variantesMiniature } from '../lib/croissance/miniatures.mjs';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
@@ -413,6 +417,11 @@ async function api(req, res, url) {
         campagnes: listerCampagnes(brain, ent), idees: ideesDisponibles(brain, ent), travaux: listerTravaux(brain, { entreprise: ent, jours: 2 }),
       });
     }
+    // L'Organique : comptes reliés (jamais le jeton), résultats et concurrents d'UNE entreprise.
+    if (chemin === '/api/croissance/organique') {
+      const ent = url.searchParams.get('id') || '';
+      return repondre(res, 200, { comptes: comptesRelies(brain, ent), plateformes: catalogueComptes(), bilan: bilanOrganique(brain, ent), veille: veille(brain, ent), travaux: listerTravaux(brain, { entreprise: ent, jours: 2 }).filter((t) => ['publication', 'mesures'].includes(t.type)) });
+    }
     // Le Studio : médias, montages, passages et miniatures d'UNE entreprise.
     if (chemin === '/api/croissance/studio') {
       const ent = url.searchParams.get('id') || '';
@@ -544,6 +553,16 @@ async function api(req, res, url) {
     if (chemin === '/api/croissance/retirer') return repondre(res, 200, retirerDuPlan(brain, ent, id));
     if (chemin === '/api/croissance/plan') return repondre(res, 200, proposerPlan(brain, ent, { du: corps.du || undefined, appliquer: Boolean(corps.appliquer) }));
     if (chemin === '/api/croissance/travail/relancer') { const t = relancerTravail(brain, id); lancerOuvrier(brain); return repondre(res, 200, t); }
+    // Le jeton d'accès arrive ici depuis le champ de la page, part dans le dossier privé, et ne revient jamais.
+    if (chemin === '/api/croissance/compte/relier') return repondre(res, 200, await relierCompte(brain, ent, String(corps.plateforme || ''), String(corps.jeton || '').trim()));
+    if (chemin === '/api/croissance/compte/retirer') return repondre(res, 200, delierCompte(brain, ent, String(corps.plateforme || '')));
+    if (chemin === '/api/croissance/programmer') { const p = programmer(brain, ent, id, { date: corps.date, heure: corps.heure, legende: corps.legende, maintenant: corps.maintenant === true }); if (corps.maintenant === true) battement(brain).catch(() => {}); return repondre(res, 200, p); }
+    if (chemin === '/api/croissance/annuler') return repondre(res, 200, annulerProgrammation(brain, ent, id));
+    if (chemin === '/api/croissance/mesures') { const t = deposerTravail(brain, { type: 'mesures', entreprise: ent, titre: 'Relever les résultats', entree: { essai: Date.now() } }); lancerOuvrier(brain); return repondre(res, 200, t); }
+    if (chemin === '/api/croissance/concurrent') return repondre(res, 200, ajouterConcurrent(brain, ent, { nom: corps.nom, plateforme: corps.plateforme || 'instagram', lien: corps.lien || '', abonnes: corps.abonnes, note: corps.note || '' }));
+    if (chemin === '/api/croissance/concurrent/retirer') return repondre(res, 200, retirerConcurrent(brain, ent, id));
+    if (chemin === '/api/croissance/repere') return repondre(res, 200, ajouterRepere(brain, ent, { concurrent: id, lien: corps.lien || '', vues: corps.vues, date: corps.date || '', accroche: corps.accroche || '', mecanisme: corps.mecanisme || '' }));
+    if (chemin === '/api/croissance/adapter') return repondre(res, 200, adapterRepere(brain, ent, id, { angle: corps.angle || '' }));
     if (chemin.startsWith('/api/croissance/studio/')) {
       const action = chemin.slice('/api/croissance/studio/'.length);
       const travail = (type, titre, entree) => { const t = deposerTravail(brain, { type, entreprise: ent, titre, entree }); lancerOuvrier(brain); return repondre(res, 200, t); };
@@ -613,6 +632,9 @@ serveur.listen(port, '127.0.0.1', () => {
   process.stdout.write(`\n  ${config(brain).assistant || 'Ton assistant'} t'attend ici :\n\n    ${adresse}\n\n  Cette page n'est visible que depuis cet ordinateur.\n  Garde cette fenêtre ouverte ; Ctrl+C pour arrêter l'interface.\n\n`);
   setTimeout(() => { synchroniserTout(); }, 4000).unref();
   setInterval(() => { synchroniserTout(); }, 10 * 60 * 1000).unref();
+  // Chaque minute : les publications dont l'heure est venue partent, les résultats se relèvent une fois par jour.
+  const battre = () => { battement(brain).catch((e) => process.stderr.write(`Publication : ${e.message}\n`)); };
+  setTimeout(battre, 8000).unref(); setInterval(battre, 60 * 1000).unref();
   if (opt['sans-ouvrir'] || process.env.BRAIN_OS_AUTOMATIQUE) return;
   const [commande, args] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', adresse]] : process.platform === 'darwin' ? ['open', [adresse]] : ['xdg-open', [adresse]];
   try { spawn(commande, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref(); } catch { /* le lien est affiché, cela suffit */ }

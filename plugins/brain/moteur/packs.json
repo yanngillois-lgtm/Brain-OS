@@ -137,6 +137,10 @@
         {
           "nom": "studio",
           "resume": "Importe et transcrit une vidéo, monte un court (silences coupés, sous-titres, accroche), découpe une longue vidéo en passages, fabrique des miniatures."
+        },
+        {
+          "nom": "publier",
+          "resume": "Dit ce qui est programmé et ce qui est parti, relève les résultats, tient la liste des concurrents et transforme un contenu repéré en idée."
         }
       ]
     },

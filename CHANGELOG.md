@@ -1,5 +1,19 @@
 # Journal des versions
 
+## 1.8.0 — 8 décembre 2026
+
+Publier et mesurer : le contenu approuvé part sur le bon compte, et ses résultats reviennent. Troisième lot du Growth Engine.
+
+- **L'onglet « Publier »** de la page Croissance : un compte Instagram par entreprise, relié avec un jeton d'accès que la personne colle dans l'interface (guide en 5 étapes ; chacun utilise sa propre application Meta, gratuite). Le jeton reste dans le dossier privé de l'ordinateur, n'est jamais réaffiché, et se prolonge tout seul. Un même compte ne peut pas servir à deux entreprises.
+- **Programmer un reel approuvé**, ou le publier tout de suite, depuis la fiche du contenu, avec sa légende. Seul un contenu approuvé part, sur le compte de son entreprise, et seulement si le fichier et la légende n'ont pas changé depuis l'accord.
+- **Jamais deux fois** : chaque étape de l'envoi est notée ; après une coupure, Brain OS retrouve la publication au lieu de la refaire. Quatre essais au plus, puis une notification claire.
+- **L'heure dite** : l'interface regarde chaque minute ce qui est dû (il faut qu'elle soit ouverte, sur l'ordinateur ou sur le serveur).
+- **Les résultats** : vues, comptes touchés, enregistrements, partages, relevés une fois par jour pour les contenus publiés depuis Brain OS ; abonnés du compte. La comparaison « par rapport à d'habitude » n'apparaît qu'à partir de 5 contenus mesurés.
+- **L'onglet « Concurrents »** : comptes suivis, contenus notés à la main (lien, vues, accroche, mécanisme), score par rapport à la médiane du même compte, et « Adapter à mon entreprise » qui crée une idée.
+- **Limites dites clairement** : seuls les reels Instagram partent tout seuls. Carrousels, stories et posts se publient à la main. Facebook, YouTube, TikTok et LinkedIn ne sont pas encore reliés. La collecte automatique chez les concurrents viendra avec la passerelle Treg (lot 4).
+- **Pas encore essayé sur un vrai compte** : tout est testé contre un faux serveur qui parle comme l'API d'Instagram. L'envoi direct du fichier depuis l'ordinateur est documenté par Meta, mais il reste à confirmer qu'il est ouvert aux applications « connexion Instagram » : le premier essai réel le dira, et le message d'erreur l'explique.
+- Relier un compte et programmer se font seulement dans l'interface, par la personne : pas de commande, et refus depuis une routine, la voix ou le téléphone. Commandes de lecture : `brain croissance comptes | bilan | mesures | concurrents …`. Skill `publier` dans le pack Croissance.
+
 ## 1.7.0 — 8 décembre 2026
 
 Le Studio : de la vidéo brute au contenu approuvé. Deuxième lot du Growth Engine.

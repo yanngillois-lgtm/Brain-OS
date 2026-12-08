@@ -937,14 +937,15 @@
               : h('p', { class: 'petit' }, 'Pas encore réglée : choisis ses plateformes et son rythme pour commencer.'),
             h('div', { class: 'bas' }, h('button', { class: fiche.configure ? 'bouton' : 'bouton plein', type: 'button', onclick: () => { cr.entreprise = e.id; cr.vue = fiche.configure ? 'semaine' : 'reglages'; garde.ecrire('croissance-entreprise', e.id); recharger(); } }, fiche.configure ? 'Ouvrir' : 'Configurer')));
         })),
-        h('p', { class: 'petit' }, 'Chaque entreprise garde ses contenus, sa marque et ses réglages dans son propre dossier. Rien ne part vers un réseau depuis cette page : la publication viendra avec la connexion des comptes.'));
+        h('p', { class: 'petit' }, 'Chaque entreprise garde ses contenus, sa marque et ses réglages dans son propre dossier. Rien ne part vers un réseau sans que tu le programmes toi-même, contenu par contenu.'));
     }
 
     const d = await appel(`/api/croissance/entreprise?id=${encodeURIComponent(cr.entreprise)}${cr.du ? `&du=${cr.du}` : ''}`);
+    const org = await appel(`/api/croissance/organique?id=${encodeURIComponent(cr.entreprise)}`);
     if (jeton !== cr.jeton) return undefined;
     const ent = base.entreprises.find((e) => e.id === cr.entreprise);
     if (!d.reglages.configure && cr.vue === 'semaine') cr.vue = 'reglages';
-    const onglets = h('div', { class: 'sous-onglets defile', role: 'group', 'aria-label': 'Parties' }, [['semaine', 'Semaine'], ['campagnes', 'Idées et campagnes'], ['studio', 'Studio'], ['marque', `Marque ${d.marque.remplies}/${d.marque.total}`], ['reglages', 'Réglages']]
+    const onglets = h('div', { class: 'sous-onglets defile', role: 'group', 'aria-label': 'Parties' }, [['semaine', 'Semaine'], ['campagnes', 'Idées et campagnes'], ['studio', 'Studio'], ['publier', 'Publier'], ['concurrents', 'Concurrents'], ['marque', `Marque ${d.marque.remplies}/${d.marque.total}`], ['reglages', 'Réglages']]
       .map(([id, nom]) => h('button', { type: 'button', 'aria-pressed': String(cr.vue === id), onclick: () => { cr.vue = id; cr.ouvert = ''; recharger(); } }, nom)));
     const tete = entete('Croissance', `${ent.nom}${ent.cockpit ? ' · cockpit relié' : ''}`, choix);
     const tous = [...d.semaine.jours.flatMap((j) => j.contenus), ...d.semaine.a_placer];
@@ -969,6 +970,34 @@
       statut.addEventListener('change', () => faire('/api/croissance/statut', { id: dec.id, statut: statut.value }, 'Étape changée.'));
       const format = h('select', { class: 'champ mini', 'aria-label': 'Décliner en' }, h('option', { value: '' }, 'Décliner en…'), base.formats.filter((f) => f.id !== dec.format).map((f) => h('option', { value: f.id }, f.nom)));
       format.addEventListener('change', () => { if (format.value) faire('/api/croissance/decliner', { id: dec.id, format: format.value }, 'Nouveau format ajouté à la campagne.'); });
+      // --- Publier ce contenu : seulement une fois approuvé, et seulement sur un compte relié à CETTE entreprise.
+      const blocPublication = (() => {
+        if (!['approuve', 'programme', 'publie', 'echec-publication'].includes(dec.statut)) return null;
+        const plateforme = (base.formats.find((f) => f.id === dec.format) || {}).plateforme;
+        const fichePlateforme = org.plateformes.find((p) => p.id === plateforme) || { nom: plateforme, pret: false };
+        const compte = org.comptes.find((k) => k.plateforme === plateforme);
+        const titre = h('h3', null, 'Publication');
+        if (c.envoi === 'publiee') return h('div', { class: 'bloc-publication' }, titre, h('p', null, `Publié${compte ? ` sur @${compte.compte}` : ''}.`), c.lien ? h('a', { class: 'bouton', href: c.lien, target: '_blank', rel: 'noopener noreferrer' }, 'Voir la publication') : null);
+        // L'heure est venue (ou « publier maintenant ») : la fiche se remet à jour toute seule jusqu'au résultat.
+        const enRoute = c.envoi === 'en-cours' || (c.envoi === 'programmee' && new Date(`${c.date}T${c.heure || '00:00'}:00`).getTime() <= Date.now() + 60000);
+        if (enRoute) setTimeout(() => { if (jeton === cr.jeton && etat.onglet === 'croissance' && cr.ouvert === c.id) recharger(); }, 4000);
+        if (enRoute) return h('div', { class: 'bloc-publication' }, titre, h('p', null, 'Envoi en cours… Si la connexion a coupé, Brain OS reprend tout seul sans publier deux fois.'));
+        if (c.envoi === 'programmee') return h('div', { class: 'bloc-publication' }, titre, h('p', null, `Programmé pour le ${new Date(`${c.date}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} à ${c.heure}${compte ? ` sur @${compte.compte}` : ''}. Il partira si Jarvis est ouvert sur cet ordinateur à ce moment-là.`), c.legende ? h('p', { class: 'petit legende-vue' }, c.legende) : null,
+          h('div', { class: 'bas' }, h('button', { class: 'bouton', type: 'button', onclick: () => faire('/api/croissance/annuler', { id: c.publication }, 'Programmation annulée.') }, 'Annuler la programmation')));
+        if (!fichePlateforme.pret) return h('div', { class: 'bloc-publication' }, titre, h('p', { class: 'petit' }, `${fichePlateforme.nom} n'est pas encore relié à Brain OS : ce contenu se publie à la main pour l'instant.`));
+        if (!(fichePlateforme.capacites.publier || []).includes(dec.format)) return h('div', { class: 'bloc-publication' }, titre, h('p', { class: 'petit' }, `Sur ${fichePlateforme.nom}, Brain OS publie pour l'instant seulement les reels. Ce format se publie à la main.`));
+        if (!compte || compte.etat !== 'relie') return h('div', { class: 'bloc-publication' }, titre, h('p', { class: 'petit' }, compte ? `Le compte @${compte.compte} est à relier de nouveau.` : `Aucun compte ${fichePlateforme.nom} n'est relié à cette entreprise.`),
+          h('div', { class: 'bas' }, h('button', { class: 'bouton', type: 'button', onclick: () => { cr.vue = 'publier'; cr.ouvert = ''; recharger(); } }, 'Relier le compte')));
+        const legende = h('textarea', { class: 'champ', rows: '4', maxlength: '2200', placeholder: 'La légende qui accompagnera la vidéo (texte et mots-dièse).' }); legende.value = c.legende || '';
+        const jour = h('input', { class: 'champ mini', type: 'date', 'aria-label': 'Jour de publication' }); jour.value = c.date || '';
+        const hh = h('input', { class: 'champ mini', type: 'time', 'aria-label': 'Heure de publication' }); hh.value = c.heure || d.reglages.heure;
+        return h('div', { class: 'bloc-publication' }, titre,
+          c.erreur_envoi ? h('p', { class: 'alerte-ligne' }, `La dernière tentative a échoué : ${c.erreur_envoi}`) : null,
+          h('p', { class: 'petit' }, `Partira sur @${compte.compte}. Rien n'est envoyé tant que tu n'as pas cliqué.`), legende,
+          h('div', { class: 'bas reglage-ligne' }, jour, hh,
+            h('button', { class: 'bouton plein', type: 'button', onclick: () => { if (!jour.value) { bulle('Choisis un jour.', true); return; } faire('/api/croissance/programmer', { id: dec.id, date: jour.value, heure: hh.value, legende: legende.value }, 'Publication programmée.'); } }, 'Programmer'),
+            h('button', { class: 'bouton', type: 'button', onclick: () => { if (window.confirm(`Publier maintenant sur @${compte.compte} ? Une fois en ligne, cela ne s'annule pas d'ici.`)) faire('/api/croissance/programmer', { id: dec.id, maintenant: true, legende: legende.value }, 'C\'est parti : la vidéo est en cours d\'envoi.'); } }, 'Publier maintenant')));
+      })();
       const note = h('input', { class: 'champ', type: 'text', placeholder: 'Ce qu\'il faut corriger (facultatif)', maxlength: '600' });
       return h('section', { class: 'carte fiche-contenu' },
         h('div', { class: 'tete' }, h('h2', null, dec.titre), h('button', { class: 'relire', type: 'button', onclick: () => { cr.ouvert = ''; recharger(); } }, 'Fermer')),
@@ -987,6 +1016,7 @@
         h('div', { class: 'bas reglage-ligne' }, h('span', { class: 'petit' }, 'Dans la semaine :'), date, heure,
           h('button', { class: 'bouton', type: 'button', onclick: () => { if (!date.value) { bulle('Choisis un jour.', true); return; } faire('/api/croissance/planifier', { id: dec.id, date: date.value, heure: heure.value }, 'Placé dans la semaine.'); } }, c.publication ? 'Déplacer' : 'Placer'),
           c.publication ? h('button', { class: 'relire', type: 'button', onclick: () => faire('/api/croissance/retirer', { id: c.publication }, 'Retiré de la semaine.') }, 'Retirer de la semaine') : null),
+        blocPublication,
         h('div', { class: 'bas reglage-ligne' }, h('span', { class: 'petit' }, 'Étape :'), statut, format,
           h('button', { class: 'relire', type: 'button', onclick: () => faire('/api/croissance/dupliquer', { id: dec.id }, 'Variante créée.') }, 'Créer une variante')));
     };
@@ -1284,6 +1314,74 @@
     }
 
     // --- Marque
+    // --- Publier : les comptes reliés à cette entreprise, et ce que donnent les contenus publiés.
+    if (cr.vue === 'publier') {
+      const carteCompte = (p) => {
+        const compte = org.comptes.find((k) => k.plateforme === p.id);
+        if (!p.pret) return h('article', { class: 'carte' }, h('div', { class: 'tete' }, h('h2', null, p.nom), h('span', { class: 'etiquette' }, 'Pas encore')), h('p', { class: 'petit' }, 'La publication automatique n\'est pas encore faite pour ce réseau. Tes contenus s\'y publient à la main.'));
+        const champ = h('input', { class: 'champ', type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: 'Colle ici le jeton d\'accès', 'aria-label': `Jeton d'accès ${p.nom}` });
+        const relier = h('div', { class: 'formulaire' }, champ, h('button', { class: 'bouton plein', type: 'button', onclick: async () => { const jeton = champ.value.trim(); champ.value = ''; if (!jeton) { bulle('Colle d\'abord le jeton.', true); return; } await faire('/api/croissance/compte/relier', { plateforme: p.id, jeton }, 'Compte relié.'); } }, compte ? 'Relier de nouveau' : 'Relier'));
+        const guide = h('details', { class: 'guide' }, h('summary', null, 'Comment obtenir le jeton (5 étapes, gratuit)'), h('ol', null, p.etapes.map((e) => h('li', null, e))));
+        if (compte && !compte.etat.startsWith('a-')) guide.open = false; else guide.open = true;
+        return h('article', { class: 'carte' },
+          h('div', { class: 'tete' }, h('h2', null, p.nom), compte ? h('span', { class: `etiquette ${compte.etat === 'relie' ? 'ok' : 'retard'}` }, compte.etat === 'relie' ? 'Relié' : 'À relier de nouveau') : h('span', { class: 'etiquette' }, 'Non relié')),
+          compte ? h('p', null, h('strong', null, `@${compte.compte}`), Number.isFinite(compte.abonnes) ? ` · ${nombre(compte.abonnes)} abonnés` : '') : h('p', { class: 'petit' }, 'Relie le compte de cette entreprise pour programmer ses reels et suivre leurs résultats.'),
+          compte && compte.souci ? h('p', { class: 'alerte-ligne' }, compte.souci) : null,
+          compte && compte.expire ? h('p', { class: 'petit' }, `Accès valable jusqu'au ${new Date(compte.expire).toLocaleDateString('fr-FR')} ; Brain OS le prolonge tout seul.`) : null,
+          h('p', { class: 'petit' }, `Publié tout seul : ${(p.capacites.publier || []).join(', ')}. À la main pour l'instant : ${(p.capacites.a_la_main || []).join(', ')}.`),
+          guide, (!compte || compte.etat !== 'relie') ? relier : h('details', { class: 'guide' }, h('summary', null, 'Changer de jeton'), relier),
+          h('p', { class: 'petit' }, 'Le jeton reste dans le dossier privé de cet ordinateur, hors du Brain. Il n\'est jamais réaffiché.'),
+          compte ? h('div', { class: 'bas' }, h('button', { class: 'relire', type: 'button', onclick: () => { if (window.confirm(`Retirer le compte @${compte.compte} de cette entreprise ? Ses publications programmées ne partiront plus.`)) faire('/api/croissance/compte/retirer', { plateforme: p.id }, 'Compte retiré.'); } }, 'Retirer ce compte')) : null);
+      };
+      const b = org.bilan;
+      const val = (v) => (Number.isFinite(v) ? nombre(v) : '—');
+      const tuile = (nom, v) => h('div', { class: 'tuile' }, h('strong', null, val(v)), h('span', null, nom));
+      const audience = Object.values(b.audience);
+      const resultats = h('section', { class: 'carte' },
+        h('div', { class: 'tete' }, h('h2', null, 'Résultats'), org.comptes.length ? h('button', { class: 'bouton', type: 'button', onclick: () => faire('/api/croissance/mesures', {}, 'Je relève les chiffres : reviens dans une minute.') }, 'Relever maintenant') : null),
+        !b.contenus.length ? h('p', { class: 'vide' }, 'Aucun contenu publié depuis Brain OS pour l\'instant. Les chiffres apparaîtront ici, relevés une fois par jour.') : h('div', null,
+          h('div', { class: 'tuiles' }, tuile('vues', b.totaux.vues), tuile('comptes touchés', b.totaux.comptes_touches), tuile('enregistrements', b.totaux.enregistrements), tuile('partages', b.totaux.partages)),
+          audience.length ? h('p', { class: 'petit' }, audience.map((a) => `@${a.compte} : ${val(a.abonnes)} abonnés${a.evolution !== null ? ` (${a.evolution >= 0 ? '+' : ''}${nombre(a.evolution)} depuis le ${a.depuis})` : ''}`).join(' · ')) : null,
+          h('div', { class: 'tableau-zone' }, h('table', { class: 'tableau' },
+            h('thead', null, h('tr', null, ['Contenu', 'Publié le', 'Vues', 'Touchés', 'Enregistrés', 'Partages', 'Par rapport à d\'habitude'].map((t) => h('th', null, t)))),
+            h('tbody', null, b.contenus.map((x) => h('tr', null,
+              h('td', null, x.lien ? h('a', { href: x.lien, target: '_blank', rel: 'noopener noreferrer' }, x.titre) : x.titre),
+              h('td', null, x.publie_le ? new Date(x.publie_le).toLocaleDateString('fr-FR') : ''),
+              ...['vues', 'comptes_touches', 'enregistrements', 'partages'].map((k) => h('td', { class: 'nombre' }, x.valeurs ? val(x.valeurs[k]) : '—')),
+              h('td', { class: 'nombre' }, x.ecart !== null ? `× ${String(x.ecart).replace('.', ',')}` : '—')))))),
+          h('p', { class: 'petit' }, b.fiable ? `« Par rapport à d'habitude » compare les vues à ta médiane (${val(b.mediane_vues)} vues sur ${b.echantillon} contenus).` : `La comparaison « par rapport à d'habitude » s'affichera à partir de 5 contenus mesurés (${b.echantillon} pour l'instant) : avant, elle ne voudrait rien dire.`)));
+      return poser(tete, onglets, bandeauTravaux, h('div', { class: 'grille g-3' }, org.plateformes.map(carteCompte)), resultats);
+    }
+
+    // --- Mes concurrents : ce qui marche chez eux, pour s'inspirer du mécanisme (jamais du texte).
+    if (cr.vue === 'concurrents') {
+      const v = org.veille;
+      const champ = (type, aide, max) => h('input', { class: 'champ', type, placeholder: aide, maxlength: String(max || 200) });
+      const nom = champ('text', '@compte', 80); const lien = champ('url', 'Lien du compte (facultatif)', 400); const abonnes = champ('number', 'Abonnés (facultatif)');
+      const choixC = h('select', { class: 'champ', 'aria-label': 'Compte' }, v.concurrents.map((c) => h('option', { value: c.id }, `@${c.nom}`)));
+      const rLien = champ('url', 'Lien du contenu', 400); const rVues = champ('number', 'Nombre de vues'); const rDate = h('input', { class: 'champ', type: 'date', 'aria-label': 'Date du contenu' });
+      const rAccroche = champ('text', 'Son accroche (les premiers mots)', 300); const rMeca = champ('text', 'Pourquoi ça marche, selon toi (le mécanisme)', 300);
+      return poser(tete, onglets,
+        h('section', { class: 'carte' }, h('h2', null, 'Les comptes que tu suis'),
+          h('p', { class: 'petit' }, 'Tu notes ici ce que tu vois chez eux. Brain OS calcule ce qui sort de leur ordinaire ; la collecte automatique viendra plus tard.'),
+          v.concurrents.length ? h('ul', { class: 'liste' }, v.concurrents.map((c) => h('li', { class: 'ligne' },
+            h('div', { class: 'corps' }, h('div', { class: 'titre' }, `@${c.nom}`), h('div', { class: 'detail' }, `${c.plateforme_nom}${Number.isFinite(c.abonnes) ? ` · ${nombre(c.abonnes)} abonnés` : ''} · ${c.contenus} contenu${c.contenus > 1 ? 's' : ''} noté${c.contenus > 1 ? 's' : ''}${c.mediane_vues ? ` · médiane ${nombre(c.mediane_vues)} vues` : ''}${c.fiable ? '' : ' · il en faut 5 pour un score fiable'}`)),
+            h('button', { class: 'relire', type: 'button', onclick: () => faire('/api/croissance/concurrent/retirer', { id: c.id }, 'Compte retiré de ta liste.') }, 'Retirer')))) : h('p', { class: 'vide' }, 'Aucun compte suivi pour l\'instant.'),
+          h('div', { class: 'formulaire large' }, nom, lien, abonnes, h('button', { class: 'bouton', type: 'button', onclick: () => faire('/api/croissance/concurrent', { nom: nom.value, lien: lien.value, abonnes: abonnes.value }, 'Compte ajouté.') }, 'Ajouter'))),
+        v.concurrents.length ? h('section', { class: 'carte' }, h('h2', null, 'Noter un contenu vu chez eux'),
+          h('div', { class: 'formulaire large' }, choixC, rVues, rDate, rLien), h('div', { class: 'formulaire large' }, rAccroche, rMeca,
+            h('button', { class: 'bouton plein', type: 'button', onclick: () => faire('/api/croissance/repere', { id: choixC.value, lien: rLien.value, vues: rVues.value, date: rDate.value, accroche: rAccroche.value, mecanisme: rMeca.value }, 'Contenu noté.') }, 'Noter'))) : null,
+        v.reperes.length ? h('section', { class: 'carte' }, h('div', { class: 'tete' }, h('h2', null, 'Ce qui sort de leur ordinaire'), v.hors_norme ? h('span', { class: 'etiquette accent' }, `${v.hors_norme} au-dessus de × 3`) : null),
+          h('ul', { class: 'liste' }, v.reperes.map((r) => h('li', { class: 'ligne' },
+            h('div', { class: 'corps' },
+              h('div', { class: 'titre' }, r.score !== null ? h('span', { class: `etiquette ${r.score >= 3 ? 'accent' : ''}` }, `× ${String(r.score).replace('.', ',')}`) : null, ` ${r.accroche || 'Sans accroche notée'}`),
+              h('div', { class: 'detail' }, `@${r.concurrent_nom} · ${nombre(r.vues)} vues${r.date ? ` · ${r.date}` : ''}${r.score === null ? ' · pas encore de score (un seul contenu noté)' : r.fiable ? '' : ` · score sur ${r.echantillon} contenus seulement`}${r.recent ? ' · récent : ses vues montent encore' : ''}`),
+              r.mecanisme ? h('div', { class: 'detail' }, `Mécanisme : ${r.mecanisme}`) : null),
+            r.lien ? h('a', { class: 'relire', href: r.lien, target: '_blank', rel: 'noopener noreferrer' }, 'Voir') : null,
+            r.idee ? h('span', { class: 'etiquette ok' }, 'Adapté') : h('button', { class: 'bouton', type: 'button', onclick: () => faire('/api/croissance/adapter', { id: r.id }, 'Idée ajoutée : retrouve-la dans « Idées et campagnes ».') }, 'Adapter à mon entreprise')))),
+          h('p', { class: 'petit' }, 'Le score dit combien de fois ce contenu dépasse la médiane des contenus notés du même compte. On s\'inspire du mécanisme, on ne recopie pas le texte.')) : null);
+    }
+
     if (cr.vue === 'marque') {
       const champs = base.rubriques.map((r) => [r, zoneTexte(d.marque[r.id], 3, r.aide)]);
       return poser(tete, onglets, h('section', { class: 'carte' }, h('h2', null, 'La fiche de marque'),

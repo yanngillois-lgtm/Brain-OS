@@ -28,6 +28,7 @@ export function planifier(brain, entreprise, declinaisonId, { date, heure } = {}
   if (!HEURE.test(h)) erreur('L\'heure s\'écrit comme 18:00.');
   const cle = `${entreprise}:${d.id}`;
   const existante = prevues(brain, entreprise).find((p) => p.cle === cle && p.statut === 'prevue');
+  if (existante && existante.envoi && existante.envoi !== 'echec') erreur(existante.envoi === 'publiee' ? 'Ce contenu est déjà publié.' : 'Ce contenu est programmé : annule d\'abord sa programmation pour le déplacer.');
   const p = existante
     ? modifierLigne(brain, entreprise, 'publications', existante.id, { date, heure: h })
     : ajouterLigne(brain, entreprise, 'publications', { declinaison: d.id, plateforme: d.plateforme, date, heure: h, cle, statut: 'prevue' });
@@ -36,7 +37,7 @@ export function planifier(brain, entreprise, declinaisonId, { date, heure } = {}
 }
 export function retirerDuPlan(brain, entreprise, publicationId) {
   const p = trouverLigne(brain, entreprise, 'publications', publicationId);
-  if (p.statut !== 'prevue') erreur('Ce contenu n\'est plus seulement prévu : il ne se retire pas du plan.');
+  if (p.statut !== 'prevue' || (p.envoi && p.envoi !== 'echec')) erreur('Ce contenu est programmé ou publié : il ne se retire pas du plan. Annule d\'abord sa programmation.');
   journaliser(brain, entreprise, 'contenu-retire-du-plan', { publication: p.id });
   return modifierLigne(brain, entreprise, 'publications', p.id, { statut: 'retiree', cle: `${p.cle}:retiree:${p.id}` });
 }
@@ -59,7 +60,7 @@ export function conflits(contenus) {
 const carte = (d, p) => ({
   id: d.id, publication: p ? p.id : '', date: p ? p.date : '', heure: p ? p.heure : '', titre: d.titre, format: d.format, format_nom: (FORMATS[d.format] || {}).nom || d.format,
   plateforme: d.plateforme, pole: d.pole || 'organique', statut: d.statut, statut_nom: NOMS_STATUTS[d.statut] || d.statut, campagne: d.campagne, copie: Boolean(d.copie_de),
-  script: Boolean(d.script), a_corriger: d.a_corriger || '',
+  script: Boolean(d.script), a_corriger: d.a_corriger || '', envoi: p ? p.envoi || '' : '', lien: p ? p.lien || '' : '', erreur_envoi: p ? p.erreur || '' : '', legende: p ? p.legende || '' : '',
 });
 
 /** La semaine d'une entreprise : sept jours, les contenus à placer, le rythme tenu ou non, les conflits. */
