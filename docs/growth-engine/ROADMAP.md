@@ -83,6 +83,8 @@ Critères : chaque recommandation cite ses données et distingue « observé » 
 
 ## Lot 7 — Distribution aux élèves
 
+**Livré en partie en 1.12.0** : pack `brain-croissance` complet (7 skills), démarrage guidé (onglet « Démarrer », skill `demarrer-croissance`), détection des capacités de l'ordinateur, modes local et hybride avec une seule machine qui publie, guide de l'élève, tests de distribution (AC-16, Brain neuf, Brain d'une version d'avant). **Pas faits** : l'installation jouée par un élève volontaire sur Windows et macOS ; l'essai du mode hybride sur un vrai serveur ; les agents par pôle créés à l'installation (les skills en tiennent lieu).
+
 Pack `brain-croissance` (skills versionnés), commande d'installation guidée, détection des capacités de l'ordinateur, modes local et hybride, documentation, entrée dans `nouveautes.json`.
 Critères : AC-16 ; installation jouée sur Windows et macOS par un élève volontaire.
 

@@ -49,6 +49,7 @@ import { bilan as bilanOrganique } from '../lib/croissance/mesures.mjs';
 import { adapter as adapterRepere, ajouterConcurrent, ajouterRepere, releverConcurrent, retirerConcurrent, veille } from '../lib/croissance/concurrents.mjs';
 import * as pub from '../lib/croissance/publicite.mjs';
 import * as intel from '../lib/croissance/intelligence.mjs';
+import { demarrage, reglerMode } from '../lib/croissance/demarrage.mjs';
 import { activer as activerTreg, delier as delierTreg, diagnostic as diagnosticTreg, etat as etatTreg, reglerPlafonds, relier as relierTreg } from '../lib/croissance/passerelle.mjs';
 import { MODELES as MODELES_MINIATURE, creerMiniature, variantes as variantesMiniature } from '../lib/croissance/miniatures.mjs';
 
@@ -420,6 +421,7 @@ async function api(req, res, url) {
         campagnes: listerCampagnes(brain, ent), idees: ideesDisponibles(brain, ent), travaux: listerTravaux(brain, { entreprise: ent, jours: 2 }),
       });
     }
+    if (chemin === '/api/croissance/demarrage') return repondre(res, 200, demarrage(brain, url.searchParams.get('id') || undefined));
     if (chemin === '/api/croissance/intelligence') return repondre(res, 200, intel.analyser(brain, url.searchParams.get('id') || ''));
     if (chemin === '/api/croissance/intelligence/contenu') return repondre(res, 200, intel.bilanContenu(brain, url.searchParams.get('id') || '', url.searchParams.get('contenu') || ''));
     if (chemin === '/api/croissance/publicite') return repondre(res, 200, pub.etat(brain, url.searchParams.get('id') || ''));
@@ -543,6 +545,7 @@ async function api(req, res, url) {
   if (chemin.startsWith('/api/croissance/')) {
     const ent = String(corps.entreprise || '');
     const id = String(corps.id || '');
+    if (chemin === '/api/croissance/mode') return repondre(res, 200, reglerMode(brain, String(corps.mode || '')));
     const scripts = (campagne, titre) => { const t = deposerTravail(brain, { type: 'scripts', entreprise: ent, titre: `Scripts : ${titre}`, entree: { campagne } }); lancerOuvrier(brain); return t; };
     if (chemin === '/api/croissance/marque') return repondre(res, 200, ecrireMarque(brain, ent, corps.changement && typeof corps.changement === 'object' ? corps.changement : {}));
     if (chemin === '/api/croissance/regler') return repondre(res, 200, reglerEntreprise(brain, ent, corps.changement && typeof corps.changement === 'object' ? corps.changement : {}));

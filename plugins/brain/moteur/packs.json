@@ -122,33 +122,37 @@
       "icone": "📈",
       "titre": "Croissance",
       "pour_qui": "Tu veux publier régulièrement pour une ou plusieurs entreprises, sans repartir de zéro chaque semaine.",
-      "essayer": "Transforme ma dernière idée en reel et en carrousel",
+      "essayer": "Je commence avec Croissance",
       "plugin": "brain-croissance",
-      "resume": "Fiche de marque, idée transformée en campagne et en scripts, semaine de contenu par entreprise, et le Studio pour monter tes vidéos.",
+      "resume": "De l'idée au contenu publié pour chaque entreprise — fiche de marque, scripts, studio vidéo, publication Instagram, concurrents, publicité Meta sous garde-fous, et ce qui marche.",
       "skills": [
         {
+          "nom": "ce-qui-marche",
+          "resume": "Dire ce qui marche pour une entreprise à partir de ses contenus publiés et mesurés — comparaisons par format, sujet, accroche, jour et heure avec leur fiabilité et les contenus cités, bilan d'un contenu, essais A/B, contenus à reprendre, chiffres notés à la main."
+        },
+        {
+          "nom": "demarrer-croissance",
+          "resume": "Mettre en route Croissance pas à pas chez quelqu'un qui vient d'installer le pack — regarde ce que son ordinateur sait faire, lui dit où il en est pour chaque entreprise et quelle est la prochaine étape, et l'accompagne jusqu'à son premier contenu publié."
+        },
+        {
           "nom": "idee-en-campagne",
-          "resume": "Transforme une idée du Brain en campagne de contenu : choix des formats, un script par format écrit dans ta voix, puis ta validation."
+          "resume": "Transforme une idée du Brain en campagne de contenu pour une entreprise — choix des formats (reel, TikTok, short, vidéo YouTube, carrousel, post, article, newsletter, stories, publicité), un script par format écrit dans sa voix, puis validation."
         },
         {
           "nom": "plan-de-la-semaine",
-          "resume": "Construit et tient la semaine de contenu de chaque entreprise : ce qui est prévu, ce qui manque pour tenir ton rythme, et un plan proposé."
-        },
-        {
-          "nom": "studio",
-          "resume": "Importe et transcrit une vidéo, monte un court (silences coupés, sous-titres, accroche), découpe une longue vidéo en passages, fabrique des miniatures."
-        },
-        {
-          "nom": "publier",
-          "resume": "Dit ce qui est programmé et ce qui est parti, relève les résultats, tient la liste des concurrents et transforme un contenu repéré en idée."
-        },
-        {
-          "nom": "ce-qui-marche",
-          "resume": "Dit ce qui marche pour une entreprise à partir de ses contenus mesurés, avec la fiabilité et les preuves, fait le bilan d'un contenu, lance un essai A/B, note des chiffres à la main."
+          "resume": "Construit et tient la semaine de contenu d'une entreprise — ce qui est prévu jour par jour, ce qui reste à placer, le rythme tenu ou non, les conflits, et une proposition de plan."
         },
         {
           "nom": "publicite",
-          "resume": "Lit tes campagnes Meta et tes dépenses, les explique, propose une pause ou un changement de budget que tu approuves, et sait tout mettre en pause en urgence."
+          "resume": "Suivre la publicité Meta (Facebook et Instagram) d'une entreprise — lit les campagnes, les dépenses et les résultats, les explique simplement, propose une pause ou un changement de budget que la personne approuve dans l'interface, et sait tout mettre en pause en urgence."
+        },
+        {
+          "nom": "publier",
+          "resume": "Publier et mesurer les contenus d'une entreprise — dit quels comptes sont reliés, ce qui est programmé, ce qui est parti, relève les résultats, tient la liste des concurrents et transforme un contenu repéré en idée."
+        },
+        {
+          "nom": "studio",
+          "resume": "Le Studio de Croissance — importe une vidéo, la transcrit sur l'ordinateur, monte un court (silences coupés, cadre vertical, sous-titres, titre d'accroche), découpe une longue vidéo en passages, fabrique des miniatures, et rattache le résultat à un contenu de la semaine."
         }
       ]
     },

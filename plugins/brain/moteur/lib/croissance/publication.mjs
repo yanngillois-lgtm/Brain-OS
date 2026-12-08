@@ -125,6 +125,9 @@ const mesuresDemandees = new Set(); // une demande par entreprise et par jour, m
 export async function battement(brain, { maintenant = Date.now() } = {}) {
   const { deposer, lancerOuvrier } = await import('./travaux.mjs');
   const { entretenir, listerComptes } = await import('./comptes.mjs');
+  // Une seule machine publie : cet ordinateur en mode local, le serveur en mode hybride. Jamais les deux.
+  const { doitPublier } = await import('./demarrage.mjs');
+  if (!doitPublier(brain)) return { publications: 0, mesures: 0, acces: 0, attente: 'Cette machine ne publie pas : voir Croissance → Démarrer.' };
   const aFaire = dues(brain, { maintenant });
   for (const x of aFaire) deposer(brain, { type: 'publication', entreprise: x.entreprise, titre: 'Publication programmée', entree: { publication: x.publication }, cle: `publication:${x.entreprise}:${x.publication}` });
   let mesures = 0;

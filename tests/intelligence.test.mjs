@@ -30,7 +30,7 @@ const refuse = (f, motif) => assert.throws(f, (e) => e instanceof ErreurBrain &&
 const NOW = Date.now(); const JOUR = 86400000;
 const jour = (ilYA) => new Date(NOW - ilYA * JOUR).toLocaleDateString('sv-SE');
 /** Un contenu publié à la main il y a `age` jours, mesuré `mesureApres` jours après sa sortie. */
-function contenu(entreprise, { titre, format = 'reel', pilier = '', accroche = '', vues, age = 10, mesureApres = 5, heure = '18:00', plus = {} }) {
+function contenu(entreprise, { titre, format = 'reel', pilier = '', accroche = '', vues, age = 10, mesureApres = 5, heure = '00:05', plus = {} }) {
   const { declinaisons: [d] } = ca.creerCampagne(BRAIN, entreprise, { titre, pilier, formats: [format] });
   if (accroche) st.modifierLigne(BRAIN, entreprise, 'declinaisons', d.id, { accroches: [accroche] });
   if (vues !== undefined) it.noterResultat(BRAIN, entreprise, d.id, { date: jour(age), heure, vues, ...plus, maintenant: NOW - (age - mesureApres) * JOUR });

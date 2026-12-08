@@ -54,6 +54,7 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   croissance comptes <entreprise> | annuler <entreprise> <publication> | publier-dus | mesures <entreprise> | bilan <entreprise>   (relier un compte et programmer une publication se font dans l'interface, par toi)
   croissance concurrents <entreprise> | concurrent <entreprise> --nom "@compte" [--lien https://…] [--abonnes 12000] | repere <entreprise> <concurrent> --vues 90000 [--lien …] [--date AAAA-MM-JJ] [--accroche "…"] [--mecanisme "…"] | adapter <entreprise> <repère> [--angle "…"]
   croissance treg [etat|diagnostic|depenses|desactiver] | treg prix <outil> | relever <entreprise> <concurrent>   (relier Treg, régler les plafonds et accepter un prix au-dessus du seuil se font dans l'interface, par toi)
+  croissance demarrer [<entreprise>] | capacites | mode [local|hybride] | poste [ordinateur|serveur]   (poste serveur : à lancer une fois sur le serveur)
   croissance ce-qui-marche <entreprise> | bilan-contenu <entreprise> <contenu> | noter-resultat <entreprise> <contenu> --date 2026-12-01 --vues 1200 [--heure 18:00] [--lien …] [--enregistrements 4] [--partages 2] [--commentaires 1] [--comptes-touches 900]
   croissance essai creer <entreprise> --a <contenu> --b <contenu> --variable accroche|format|heure|legende|miniature|sujet --hypothese "…" [--indicateur vues] [--jours 7] [--ecart 20] | essai arreter <entreprise> --essai <id>
   croissance reco suivre|ecarter <entreprise> --cle "<clé de la recommandation>"   (suivre prépare au plus un brouillon)
@@ -415,6 +416,14 @@ async function principal() {
       if (sous === 'planifier') return dire(s.planifier(brain, ent, id, { date, heure: typeof opt.heure === 'string' ? opt.heure : undefined }));
       if (sous === 'retirer') return dire(s.retirerDuPlan(brain, ent, id));
       if (sous === 'plan') return dire(s.proposerPlan(brain, ent, { du: date, appliquer: Boolean(opt.appliquer) }));
+      if (['demarrer', 'capacites', 'mode', 'poste'].includes(sous)) {
+        const dm = await import('./lib/croissance/demarrage.mjs');
+        if (sous === 'demarrer') return dire(dm.demarrage(brain, ent || undefined));
+        if (sous === 'capacites') return dire(dm.capacites(brain));
+        if (sous === 'mode') return dire(ent ? dm.reglerMode(brain, ent) : dm.mode(brain));
+        if (ent) dm.reglerPoste(ent);
+        return dire(dm.mode(brain));
+      }
       if (sous === 'travaux') return dire(t.listerTravaux(brain, { entreprise: opt.entreprise !== true ? opt.entreprise : undefined }));
       if (sous === 'ouvrier') return dire(await t.ouvrier(brain));
       if (['comptes', 'annuler', 'publier-dus', 'mesures', 'bilan', 'concurrents', 'concurrent', 'repere', 'adapter', 'relever', 'treg', 'pub', 'ce-qui-marche', 'bilan-contenu', 'noter-resultat', 'essai', 'reco'].includes(sous)) {

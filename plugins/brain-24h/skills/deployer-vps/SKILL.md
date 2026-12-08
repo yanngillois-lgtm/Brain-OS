@@ -34,6 +34,7 @@ Tu guides, elle tape ce qui touche à ses comptes. Rien ne se fait sans son acco
 6. **Le canal** : le jeton Telegram se range sur le serveur (dossier privé `~/.brain-os/`), puis `brain telegram ecouter` tourne en service (`systemd`, redémarrage automatique).
 7. **La synchronisation** : le serveur fait `brain synchroniser` après ses routines ; l'ordinateur récupère avec `git pull` avant de travailler. Un seul endroit écrit à la fois : en cas de conflit, c'est la version de l'ordinateur qui gagne, et tu lui montres ce qui diffère.
 8. **Écris la fiche** `00_systeme/outils/serveur.md` : l'hébergeur, l'adresse, l'utilisateur, la date, ce qui tourne dessus, où sont rangés les accès (jamais les accès eux-mêmes).
+9. **Si elle utilise Croissance et veut publier ordinateur éteint** : sur le serveur, `brain croissance poste serveur` (une fois) ; elle relie ses comptes dans l'interface du serveur (par le tunnel) ; puis elle choisit « Hybride » dans Croissance → Démarrer. À partir de là, son ordinateur ne publie plus : une seule machine publie. Détail dans le skill `demarrer-croissance`.
 
 ## Le contrôle du serveur
 

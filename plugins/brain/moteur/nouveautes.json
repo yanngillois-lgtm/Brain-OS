@@ -1,5 +1,40 @@
 [
   {
+    "version": "1.12.0",
+    "date": "2026-12-08",
+    "resume": "Croissance se met en route pas à pas : l'onglet « Démarrer » te dit ce que ton ordinateur sait faire et quelle est ta prochaine étape.",
+    "elements": [
+      {
+        "id": "demarrer",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Dans la page Croissance, l'onglet « Démarrer » : ton parcours étape par étape pour chaque entreprise, et un bouton vers la prochaine chose à faire.",
+        "actions": []
+      },
+      {
+        "id": "capacites",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Brain OS regarde ton ordinateur (mémoire, place, outils) et te dit ce qui est possible et ce qu'il manque, en mots simples.",
+        "actions": []
+      },
+      {
+        "id": "hybride",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Tu choisis qui publie à l'heure dite : ton ordinateur, ou ton serveur même ordinateur éteint. Une seule machine publie, jamais les deux.",
+        "actions": []
+      },
+      {
+        "id": "skill-demarrer-croissance",
+        "type": "nouveau",
+        "pack": "croissance",
+        "titre": "Skill « demarrer-croissance » : dis « je commence avec Croissance ».",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.11.0",
     "date": "2026-12-08",
     "resume": "Ce qui marche : Brain OS compte sur tes propres contenus ce qui fait mieux que le reste, te dit jusqu'où t'y fier, et te propose des essais.",

@@ -17,6 +17,7 @@ const PACKS = [
   // L'interface lui donne son propre onglet, « 24 h sur 24 », hors de la grille des packs.
   { id: '24h', icone: '📱', titre: '24 h sur 24', a_part: true, pour_qui: 'Tu veux ton assistant sur ton téléphone, et des routines qui tournent même ordinateur éteint.', essayer: 'Je veux te parler depuis mon téléphone' },
   { id: 'studio', icone: '🎬', titre: 'Studio', pour_qui: 'Tu crées des vidéos et des visuels, et tu veux les retrouver rangés par entreprise et par projet.', essayer: 'Fais un réel sur ma dernière idée de contenu' },
+  { id: 'croissance', icone: '📈', titre: 'Croissance', pour_qui: 'Tu veux publier régulièrement pour une ou plusieurs entreprises, sans repartir de zéro chaque semaine.', essayer: 'Je commence avec Croissance' },
   { id: 'vie', icone: '🌿', titre: 'Patrimoine & Vie', pour_qui: 'Tu veux aussi ranger ta vie hors du travail : budget, patrimoine, administratif, énergie, projets perso. Chaque partie demande ton accord.', essayer: 'Fais mon bilan patrimonial' },
 ];
 

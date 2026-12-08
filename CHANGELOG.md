@@ -1,5 +1,18 @@
 # Journal des versions
 
+## 1.12.0 — 8 décembre 2026
+
+Croissance prêt à être distribué : un démarrage guidé, ce que l'ordinateur de chacun sait faire, et une seule machine qui publie. Septième et dernier lot du Growth Engine.
+
+- **L'onglet « Démarrer »** de la page Croissance : le parcours de l'entreprise, étape par étape (fait · à faire · facultatif), la prochaine étape, et un bouton pour y aller.
+- **Ce que l'ordinateur sait faire** : mémoire, place libre, outils installés, et pour chaque partie de Croissance « possible » ou « il manque… ». Un ordinateur de moins de 10 Go de mémoire est dit « léger » : un seul montage à la fois.
+- **Local ou hybride** : par défaut l'ordinateur publie quand l'interface est ouverte. En mode hybride, un serveur à toi publie même ordinateur éteint, et l'ordinateur ne publie plus du tout : une seule machine publie, pour qu'un contenu ne parte jamais deux fois. Le rôle « serveur » se déclare sur le serveur avec `brain croissance poste serveur`.
+- **Skill `demarrer-croissance`** : « je commence avec Croissance » fait avancer une étape à la fois. Commandes : `brain croissance demarrer | capacites | mode | poste`.
+- **Un guide pour les élèves** : `docs/croissance/GUIDE.md` — ce qu'il faut, par où commencer, ce qui est gratuit ou payant, ce que chacun doit créer lui-même, ce que Croissance ne fait pas.
+- **Rien de l'auteur dans ce qui est livré** : un test relit tous les fichiers distribués et refuse un jeton, une clé, une adresse privée, un chemin d'ordinateur personnel ou un fichier de données. Un autre vérifie qu'un Brain neuf démarre vide et sans compte, et qu'un Brain d'une version d'avant continue de marcher sans rien réécrire.
+- **Limites dites clairement** : le mode hybride n'a pas été essayé sur un vrai serveur ; ce que tu programmes sur l'ordinateur arrive au serveur à la synchronisation suivante (10 minutes au plus), donc « publier tout de suite » n'est pas immédiat en hybride ; les comptes doivent être reliés aussi sur le serveur.
+- **Pas fait** : l'installation jouée par un élève volontaire sur Windows et sur macOS, que le plan demandait. Les tests automatiques tournent sur Windows, macOS et Linux, mais personne d'autre que l'auteur n'a encore installé Croissance.
+
 ## 1.11.0 — 8 décembre 2026
 
 Ce qui marche : Brain OS compte, sur tes propres contenus, ce qui fait mieux que le reste, et dit jusqu'où on peut s'y fier. Sixième lot du Growth Engine.

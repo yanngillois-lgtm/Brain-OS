@@ -919,7 +919,7 @@
     if (cr.entreprise && !base.entreprises.some((e) => e.id === cr.entreprise)) cr.entreprise = '';
     const choix = h('select', { class: 'champ mini', 'aria-label': 'Entreprise' }, h('option', { value: '' }, 'Toutes les entreprises'), base.entreprises.map((e) => h('option', { value: e.id }, e.nom)));
     choix.value = cr.entreprise;
-    choix.addEventListener('change', () => { cr.entreprise = choix.value; cr.ouvert = ''; cr.plan = null; garde.ecrire('croissance-entreprise', cr.entreprise); recharger(); });
+    choix.addEventListener('change', () => { cr.entreprise = choix.value; cr.ouvert = ''; cr.plan = null; cr.vue = 'semaine'; garde.ecrire('croissance-entreprise', cr.entreprise); recharger(); });
     if (!base.entreprises.length) {
       return poser(entete('Croissance', 'Tes contenus de la semaine, entreprise par entreprise.'), h('div', { class: 'carte' }, h('p', { class: 'vide' }, 'Aucune entreprise dans ce Brain pour l\'instant. Dis à ton assistant « nouvelle entreprise » pour en créer une.')));
     }
@@ -944,8 +944,8 @@
     const org = await appel(`/api/croissance/organique?id=${encodeURIComponent(cr.entreprise)}`);
     if (jeton !== cr.jeton) return undefined;
     const ent = base.entreprises.find((e) => e.id === cr.entreprise);
-    if (!d.reglages.configure && cr.vue === 'semaine') cr.vue = 'reglages';
-    const onglets = h('div', { class: 'sous-onglets defile', role: 'group', 'aria-label': 'Parties' }, [['semaine', 'Semaine'], ['campagnes', 'Idées et campagnes'], ['studio', 'Studio'], ['publier', 'Publier'], ['concurrents', 'Concurrents'], ['publicite', 'Publicité'], ['marche', 'Ce qui marche'], ['marque', `Marque ${d.marque.remplies}/${d.marque.total}`], ['reglages', 'Réglages']]
+    if (!d.reglages.configure && cr.vue === 'semaine') cr.vue = 'demarrer';
+    const onglets = h('div', { class: 'sous-onglets defile', role: 'group', 'aria-label': 'Parties' }, [['demarrer', 'Démarrer'], ['semaine', 'Semaine'], ['campagnes', 'Idées et campagnes'], ['studio', 'Studio'], ['publier', 'Publier'], ['concurrents', 'Concurrents'], ['publicite', 'Publicité'], ['marche', 'Ce qui marche'], ['marque', `Marque ${d.marque.remplies}/${d.marque.total}`], ['reglages', 'Réglages']]
       .map(([id, nom]) => h('button', { type: 'button', 'aria-pressed': String(cr.vue === id), onclick: () => { cr.vue = id; cr.ouvert = ''; recharger(); } }, nom)));
     const tete = entete('Croissance', `${ent.nom}${ent.cockpit ? ' · cockpit relié' : ''}`, choix);
     const tous = [...d.semaine.jours.flatMap((j) => j.contenus), ...d.semaine.a_placer];
@@ -1351,6 +1351,37 @@
               h('td', { class: 'nombre' }, x.ecart !== null ? `× ${String(x.ecart).replace('.', ',')}` : '—')))))),
           h('p', { class: 'petit' }, b.fiable ? `« Par rapport à d'habitude » compare les vues à ta médiane (${val(b.mediane_vues)} vues sur ${b.echantillon} contenus).` : `La comparaison « par rapport à d'habitude » s'affichera à partir de 5 contenus mesurés (${b.echantillon} pour l'instant) : avant, elle ne voudrait rien dire.`)));
       return poser(tete, onglets, bandeauTravaux, h('div', { class: 'grille g-3' }, org.plateformes.map(carteCompte)), resultats);
+    }
+
+    // --- Démarrer : ce que cet ordinateur sait faire, qui publie, et la prochaine étape pour cette entreprise.
+    if (cr.vue === 'demarrer') {
+      const dm = await appel(`/api/croissance/demarrage?id=${encodeURIComponent(cr.entreprise)}`);
+      if (jeton !== cr.jeton) return undefined;
+      const p = dm.entreprises[0]; const o = dm.ordinateur; const pb = dm.publication;
+      const aller = (vue) => { cr.vue = vue; recharger(); };
+      const marque = { fait: ['Fait', 'ok'], 'a-faire': ['À faire', 'retard'], facultatif: ['Facultatif', ''] };
+      const carteParcours = h('section', { class: 'carte' },
+        h('div', { class: 'tete' }, h('h2', null, 'Ton parcours'), h('span', { class: `etiquette ${p.termine ? 'ok' : ''}` }, `${p.faites} étape${p.faites > 1 ? 's' : ''} sur ${p.total}`)),
+        jauge(p.faites, p.total),
+        p.suivante ? h('p', null, h('strong', null, 'La prochaine étape : '), `${p.suivante.titre}. `, h('span', { class: 'petit' }, p.suivante.aide)) : h('p', null, 'Tout l\u2019essentiel est en place.'),
+        p.suivante ? h('div', { class: 'bas' }, h('button', { class: 'bouton plein', type: 'button', onclick: () => aller(p.suivante.ou) }, 'J\u2019y vais')) : null,
+        h('ul', { class: 'liste' }, p.etapes.map((e) => h('li', { class: 'ligne' },
+          h('div', { class: 'corps' }, h('div', { class: 'titre' }, e.titre, ' ', h('span', { class: `etiquette ${marque[e.etat][1]}` }, marque[e.etat][0])), h('div', { class: 'detail' }, e.etat === 'fait' ? (e.detail || 'C\u2019est en place.') : `${e.aide}${e.detail ? ` (${e.detail})` : ''}`)),
+          e.etat === 'fait' ? null : h('button', { class: 'relire', type: 'button', onclick: () => aller(e.ou) }, 'Ouvrir')))));
+      const dec = (n) => String(n).replace('.', ',');
+      const carteOrdinateur = h('section', { class: 'carte' },
+        h('div', { class: 'tete' }, h('h2', null, 'Cet ordinateur'), h('span', { class: 'etiquette' }, o.profil_nom)),
+        h('p', { class: 'petit' }, `${o.systeme} · ${dec(o.memoire_go)} Go de mémoire · ${o.coeurs} cœurs${o.disque_libre_go === null ? '' : ` · ${dec(o.disque_libre_go)} Go libres`} · Node ${o.node}`),
+        h('ul', { class: 'liste' }, o.possible.map((x) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, x.quoi, ' ', h('span', { class: `etiquette ${x.pret ? 'ok' : 'retard'}` }, x.pret ? 'Possible' : `Il manque ${x.manque}`)), x.note ? h('div', { class: 'detail' }, x.note) : null)))),
+        o.conseils.length ? h('div', { class: 'pile' }, o.conseils.map((c) => h('p', { class: 'alerte-ligne' }, c))) : null);
+      const choixMode = h('select', { class: 'champ', 'aria-label': 'Qui publie' }, Object.entries(pb.modes).map(([id, nom]) => h('option', { value: id }, nom))); choixMode.value = pb.mode;
+      const cartePublication = h('section', { class: 'carte' },
+        h('div', { class: 'tete' }, h('h2', null, 'Qui publie à l\u2019heure dite'), h('span', { class: `etiquette ${pb.publie ? 'ok' : ''}` }, pb.publie ? 'Cette machine publie' : 'Cette machine ne publie pas')),
+        h('p', null, pb.explication),
+        h('div', { class: 'formulaire large' }, choixMode, h('button', { class: 'bouton', type: 'button', onclick: () => { if (choixMode.value === pb.mode) return; if (choixMode.value === 'hybride' && !window.confirm('En mode hybride, cet ordinateur ne publiera plus : seul ton serveur le fera. Si tu n\u2019as pas de serveur prêt, rien ne partira. Continuer ?')) { choixMode.value = pb.mode; return; } faire('/api/croissance/mode', { mode: choixMode.value }, 'C\u2019est noté.'); } }, 'Enregistrer')),
+        h('p', { class: 'petit' }, 'Le mode hybride demande le pack « 24 h sur 24 » : un serveur à toi, sur lequel tu lances une fois « brain croissance poste serveur » et où tu relies aussi tes comptes. Une seule machine publie, pour qu\u2019un contenu ne parte jamais deux fois.'));
+      const carteSavoir = h('section', { class: 'carte' }, h('h2', null, 'Ce qui est à toi'), h('ul', null, dm.a_savoir.map((t) => h('li', null, t))));
+      return poser(tete, onglets, carteParcours, carteOrdinateur, cartePublication, carteSavoir);
     }
 
     // --- Ce qui marche : des constats comptés sur les contenus publiés, avec leur fiabilité, leurs preuves, et « observé » séparé de « supposé ».
