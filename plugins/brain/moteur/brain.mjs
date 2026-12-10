@@ -39,6 +39,7 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   packs lister | installer <entreprise|erp|24h|studio|croissance|vie> | retirer <pack>
   apparence [voir] | regler --json '{"mode":"clair","palette":"ocean","noms":{"espaces":{"taches":"À faire"}}}' | remettre   (l'habillage de l'interface)
   webinaire [etat] | inscrits <webinaire> | contacts <webinaire> [--domaine … --presents]   (pack Webinaire : le serveur de webinaire relié)
+  identite [<domaine>] [--couleur #7c5cff --sigle … --phrase … --site …]   (le logo, la couleur et la phrase de chaque entreprise ; le logo se pose dans la page Dirigeant)
   contacts [liste] [--q … --domaine …] | etat | synchroniser | ajouter --nom … --email … [--domaine …] | modifier --id … | retirer --id …   (la base de contacts générale)
   cockpits lister | ajouter --domaine … --url … --cle @fichier | cle <id> --cle @fichier | retirer <id>
   cockpits etat [<id>] [--periode 7j|30j|90j] | vue | tache <id> --titre "…" [--pole …] [--priorite …] [--echeance AAAA-MM-JJ] [--ref …]
@@ -307,6 +308,15 @@ async function principal() {
       if (sous === 'inscrits') return dire(await w.inscritsWebinaire(String(reste[0] || '')));
       if (sous === 'contacts') return dire(await w.verserInscrits(brain, String(reste[0] || ''), { domaine: typeof opt.domaine === 'string' ? opt.domaine : '', presentsSeulement: Boolean(opt.presents) }));
       return erreur('webinaire : etat | inscrits <webinaire> | contacts <webinaire> [--domaine …] [--presents]');
+    }
+    case 'identite': {
+      // L'identité d'une entreprise dans l'interface : couleur, sigle, phrase, site. Le logo se pose depuis la page Dirigeant.
+      const i = await import('./lib/identites.mjs');
+      const t = (v) => (typeof v === 'string' ? v : undefined);
+      if (!sous) return dire(i.identites(brain, { avecLogo: false }));
+      const c = {}; for (const k of ['couleur', 'sigle', 'phrase', 'site']) if (t(opt[k]) !== undefined) c[k] = opt[k];
+      const r = Object.keys(c).length ? i.reglerIdentite(brain, sous, c) : i.identite(brain, sous);
+      return dire({ ...r, logo: undefined });
     }
     case 'contacts': {
       // La base de contacts générale : les contacts des cockpits (copie en lecture seule) et les contacts directs.

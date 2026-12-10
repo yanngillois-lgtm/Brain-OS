@@ -1423,7 +1423,7 @@
             h('div', { class: 'tete' }, h('h2', null, e.nom), fiche.cockpit ? h('span', { class: 'etiquette accent', title: 'Cette entreprise a son cockpit relié' }, 'Cockpit relié') : null),
             fiche.configure
               ? h('div', null, h('p', null, h('strong', null, `${e.prevus} contenu${e.prevus > 1 ? 's' : ''} prévu${e.prevus > 1 ? 's' : ''}`), e.objectif ? ` sur ${e.objectif} cette semaine` : ' cette semaine'), jauge(e.prevus, e.objectif),
-                h('p', { class: 'petit' }, `${e.a_placer} à placer · ${e.a_valider} à valider${e.conflits ? ` · ${e.conflits} conflit${e.conflits > 1 ? 's' : ''}` : ''} · fiche de marque ${e.marque.remplies}/${e.marque.total}`))
+                h('p', { class: 'petit' }, `${e.a_placer} à placer · ${e.a_valider} à valider${e.conflits ? ` · ${e.conflits} conflit${e.conflits > 1 ? 's' : ''}` : ''} · fiche de marque ${e.blason.remplies}/${e.blason.total}`))
               : h('p', { class: 'petit' }, 'Pas encore réglée : choisis ses plateformes et son rythme pour commencer.'),
             h('div', { class: 'bas' }, h('button', { class: fiche.configure ? 'bouton' : 'bouton plein', type: 'button', onclick: () => { cr.entreprise = e.id; cr.vue = fiche.configure ? 'semaine' : 'reglages'; garde.ecrire('croissance-entreprise', e.id); recharger(); } }, fiche.configure ? 'Ouvrir' : 'Configurer')));
         })),
@@ -1435,7 +1435,7 @@
     if (jeton !== cr.jeton) return undefined;
     const ent = base.entreprises.find((e) => e.id === cr.entreprise);
     if (!d.reglages.configure && cr.vue === 'semaine') cr.vue = 'demarrer';
-    const onglets = h('div', { class: 'sous-onglets defile', role: 'group', 'aria-label': 'Parties' }, [['demarrer', 'Démarrer'], ['semaine', 'Semaine'], ['campagnes', 'Idées et campagnes'], ['studio', 'Studio'], ['publier', 'Publier'], ['concurrents', 'Concurrents'], ['publicite', 'Publicité'], ['marche', 'Ce qui marche'], ['marque', `Marque ${d.marque.remplies}/${d.marque.total}`], ['reglages', 'Réglages']]
+    const onglets = h('div', { class: 'sous-onglets defile', role: 'group', 'aria-label': 'Parties' }, [['demarrer', 'Démarrer'], ['semaine', 'Semaine'], ['campagnes', 'Idées et campagnes'], ['studio', 'Studio'], ['publier', 'Publier'], ['concurrents', 'Concurrents'], ['publicite', 'Publicité'], ['marche', 'Ce qui marche'], ['marque', `Marque ${d.blason.remplies}/${d.blason.total}`], ['reglages', 'Réglages']]
       .map(([id, nom]) => h('button', { type: 'button', 'aria-pressed': String(cr.vue === id), onclick: () => { cr.vue = id; cr.ouvert = ''; recharger(); } }, nom)));
     const tete = entete('Croissance', `${ent.nom}${ent.cockpit ? ' · cockpit relié' : ''}`, choix);
     const tous = [...d.semaine.jours.flatMap((j) => j.contenus), ...d.semaine.a_placer];
@@ -2097,12 +2097,12 @@
     }
 
     if (cr.vue === 'marque') {
-      const champs = base.rubriques.map((r) => [r, zoneTexte(d.marque[r.id], 3, r.aide)]);
+      const champs = base.rubriques.map((r) => [r, zoneTexte(d.blason[r.id], 3, r.aide)]);
       return poser(tete, onglets, h('section', { class: 'carte' }, h('h2', null, 'La fiche de marque'),
         h('p', { class: 'petit' }, 'Ton assistant la lit avant d\'écrire un contenu pour cette entreprise. Ce qui n\'y est pas, il ne l\'invente pas. Les couleurs et le logo restent dans la charte de l\'entreprise.'),
         h('div', { class: 'pile' }, champs.map(([r, c]) => h('label', { class: 'rubrique' }, h('span', null, r.nom), c))),
         h('div', { class: 'bas' }, h('button', { class: 'bouton plein', type: 'button', onclick: () => faire('/api/croissance/marque', { changement: Object.fromEntries(champs.map(([r, c]) => [r.id, c.value])) }, 'Fiche de marque enregistrée.') }, 'Enregistrer'),
-          d.marque.maj ? h('span', { class: 'petit' }, `Dernière modification ${jourLisible(d.marque.maj)}`) : null)));
+          d.blason.maj ? h('span', { class: 'petit' }, `Dernière modification ${jourLisible(d.blason.maj)}`) : null)));
     }
 
     // --- Réglages
@@ -2120,7 +2120,7 @@
       const plateformes = lignes.filter((l) => l.c.checked).map((l) => l.id);
       if (!plateformes.length) { bulle('Coche au moins une plateforme.', true); return; }
       const ok = await faire('/api/croissance/regler', { changement: { objectif: objectif.value, plateformes, rythme: Object.fromEntries(lignes.filter((l) => l.c.checked).map((l) => [l.id, Number(l.n.value) || 0])), source_organique: plateformes.includes(organique.value) ? organique.value : plateformes[0], source_publicite: pub.value, heure: heure.value || '18:00' } }, 'Réglages enregistrés.');
-      if (ok && !r.configure) { cr.vue = d.marque.remplies ? 'semaine' : 'marque'; recharger(); }
+      if (ok && !r.configure) { cr.vue = d.blason.remplies ? 'semaine' : 'marque'; recharger(); }
     };
     return poser(tete, onglets, h('div', { class: 'pile' },
       !r.configure ? h('section', { class: 'carte' }, h('h2', null, `Configurer ${ent.nom}`), h('p', null, 'Trois choix, et ta semaine de contenu est prête : ton objectif, tes plateformes, ton rythme. Tu pourras tout changer ensuite.')) : null,
@@ -2529,6 +2529,23 @@
   // attend une décision. Les clés des cockpits restent dans le dossier privé de l'ordinateur : cette page ne les relit jamais.
   const ETATS_COCKPIT = { ok: ['À jour', 'ok'], 'jamais-lu': ['Pas encore lu', ''], injoignable: ['Injoignable', 'retard'], 'cle-refusee': ['Clé refusée', 'danger'], 'sans-cle': ['Clé absente ici', 'danger'], 'arret-urgence': ['Arrêt d\'urgence', 'danger'], 'droit-manquant': ['Droit manquant', 'retard'], 'limite-du-jour': ['Limite du jour', 'retard'], erreur: ['Erreur', 'retard'] };
   const valeurCockpit = (c) => (c.unite === 'eur' ? `${fr(c.valeur / 100)} €` : c.unite === 'pct' ? `${fr(c.valeur)} %` : c.unite === 'note' ? `${fr(c.valeur)}/5` : fr(c.valeur));
+  // Un logo choisi est ramené à 256 px au plus avant d'être envoyé : léger, et toujours en PNG.
+  function logoReduit(f) {
+    return new Promise((ok, ko) => {
+      if (f.size > 8 * 1024 * 1024) { ko(new Error('Cette image est trop lourde : 8 Mo au plus.')); return; }
+      const adresse = URL.createObjectURL(f); const img = new Image();
+      img.onload = () => {
+        try {
+          const cote = 256; const l0 = img.naturalWidth || cote; const h0 = img.naturalHeight || cote; const r = Math.min(1, cote / Math.max(l0, h0));
+          const toile = document.createElement('canvas'); toile.width = Math.max(1, Math.round(l0 * r)); toile.height = Math.max(1, Math.round(h0 * r));
+          toile.getContext('2d').drawImage(img, 0, 0, toile.width, toile.height);
+          ok(toile.toDataURL('image/png'));
+        } catch { ko(new Error('Image illisible.')); } finally { URL.revokeObjectURL(adresse); }
+      };
+      img.onerror = () => { URL.revokeObjectURL(adresse); ko(new Error('Image illisible : choisis un PNG, un JPEG, un WebP ou un SVG.')); };
+      img.src = adresse;
+    });
+  }
   async function pageDirigeant() {
     const d = await appel('/api/dirigeant');
     const actualiser = h('button', { class: 'bouton plein', type: 'button', onclick: async (e) => {
@@ -2537,17 +2554,63 @@
     } }, 'Relire les cockpits');
     const a = d.a_arbitrer;
     const tuile = (valeur, titre) => h('div', { class: 'chiffre fixe' }, h('span', { class: 'valeur' }, String(valeur)), h('span', { class: 'titre' }, titre));
+    // Chaque entreprise a son identité : son logo (ou son sigle), sa couleur, sa phrase, son site.
+    const marque = (e, taille) => {
+      const i = e.identite; const b = h('span', { class: `blason${taille ? ` ${taille}` : ''}${i.logo ? ' avec-logo' : ''}`, 'aria-hidden': 'true' });
+      b.style.setProperty('--blason', i.couleur);
+      if (i.logo) { const img = h('img', { alt: '' }); img.src = i.logo; b.append(img); } else b.textContent = i.sigle;
+      return b;
+    };
+    const reglage = (e) => {
+      const i = e.identite;
+      const envoyer = async (chemin, corps, message) => { try { await appel(chemin, { domaine: e.domaine, ...corps }); bulle(message); await pageDirigeant(); } catch (err) { bulle(err.message, true); } };
+      const couleur = h('input', { type: 'color', value: i.couleur, 'aria-label': `Couleur de ${e.nom}` });
+      const sigle = h('input', { class: 'champ', type: 'text', maxlength: '3', value: i.sigle_choisi ? i.sigle : '', placeholder: i.sigle, 'aria-label': 'Sigle, 3 lettres au plus' });
+      const phrase = h('input', { class: 'champ', type: 'text', maxlength: '120', value: i.phrase, placeholder: 'Ce que fait cette entreprise, en une phrase', 'aria-label': 'Phrase de présentation' });
+      const site = h('input', { class: 'champ', type: 'text', maxlength: '200', value: i.site, placeholder: 'Son site (facultatif)', 'aria-label': 'Adresse du site' });
+      const fichier = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/svg+xml', hidden: true, 'aria-label': `Logo de ${e.nom}` });
+      fichier.addEventListener('change', async () => {
+        const f = fichier.files[0]; if (!f) return;
+        try { const image = await logoReduit(f); await envoyer('/api/entreprises/logo', { image }, 'Logo enregistré.'); } catch (err) { bulle(err.message, true); }
+      });
+      return h('div', { class: 'blason-reglage' },
+        h('div', { class: 'rangee' }, fichier,
+          h('button', { class: 'bouton', type: 'button', onclick: () => fichier.click() }, i.a_un_logo ? 'Changer le logo' : 'Choisir un logo'),
+          i.a_un_logo ? h('button', { class: 'relire', type: 'button', onclick: () => envoyer('/api/entreprises/logo/retirer', {}, 'Logo retiré. Il est gardé dans les archives de la charte.') }, 'Retirer le logo') : null,
+          h('label', { class: 'teinte' }, couleur, 'Sa couleur'),
+          i.couleur_choisie ? h('button', { class: 'relire', type: 'button', onclick: () => envoyer('/api/entreprises/identite', { couleur: '' }, 'Couleur d’origine.') }, 'Couleur d’origine') : null),
+        h('div', { class: 'deux' },
+          h('label', { class: 'rubrique' }, h('span', { class: 'petit' }, 'Sigle (sans logo)'), sigle),
+          h('label', { class: 'rubrique' }, h('span', { class: 'petit' }, 'Son site'), site)),
+        h('label', { class: 'rubrique' }, h('span', { class: 'petit' }, 'Sa phrase'), phrase),
+        h('div', { class: 'rangee' },
+          h('button', { class: 'bouton plein', type: 'button', onclick: () => envoyer('/api/entreprises/identite', { couleur: couleur.value, sigle: sigle.value, phrase: phrase.value, site: site.value }, `${e.nom} est à jour.`) }, 'Enregistrer'),
+          h('span', { class: 'petit' }, 'Rangé avec sa charte, dans ton Brain : ça te suit sur un autre ordinateur.')));
+    };
+    const enTeteEntreprise = (e, etiquette) => {
+      const i = e.identite; let hote = '';
+      try { hote = i.site ? new URL(i.site).hostname.replace(/^www\./, '') : ''; } catch { hote = ''; }
+      const ouvert = etat.dirigeantReglage === e.domaine;
+      return [h('header', { class: 'etage' },
+        h('div', { class: 'blason-titre' }, marque(e), h('div', null, h('h2', { class: 'blason-nom' }, e.nom),
+          i.phrase ? h('p', { class: 'petit' }, i.phrase) : null,
+          hote ? h('a', { class: 'blason-site', href: i.site, target: '_blank', rel: 'noopener noreferrer' }, hote) : null)),
+        h('div', { class: 'rangee' }, etiquette,
+          h('button', { class: 'relire', type: 'button', 'aria-expanded': String(ouvert), onclick: () => { etat.dirigeantReglage = ouvert ? '' : e.domaine; pageDirigeant(); } }, ouvert ? 'Fermer' : 'Personnaliser'))),
+        ouvert ? reglage(e) : null];
+    };
+    const carteMarquee = (e, ...enfants) => { const a = h('article', { class: 'carte pile entreprise' }, ...enfants); a.style.setProperty('--blason', e.identite.couleur); return a; };
     const carteEntreprise = (e) => {
       const c = e.cockpit;
       if (!c) {
-        return h('article', { class: 'carte pile' }, h('header', { class: 'etage' }, h('h2', null, e.nom), h('span', { class: 'etiquette' }, 'Pilotée dans le Brain')),
+        return carteMarquee(e, ...enTeteEntreprise(e, h('span', { class: 'etiquette' }, 'Pilotée dans le Brain')),
           h('p', { class: 'petit' }, 'Pas encore de cockpit relié. Ses clients, ventes et tâches vivent dans ton Brain.'),
           e.agents_brain ? h('div', { class: 'paire' }, h('span', null, 'Agents du Brain'), h('span', null, e.agents_brain)) : null);
       }
       const [libelle, ton] = ETATS_COCKPIT[c.statut] || [c.statut, ''];
       const t = c.travail || {}; const ia = c.ia || { agents: {}, automatisations_en_erreur: [] };
-      return h('article', { class: 'carte pile' },
-        h('header', { class: 'etage' }, h('h2', null, e.nom), h('span', { class: `etiquette ${ton}` }, libelle)),
+      return carteMarquee(e,
+        ...enTeteEntreprise(e, h('span', { class: `etiquette ${ton}` }, libelle)),
         h('p', { class: 'petit' }, c.releve_le ? `Relevé ${ilYA(c.releve_le)}${c.periode ? ` · ${c.periode.days} derniers jours` : ''}${c.statut !== 'ok' && c.message ? ` · ${c.message}` : ''}` : 'Clique sur « Relire les cockpits » pour un premier relevé.'),
         c.arret_urgence ? h('p', { class: 'etiquette danger' }, 'Le cockpit est à l\'arrêt d\'urgence : ses agents sont en pause.') : null,
         (c.chiffres_cles || []).length ? h('div', null, c.chiffres_cles.map((k) => h('div', { class: 'paire' }, h('span', null, k.label), h('span', null, valeurCockpit(k))))) : null,
@@ -2574,6 +2637,13 @@
           catch (err) { bulle(err.message, true); e.currentTarget.disabled = false; }
         } }, 'Relier')));
     }
+    // Avec plusieurs entreprises, une rangée de pastilles permet de n'en regarder qu'une.
+    const vue = d.entreprises.some((e) => e.domaine === etat.dirigeantVue) ? etat.dirigeantVue : '';
+    const voir = (domaine) => { etat.dirigeantVue = domaine; pageDirigeant(); };
+    const pastilles = d.entreprises.length > 1 ? h('div', { class: 'blasons', role: 'group', 'aria-label': 'Choisir une entreprise' },
+      h('button', { class: 'blason-choix', type: 'button', 'aria-pressed': String(!vue), onclick: () => voir('') }, 'Toutes'),
+      d.entreprises.map((e) => h('button', { class: 'blason-choix', type: 'button', 'aria-pressed': String(vue === e.domaine), onclick: () => voir(e.domaine) }, marque(e, 'mini'), e.nom))) : null;
+    const montrees = vue ? d.entreprises.filter((e) => e.domaine === vue) : d.entreprises;
     const relies = d.cockpits.length ? h('section', { class: 'carte' }, h('h2', null, 'Cockpits reliés'), d.cockpits.map((c) => h('div', { class: 'paire' },
       h('span', null, `${c.nom} · ${c.cle}`),
       h('span', null, h('button', { class: 'relire', type: 'button', onclick: async () => {
@@ -2584,8 +2654,9 @@
       entete('Dirigeant', 'Toutes tes entreprises et toutes tes IA, au même endroit. Chaque cockpit fait foi pour son entreprise.', d.cockpits.length ? actualiser : null),
       h('div', { class: 'grille g-4' }, tuile(a.validations + a.missions, 'À valider ou arbitrer'), tuile(a.alertes_hautes, 'Alertes hautes'), tuile(d.ia.brain.agents + d.ia.cockpits.reduce((s, c) => s + c.agents_actifs, 0), 'IA à ton service'), tuile(d.entreprises.length, 'Entreprises')),
       a.arrets_urgence ? h('p', { class: 'etiquette danger' }, `${a.arrets_urgence} cockpit(s) à l'arrêt d'urgence.`) : null,
+      pastilles,
       h('div', { class: 'grille g-2' },
-        h('div', { class: 'pile' }, d.entreprises.length ? d.entreprises.map(carteEntreprise) : h('div', { class: 'carte' }, h('p', { class: 'vide' }, 'Aucune entreprise dans ton Brain pour le moment. Dis « nouvelle entreprise : … » à ton assistant.'))),
+        h('div', { class: 'pile' }, d.entreprises.length ? montrees.map(carteEntreprise) : h('div', { class: 'carte' }, h('p', { class: 'vide' }, 'Aucune entreprise dans ton Brain pour le moment. Dis « nouvelle entreprise : … » à ton assistant.'))),
         h('div', { class: 'pile' }, formulaire, relies,
           h('section', { class: 'carte' }, h('h2', null, 'Qui fait quoi'), h('ul', { class: 'liste' }, [
             'Toi et ton assistant : les priorités entre tes entreprises, ta vie et ton patrimoine.',

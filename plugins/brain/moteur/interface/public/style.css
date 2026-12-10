@@ -650,3 +650,22 @@ kbd { font: inherit; font-size: 10.5px; font-weight: 700; padding: 1px 6px; bord
 .wbn-barre i { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--fin) 30%, transparent); }
 .wbn-barre span { position: relative; }
 .wbn-actions { margin: 4px 0 12px; }
+
+/* ---------- Dirigeant : l'identité de chaque entreprise ---------- */
+.entreprise { border-top: 3px solid var(--blason, var(--trait)); background-image: linear-gradient(180deg, color-mix(in srgb, var(--blason, transparent) 10%, transparent), transparent 130px); }
+.blason { width: 52px; height: 52px; flex: none; border-radius: 15px; display: grid; place-items: center; overflow: hidden; font-size: 17px; font-weight: 800; letter-spacing: 0.02em; color: #fff; background: var(--blason, var(--debut)); box-shadow: 0 6px 18px color-mix(in srgb, var(--blason, transparent) 35%, transparent); }
+.blason.avec-logo { background: #fff; box-shadow: 0 0 0 2px var(--blason, var(--trait)); }
+.blason img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.blason.mini { width: 24px; height: 24px; border-radius: 8px; font-size: 10px; box-shadow: none; }
+.blason.mini.avec-logo { box-shadow: 0 0 0 1px var(--blason, var(--trait)); }
+.blason-titre { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.blason-titre .petit { margin: 2px 0 0; }
+.carte h2.blason-nom { font-size: 18px; font-weight: 800; letter-spacing: 0; text-transform: none; color: var(--texte); margin: 0; }
+.blason-site { display: inline-block; margin-top: 3px; font-size: 12.5px; font-weight: 700; color: var(--doux); text-underline-offset: 3px; }
+.blason-site:hover { color: var(--texte); }
+.blason-reglage { display: grid; gap: 12px; padding: 14px; border: 1px dashed var(--trait); border-radius: 14px; background: color-mix(in srgb, var(--blason, transparent) 6%, transparent); }
+.blasons { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 16px; }
+.blason-choix { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 8px; border: 1px solid var(--trait); border-radius: 99px; background: var(--carte); color: var(--doux); font-size: 13px; font-weight: 700; cursor: pointer; }
+.blason-choix:first-child { padding-left: 14px; }
+.blason-choix:hover { color: var(--texte); }
+.blason-choix[aria-pressed="true"] { color: var(--texte); border-color: var(--milieu); box-shadow: 0 0 0 3px color-mix(in srgb, var(--milieu) 20%, transparent); }

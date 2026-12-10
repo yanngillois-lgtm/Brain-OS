@@ -1,5 +1,26 @@
 [
   {
+    "version": "1.15.0",
+    "date": "2026-12-10",
+    "resume": "Dans Dirigeant, chaque entreprise a son logo, sa couleur et sa phrase.",
+    "elements": [
+      {
+        "id": "identite-entreprises",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Dans Dirigeant, chaque entreprise a sa carte à ses couleurs : clique sur « Personnaliser » pour choisir son logo, sa couleur, sa phrase et son site.",
+        "actions": []
+      },
+      {
+        "id": "pastilles-entreprises",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Avec plusieurs entreprises, des pastilles en haut de Dirigeant permettent de n'en regarder qu'une.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.14.0",
     "date": "2026-12-10",
     "resume": "Un pack Webinaire pour faire tes webinaires depuis Jarvis, une base de contacts pour toutes tes entreprises, et un agenda qui fait tout.",

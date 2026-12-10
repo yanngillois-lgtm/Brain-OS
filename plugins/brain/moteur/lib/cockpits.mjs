@@ -8,6 +8,7 @@
 //
 // Les niveaux d'orchestration (00_systeme/niveaux-orchestration.md) : le cockpit fait foi pour son entreprise. Le Brain
 // lit son état et y dépose des tâches ; il ne recopie ni ses clients, ni ses ventes, ni ses tâches d'exécution.
+import { identite } from './identites.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { dateLocale, dossierPrive, ecrireJson, erreur, lireJson, slug } from './base.mjs';
@@ -283,8 +284,8 @@ export function vueDirigeant(brain) {
   const entreprises = domaines.filter((d) => d.type === 'entreprise').map((d) => {
     const lien = liens.find((c) => c.domaine === d.dossier);
     const agents = agentsBrain.filter((a) => a.domaine === d.dossier).length;
-    if (!lien) return { domaine: d.dossier, nom: d.nom, cockpit: null, pilotee: 'dans le Brain', agents_brain: agents };
-    return { domaine: d.dossier, nom: d.nom, pilotee: 'par son cockpit', agents_brain: agents, cockpit: resumer(lien, lireJson(fichierReleve(lien.id), null)) };
+    if (!lien) return { domaine: d.dossier, nom: d.nom, identite: identite(brain, d), cockpit: null, pilotee: 'dans le Brain', agents_brain: agents };
+    return { domaine: d.dossier, nom: d.nom, identite: identite(brain, d), pilotee: 'par son cockpit', agents_brain: agents, cockpit: resumer(lien, lireJson(fichierReleve(lien.id), null)) };
   });
   const relies = entreprises.filter((e) => e.cockpit && e.cockpit.travail);
   const somme = (f) => relies.reduce((s, e) => s + (Number(f(e.cockpit)) || 0), 0);

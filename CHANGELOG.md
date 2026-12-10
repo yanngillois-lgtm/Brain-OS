@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 1.15.0 — 10 décembre 2026
+
+Dans « Dirigeant », chaque entreprise a son visage : son logo, sa couleur, sa phrase.
+
+- **Une carte par entreprise, à ses couleurs** : son logo (ou son sigle), son nom en grand, sa phrase, son site, et un liseré à sa couleur. Deux entreprises ne se confondent plus, même sans rien régler : chacune reçoit d'office une couleur différente et un sigle tiré de son nom.
+- **« Personnaliser »** sur chaque carte : choisir un logo (PNG, JPEG, WebP ou SVG, ramené à 256 px), sa couleur, son sigle, sa phrase et l'adresse de son site.
+- **Des pastilles en haut de la page** dès que tu as plusieurs entreprises : « Toutes », ou une seule à la fois.
+- **Rangé avec la charte** : l'identité vit dans `01_domaines/<entreprise>/charte/identite.json` et le logo dans `charte/logos/`. Un logo remplacé ou retiré n'est pas effacé : il part dans `charte/logos/archives/`.
+- **Commande** : `brain identite [<domaine>] [--couleur … --sigle … --phrase … --site …]`.
+
 ## 1.14.0 — 10 décembre 2026
 
 L'agenda fait tout depuis Jarvis : visio Google Meet, webinaire avec son lien, description, invités et envoi de l'invitation.

@@ -44,3 +44,4 @@ Exporter vers Claude, Figma ou Canva : avec le connecteur correspondant, à sa d
 - Tu importes **sa** marque. Reprendre les couleurs d'un site est une chose ; n'importe ni le logo, ni les illustrations, ni les polices payantes d'une marque qui n'est pas la sienne.
 - Une police payante se note par son nom, avec une police de remplacement libre.
 - La charte vit à un seul endroit : ailleurs, on y renvoie.
+- Le logo, la couleur, le sigle, la phrase et le site affichés dans la page « Dirigeant » de l'interface vivent dans `charte/identite.json` et `charte/logos/logo.*`. La personne les règle avec « Personnaliser » sur la carte de l'entreprise ; toi, avec `brain identite <domaine> --couleur … --phrase … --site …`. Après un import de charte, propose d'y reporter sa couleur principale.

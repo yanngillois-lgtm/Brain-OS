@@ -28,6 +28,7 @@ import { catalogue, claudeDisponible, commandesPlugins, installerPack, listerPac
 import { lister as listerRelances, regler as reglerRelances, repondre as repondreRelance } from '../lib/relances.mjs';
 import { archiverWebinaire, creerWebinaire, delierWebinaire, directWebinaire, effacerDonneesWebinaire, essaiMailWebinaire, etatWebinaires, inscritsWebinaire, lienWebinaire, modifierWebinaire, regieWebinaire, reglerWebinaire, relierWebinaire, retirerInscritWebinaire, verserInscrits } from '../lib/webinaires.mjs';
 import { ajouterContact, etatContacts, listerContacts, modifierContact, rendezVousDuContact, retirerContact, synchroniserContactsCockpits } from '../lib/contacts.mjs';
+import { poserLogo, reglerIdentite, retirerLogo } from '../lib/identites.mjs';
 import { ajouterCockpit, etatCockpits, listerCockpits, retirerCockpit, synchroniserAgendasCockpits, vueDirigeant } from '../lib/cockpits.mjs';
 import { clientConfigure, deconnecter as deconnecterGoogle, demarrerConnexion, enregistrerClient, listerComptes, reglerCompte } from '../lib/google.mjs';
 import { annulerEvenement, conflits, creerEvenement, modifierEvenement, creneaux, deplacerEvenement, etatAgendas, evenements, suivreCalendrier, synchroniserTousLesAgendas } from '../lib/agenda.mjs';
@@ -516,6 +517,10 @@ async function api(req, res, url) {
   }
   // Les cockpits : chaque geste part d'un clic de la personne ; la clé est collée ici, jamais dans la conversation.
   if (chemin === '/api/dirigeant/actualiser') { await etatCockpits(brain, {}); return repondre(res, 200, { ...vueDirigeant(brain), cockpits: listerCockpits(brain) }); }
+  // L'identité d'une entreprise (logo, couleur, sigle, phrase, site) : elle vit dans sa charte.
+  if (chemin === '/api/entreprises/identite') { const c = {}; for (const k of ['couleur', 'sigle', 'phrase', 'site']) if (typeof corps[k] === 'string') c[k] = corps[k]; return repondre(res, 200, reglerIdentite(brain, String(corps.domaine || ''), c)); }
+  if (chemin === '/api/entreprises/logo') return repondre(res, 200, poserLogo(brain, String(corps.domaine || ''), String(corps.image || '')));
+  if (chemin === '/api/entreprises/logo/retirer') return repondre(res, 200, retirerLogo(brain, String(corps.domaine || '')));
   if (chemin === '/api/cockpits/ajouter') return repondre(res, 200, await ajouterCockpit(brain, { domaine: String(corps.domaine || ''), url: String(corps.url || ''), cle: String(corps.cle || '') }));
   if (chemin === '/api/cockpits/retirer') return repondre(res, 200, retirerCockpit(brain, String(corps.id || '')));
   // Agenda et mails : chaque geste part d'un clic de la personne dans sa propre interface.
