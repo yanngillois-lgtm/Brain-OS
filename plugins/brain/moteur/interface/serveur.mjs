@@ -520,7 +520,7 @@ async function api(req, res, url) {
   if (chemin === '/api/google/deconnecter') return repondre(res, 200, await deconnecterGoogle(String(corps.email || '')));
   if (chemin === '/api/synchroniser') return repondre(res, 200, await synchroniserTout({ analyser: corps.analyser !== false }));
   if (chemin === '/api/agenda/suivre') return repondre(res, 200, suivreCalendrier(String(corps.email || ''), String(corps.id || ''), Boolean(corps.suivi)));
-  if (chemin === '/api/agenda/creer') return repondre(res, 200, await creerEvenement(String(corps.compte || ''), String(corps.agenda || ''), { titre: corps.titre, debut: corps.debut, fin: corps.fin, lieu: corps.lieu || '' }));
+  if (chemin === '/api/agenda/creer') return repondre(res, 200, await creerEvenement(String(corps.compte || ''), String(corps.agenda || ''), { titre: corps.titre, debut: corps.debut, fin: corps.fin, lieu: String(corps.lieu || ''), description: String(corps.description || ''), type: String(corps.type || 'rendez-vous'), lien: String(corps.lien || '') }));
   if (chemin === '/api/agenda/deplacer') return repondre(res, 200, await deplacerEvenement(String(corps.compte || ''), String(corps.agenda || ''), String(corps.id || ''), { debut: corps.debut, fin: corps.fin }));
   if (chemin === '/api/agenda/annuler') return repondre(res, 200, await annulerEvenement(String(corps.compte || ''), String(corps.agenda || ''), String(corps.id || '')));
   // Le grand tri : l'inventaire tourne en fond ; chaque geste en masse part d'un clic, après le nombre exact.

@@ -7,6 +7,7 @@
 //   une simple ressemblance (titre, heure) ne fusionne ni ne supprime jamais rien ;
 // - un chevauchement est signalé, jamais corrigé tout seul ;
 // - créer, déplacer ou supprimer un rendez-vous part d'un clic de la personne (ou d'une demande validée dans Claude Code).
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { dossierPrive, erreur, lireJson } from './base.mjs';
 import { URLS, appelGoogle, cleCompte, ecrirePrive, listerComptes, sert } from './google.mjs';
@@ -19,14 +20,26 @@ const JOURS_APRES = 90;
 const local = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T00:00:00`) : new Date(iso));
 const jourDe = (d) => d.toLocaleDateString('sv-SE');
 
+/** Les types de rendez-vous que Brain OS sait créer. */
+export const TYPES_RENDEZ_VOUS = ['rendez-vous', 'meet', 'webinaire'];
+/** Un lien que l'on peut ouvrir sans risque : une adresse https complète, sans espace, et rien d'autre. */
+function lienSur(v) {
+  const t = String(v || '').trim();
+  if (!/^https:\/\/[^\s<>"']+$/.test(t) || t.length > 500) return false;
+  try { return new URL(t).protocol === 'https:'; } catch { return false; }
+}
+
 function normaliser(e, cal, email) {
   const journee = Boolean(e.start && e.start.date && !e.start.dateTime);
   const moi = (e.attendees || []).find((a) => a.self);
-  const visio = e.hangoutLink || ((e.conferenceData && e.conferenceData.entryPoints) || []).map((p) => p.uri).find((u) => /^https:\/\//.test(u || '')) || '';
+  const visio = e.hangoutLink || ((e.conferenceData && e.conferenceData.entryPoints) || []).map((p) => p.uri).find((u) => /^https:\/\//.test(u || '')) || (lienSur(e.location) ? String(e.location).trim() : '');
+  // Le lien pour se connecter : celui de Google Meet, sinon le lien rangé dans le lieu (un webinaire, un Zoom…).
+  const marque = (e.extendedProperties && e.extendedProperties.private && e.extendedProperties.private.brain_type) || '';
+  const type = marque === 'webinaire' ? 'webinaire' : e.hangoutLink ? 'meet' : 'rendez-vous';
   return {
     id: e.id, ical: e.iCalUID || e.id, calendrier: cal.id, calendrier_nom: cal.nom, couleur: cal.couleur, compte: email,
     titre: String(e.summary || '(sans titre)').slice(0, 300), debut: (e.start && (e.start.dateTime || e.start.date)) || '', fin: (e.end && (e.end.dateTime || e.end.date)) || '',
-    journee, lieu: String(e.location || '').slice(0, 300), visio: /^https:\/\//.test(visio) ? visio : '', lien: /^https:\/\//.test(e.htmlLink || '') ? e.htmlLink : '',
+    journee, type, lieu: lienSur(e.location) ? '' : String(e.location || '').slice(0, 300), visio: /^https:\/\//.test(visio) ? visio : '', lien: /^https:\/\//.test(e.htmlLink || '') ? e.htmlLink : '',
     reponse: moi ? moi.responseStatus : '', occupe: e.transparency !== 'transparent', participants: (e.attendees || []).length,
     organisateur: (e.organizer && e.organizer.email) || '', moi_organisateur: Boolean(e.organizer && e.organizer.self) || !(e.attendees || []).length,
     recurrent: Boolean(e.recurringEventId), modifiable: ['owner', 'writer'].includes(cal.acces), maj: e.updated || '',
@@ -157,17 +170,41 @@ function horaire(valeur, nom) {
   return d.toISOString();
 }
 
-export async function creerEvenement(email, calendrier, { titre, debut, fin, lieu = '', description = '' }) {
+/**
+ * Ajoute un rendez-vous. Trois types :
+ * - « rendez-vous » : un rendez-vous simple ;
+ * - « meet » : Google crée une salle Google Meet et rend son lien ;
+ * - « webinaire » : un événement en ligne avec TON lien de connexion (Zoom, Livestorm, YouTube…), rangé dans le lieu et la description.
+ * Aucune invitation n'est envoyée.
+ */
+export async function creerEvenement(email, calendrier, { titre, debut, fin, lieu = '', description = '', type = 'rendez-vous', lien = '' }) {
   calendrierModifiable(email, calendrier);
   const d = horaire(debut, 'Début'); const f = horaire(fin, 'Fin');
   if (f <= d) erreur('La fin doit venir après le début.');
-  if (!String(titre || '').trim()) erreur('Donne un titre au rendez-vous.');
-  const e = await appelGoogle(email, 'POST', `${URLS.agenda}/calendars/${encodeURIComponent(calendrier)}/events`, {
-    params: { sendUpdates: 'none' },
-    corps: { summary: String(titre).slice(0, 300), location: String(lieu).slice(0, 300), description: String(description).slice(0, 4000), start: { dateTime: d }, end: { dateTime: f } },
-  });
+  if (!String(titre || '').trim()) erreur(type === 'webinaire' ? 'Donne un titre au webinaire.' : 'Donne un titre au rendez-vous.');
+  if (!TYPES_RENDEZ_VOUS.includes(type)) erreur('Type de rendez-vous inconnu : « ' + type + ' ». Choisis ' + TYPES_RENDEZ_VOUS.join(', ') + '.');
+  const corps = { summary: String(titre).slice(0, 300), location: String(lieu).slice(0, 300), description: String(description).slice(0, 4000), start: { dateTime: d }, end: { dateTime: f } };
+  const params = { sendUpdates: 'none' };
+  if (type === 'meet') {
+    // Google crée la salle ; le numéro de demande évite d'en créer deux si l'envoi est rejoué.
+    corps.conferenceData = { createRequest: { requestId: crypto.randomUUID(), conferenceSolutionKey: { type: 'hangoutsMeet' } } };
+    params.conferenceDataVersion = 1;
+  }
+  if (type === 'webinaire') {
+    const adresse = String(lien || '').trim();
+    if (!adresse) erreur('Donne le lien de connexion du webinaire.');
+    if (!lienSur(adresse)) erreur('Le lien de connexion doit être une adresse complète qui commence par https://');
+    corps.location = adresse;
+    corps.description = ('Webinaire\nLien de connexion : ' + adresse + (String(description).trim() ? '\n\n' + String(description).trim() : '')).slice(0, 4000);
+    corps.extendedProperties = { private: { brain_type: 'webinaire' } };
+  }
+  const e = await appelGoogle(email, 'POST', URLS.agenda + '/calendars/' + encodeURIComponent(calendrier) + '/events', { params, corps });
   await synchroniserAgenda(email);
-  return { cree: e.id, titre: e.summary };
+  const visio = type === 'webinaire' ? corps.location : lienSur(e.hangoutLink) ? e.hangoutLink : '';
+  const r = { cree: e.id, titre: e.summary, type, visio };
+  // Google peut refuser de créer la salle (compte sans Meet) : le rendez-vous existe quand même, et on le dit.
+  if (type === 'meet' && !visio) r.attention = 'Le rendez-vous est créé, mais Google n\'a pas rendu de lien Meet. Ouvre-le dans Google Agenda pour l\'ajouter.';
+  return r;
 }
 
 /** Déplace un rendez-vous. S'il a des invités, Google les prévient (la personne l'a vu dans la confirmation). */

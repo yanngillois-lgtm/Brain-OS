@@ -35,6 +35,7 @@ const evenementsGoogle = {
   ],
   equipe: [{ id: 'f1', iCalUID: 'u2', summary: 'Point équipe', start: { dateTime: a('11:00') }, end: { dateTime: a('11:30') } }],
 };
+let sansMeet = false;
 const google = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x'); let corps = '';
   req.on('data', (d) => { corps += d; });
@@ -55,7 +56,12 @@ const google = http.createServer((req, res) => {
     if (m) {
       const l = evenementsGoogle[decodeURIComponent(m[1])] || [];
       if (req.method === 'GET') return json({ items: l });
-      if (req.method === 'POST') { const e = { id: `n${l.length}`, iCalUID: `n${l.length}`, ...JSON.parse(corps) }; l.push(e); return json(e); }
+      if (req.method === 'POST') {
+        const e = { id: `n${l.length}`, iCalUID: `n${l.length}`, ...JSON.parse(corps), sendUpdates: u.searchParams.get('sendUpdates') };
+        // Comme Google : la salle Meet n'est créée que si la demande le dit ET que l'appel annonce la version 1 des visios.
+        if (e.conferenceData && e.conferenceData.createRequest && u.searchParams.get('conferenceDataVersion') === '1' && !sansMeet) e.hangoutLink = `https://meet.google.com/abc-${l.length}`;
+        l.push(e); return json(e);
+      }
       if (req.method === 'PATCH') {
         // Comme Google : le même rendez-vous (même iCalUID) bouge dans tous les agendas où il figure.
         const e = l.find((x) => x.id === m[2]); const changement = JSON.parse(corps);
@@ -149,6 +155,40 @@ test('agenda : synchronisation, doublon par identifiant, chevauchement signalé,
   assert.equal(ag.conflits(ag.evenements({ du: jour })).length, 0);
   await ag.creerEvenement('yann@exemple.fr', 'principal', { titre: 'Atelier IA', debut: a('17:00'), fin: a('18:00') });
   assert.ok(ag.evenements({ du: jour }).some((e) => e.titre === 'Atelier IA'));
+});
+
+test('agenda : un rendez-vous avec Google Meet, un webinaire avec son lien de connexion', async () => {
+  const moi = 'yann@exemple.fr';
+  // Google Meet : Google crée la salle, le lien revient et s'affiche ; aucune invitation n'est envoyée.
+  const m = await ag.creerEvenement(moi, 'principal', { titre: 'Point client', debut: a('19:00'), fin: a('19:30'), type: 'meet' });
+  assert.equal(m.type, 'meet'); assert.match(m.visio, /^https:\/\/meet\.google\.com\//); assert.ok(!m.attention);
+  const brut = evenementsGoogle.principal.find((e) => e.id === m.cree);
+  assert.equal(brut.conferenceData.createRequest.conferenceSolutionKey.type, 'hangoutsMeet'); assert.ok(brut.conferenceData.createRequest.requestId.length > 20); assert.equal(brut.sendUpdates, 'none');
+  let vu = ag.evenements({ du: jour }).find((e) => e.titre === 'Point client');
+  assert.equal(vu.type, 'meet'); assert.equal(vu.visio, m.visio);
+  // Un compte sans Meet : le rendez-vous existe quand même, et c'est dit.
+  sansMeet = true;
+  try { const s = await ag.creerEvenement(moi, 'principal', { titre: 'Sans salle', debut: a('19:30'), fin: a('19:45'), type: 'meet' }); assert.equal(s.visio, ''); assert.match(s.attention, /n'a pas rendu de lien Meet/); } finally { sansMeet = false; }
+  // Webinaire : la date et TON lien ; il est rangé dans le rendez-vous et sert à rejoindre.
+  const lien = 'https://zoom.us/j/123456789?pwd=abc';
+  const w = await ag.creerEvenement(moi, 'principal', { titre: 'Atelier live IA', debut: a('20:00'), fin: a('21:30'), type: 'webinaire', lien: '  ' + lien + ' ', description: 'Pour les élèves.' });
+  assert.deepEqual({ type: w.type, visio: w.visio }, { type: 'webinaire', visio: lien });
+  const wb = evenementsGoogle.principal.find((e) => e.id === w.cree);
+  assert.equal(wb.location, lien); assert.equal(wb.description, 'Webinaire\nLien de connexion : ' + lien + '\n\nPour les élèves.'); assert.equal(wb.extendedProperties.private.brain_type, 'webinaire'); assert.ok(!wb.conferenceData, 'pas de salle Google pour un webinaire');
+  vu = ag.evenements({ du: jour }).find((e) => e.titre === 'Atelier live IA');
+  assert.equal(vu.type, 'webinaire'); assert.equal(vu.visio, lien); assert.equal(vu.lieu, '', 'le lien n\'est pas montré comme un lieu');
+  // Le lien est obligatoire et doit être une vraie adresse https : rien d'autre ne devient cliquable.
+  const essai = (l) => ag.creerEvenement(moi, 'principal', { titre: 'Webinaire', debut: a('22:00'), fin: a('23:00'), type: 'webinaire', lien: l });
+  await assert.rejects(essai(''), /Donne le lien de connexion/);
+  for (const mauvais of ['zoom.us/j/1', 'http://zoom.us/j/1', 'javascript:alert(1)', 'https://zoom.us/j/1 <script>', 'https://']) await assert.rejects(essai(mauvais), /commence par https:\/\//, mauvais);
+  await assert.rejects(ag.creerEvenement(moi, 'principal', { titre: 'X', debut: a('22:00'), fin: a('23:00'), type: 'hologramme' }), /Type de rendez-vous inconnu/);
+  await assert.rejects(ag.creerEvenement(moi, 'equipe', { titre: 'X', debut: a('22:00'), fin: a('23:00'), type: 'meet' }), /pas le droit/);
+  assert.ok(!evenementsGoogle.principal.some((e) => e.summary === 'Webinaire' || e.summary === 'X'), 'un refus ne crée rien');
+  // Un rendez-vous simple reste simple, et un lieu ordinaire reste un lieu.
+  const s = await ag.creerEvenement(moi, 'principal', { titre: 'Chantier', debut: a('08:00'), fin: a('09:00'), lieu: 'Quiberon' });
+  assert.deepEqual({ type: s.type, visio: s.visio }, { type: 'rendez-vous', visio: '' });
+  vu = ag.evenements({ du: jour }).find((e) => e.titre === 'Chantier');
+  assert.equal(vu.lieu, 'Quiberon'); assert.equal(vu.visio, ''); assert.equal(vu.type, 'rendez-vous');
 });
 
 test('courrier : première copie, tri par règles, puis seulement les changements', async () => {

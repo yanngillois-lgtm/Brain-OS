@@ -42,7 +42,7 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   cockpits etat [<id>] [--periode 7j|30j|90j] | vue | tache <id> --titre "…" [--pole …] [--priorite …] [--echeance AAAA-MM-JJ] [--ref …]
   google client --fichier @client.json | connecter [--domaine …] | comptes | compte <email> [--domaine …] [--services agenda,mails] | deconnecter <email>
   agenda synchroniser | jour [--date AAAA-MM-JJ] | semaine [--date …] | conflits [--du … --au …] | creneaux [--date …] [--duree 30] [--de 09:00 --a 18:00]
-  agenda creer --compte … --agenda … --titre "…" --debut … --fin … [--lieu …] | deplacer --compte … --agenda … --id … --debut … --fin … | annuler --compte … --agenda … --id …
+  agenda creer --compte … --agenda … --titre "…" --debut … --fin … [--lieu …] [--meet | --webinaire --lien https://…] | deplacer --compte … --agenda … --id … --debut … --fin … | annuler --compte … --agenda … --id …
   courrier synchroniser | resume | lister [--vue prioritaires|a-repondre|boite|newsletters|…] [--compte …] [--max 30] | lire --compte … --id …
   courrier analyser [--max 25] | mode observation|assiste [--jours 3-60] | agir --action lu|archiver|corbeille|restaurer|ranger|… --cibles compte:id,compte:id
   courrier brouillon --compte … --id … --texte @fichier   (range une réponse dans les brouillons de Gmail ; n'envoie rien)
@@ -371,7 +371,7 @@ async function principal() {
       if (sous === 'semaine') { const j = jour(opt.date); const l = a.evenements({ du: j, au: plus(j, 7) }); return dire({ du: j, au: plus(j, 7), rendez_vous: l.map(court), conflits: a.conflits(l).length }); }
       if (sous === 'conflits') { const du = jour(opt.du); const l = a.evenements({ du, au: typeof opt.au === 'string' ? opt.au : plus(du, 14) }); return dire(a.conflits(l).map((c) => ({ a: court(c.a), b: court(c.b), minutes: c.minutes }))); }
       if (sous === 'creneaux') return dire(a.creneaux({ date: jour(opt.date), duree: Number(opt.duree) || 30, debutJour: typeof opt.de === 'string' ? opt.de : '09:00', finJour: typeof opt.a === 'string' ? opt.a : '18:00' }));
-      if (sous === 'creer') return dire(await a.creerEvenement(String(opt.compte || ''), String(opt.agenda || ''), { titre: lireValeur(opt.titre), debut: opt.debut, fin: opt.fin, lieu: opt.lieu !== true ? opt.lieu : '' }));
+      if (sous === 'creer') return dire(await a.creerEvenement(String(opt.compte || ''), String(opt.agenda || ''), { titre: lireValeur(opt.titre), debut: opt.debut, fin: opt.fin, lieu: typeof opt.lieu === 'string' ? opt.lieu : '', type: opt.webinaire ? 'webinaire' : opt.meet ? 'meet' : 'rendez-vous', lien: typeof opt.lien === 'string' ? opt.lien : '' }));
       if (sous === 'deplacer') return dire(await a.deplacerEvenement(String(opt.compte || ''), String(opt.agenda || ''), String(opt.id || ''), { debut: opt.debut, fin: opt.fin }));
       if (sous === 'annuler') return dire(await a.annulerEvenement(String(opt.compte || ''), String(opt.agenda || ''), String(opt.id || '')));
       erreur('Commandes : agenda synchroniser | jour | semaine | conflits | creneaux | creer | deplacer | annuler');

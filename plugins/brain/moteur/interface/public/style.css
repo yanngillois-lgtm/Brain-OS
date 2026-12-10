@@ -605,3 +605,11 @@ kbd { font: inherit; font-size: 10.5px; font-weight: 700; padding: 1px 6px; bord
 .espace-ligne .champ { flex: 1; padding: 7px 12px; }
 .apparence details > summary { cursor: pointer; font-weight: 700; }
 @media (max-width: 920px) { .apparence .deux { grid-template-columns: 1fr; } }
+
+/* Agenda : le titre garde sa place, les gestes passent dessous quand la ligne est étroite */
+.rdv-ligne { flex-wrap: wrap; align-items: flex-start; }
+.rdv-ligne .corps { flex: 1 1 180px; }
+.rdv-ligne .titre .etiquette { margin-left: 8px; vertical-align: middle; }
+.rdv-ligne .actions { flex: 0 1 auto; margin-left: auto; }
+.a-copier { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.a-copier .code { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }

@@ -1,5 +1,26 @@
 [
   {
+    "version": "1.14.0",
+    "date": "2026-12-10",
+    "resume": "L’agenda crée une visio Google Meet ou un webinaire avec son lien de connexion.",
+    "elements": [
+      {
+        "id": "agenda-meet",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Dans Agenda → Nouveau rendez-vous, le type « Google Meet » : Google crée la salle, et le lien est prêt à être copié.",
+        "actions": []
+      },
+      {
+        "id": "agenda-webinaire",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Le type « Webinaire » : la date, les heures et ton lien de connexion (Zoom, Livestorm, YouTube…), avec un bouton « Rejoindre » dans l’agenda.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.13.0",
     "date": "2026-12-10",
     "resume": "L’interface s’habille comme tu veux : mode clair ou sombre, menu qui se réduit, et tes propres noms et couleurs.",

@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 1.14.0 — 10 décembre 2026
+
+L'agenda sait créer une visio Google Meet et un webinaire avec son lien de connexion.
+
+- **Trois types dans « Nouveau rendez-vous »** : Rendez-vous, Google Meet, Webinaire.
+- **Google Meet** : Google crée la salle et son lien. Le lien s'affiche tout de suite, prêt à être copié. Si le compte Google n'a pas Meet, le rendez-vous est créé quand même et c'est dit.
+- **Webinaire** : un titre, la date, les heures et TON lien de connexion (Zoom, Livestorm, YouTube, Google Meet…). Le lien est rangé dans le rendez-vous de Google Agenda (lieu et description) : il se retrouve aussi sur ton téléphone.
+- **« Rejoindre »** : dans l'agenda, un rendez-vous en ligne porte son étiquette (Google Meet ou Webinaire) et un bouton pour rejoindre.
+- **Rien n'est envoyé** : aucune invitation ne part, comme avant. Seul un lien complet qui commence par `https://` est accepté.
+- Commande : `brain agenda creer … [--meet | --webinaire --lien https://…]`.
+
 ## 1.13.0 — 10 décembre 2026
 
 L'interface s'habille comme tu veux : mode clair ou sombre, menu qui se réduit, navigation plus rapide, et tes propres noms et couleurs.
