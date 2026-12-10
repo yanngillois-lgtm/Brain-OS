@@ -613,3 +613,12 @@ kbd { font: inherit; font-size: 10.5px; font-weight: 700; padding: 1px 6px; bord
 .rdv-ligne .actions { flex: 0 1 auto; margin-left: auto; }
 .a-copier { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .a-copier .code { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+
+/* Agenda : formulaire de modification, description et invités */
+.pile.serre { gap: 10px; margin-top: 8px; }
+.rdv-ligne > .brouillon { flex: 1 1 100%; min-width: 0; }
+.rdv-ligne .formulaire { flex-wrap: wrap; }
+.rdv-ligne .formulaire .champ { flex: 1 1 110px; min-width: 0; }
+.rdv-ligne .brouillon .champ, .carte .pile > textarea.champ { width: 100%; resize: vertical; }
+.rdv-ligne .detail.note { white-space: pre-line; overflow-wrap: anywhere; }
+.rdv-ligne .bas { display: flex; gap: 10px; flex-wrap: wrap; }

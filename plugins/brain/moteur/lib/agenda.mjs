@@ -41,6 +41,9 @@ function normaliser(e, cal, email) {
     titre: String(e.summary || '(sans titre)').slice(0, 300), debut: (e.start && (e.start.dateTime || e.start.date)) || '', fin: (e.end && (e.end.dateTime || e.end.date)) || '',
     journee, type, lieu: lienSur(e.location) ? '' : String(e.location || '').slice(0, 300), visio: /^https:\/\//.test(visio) ? visio : '', lien: /^https:\/\//.test(e.htmlLink || '') ? e.htmlLink : '',
     reponse: moi ? moi.responseStatus : '', occupe: e.transparency !== 'transparent', participants: (e.attendees || []).length,
+    // La description telle que la personne l'a écrite (sans l'en-tête que Brain OS pose sur un webinaire), et les invités avec leur réponse.
+    description: String(e.description || '').replace(ENTETE_WEBINAIRE, '').slice(0, 4000),
+    invites: (e.attendees || []).filter((a) => a.email && !a.self).slice(0, INVITES_MAX).map((a) => ({ email: String(a.email).slice(0, 254), nom: String(a.displayName || '').slice(0, 120), reponse: String(a.responseStatus || '') })),
     organisateur: (e.organizer && e.organizer.email) || '', moi_organisateur: Boolean(e.organizer && e.organizer.self) || !(e.attendees || []).length,
     recurrent: Boolean(e.recurringEventId), modifiable: ['owner', 'writer'].includes(cal.acces), maj: e.updated || '',
   };
@@ -170,41 +173,121 @@ function horaire(valeur, nom) {
   return d.toISOString();
 }
 
+/** Limite d'invités par rendez-vous posée par Brain OS (Google en accepte davantage). */
+const INVITES_MAX = 100;
+const ENTETE_WEBINAIRE = /^Webinaire\nLien de connexion : \S+(?:\n\n)?/;
+
+/**
+ * Lit une liste d'invités : un tableau ou un texte (« a@x.fr, b@y.fr » ou une adresse par ligne).
+ * Rend des adresses en minuscules, sans doublon. Une adresse mal écrite arrête tout : rien n'est envoyé à moitié.
+ */
+export function lireInvites(valeur) {
+  const brut = Array.isArray(valeur) ? valeur : String(valeur || '').split(/[\s,;]+/);
+  const vus = new Set();
+  for (const x of brut) {
+    const a = String(x || '').trim().replace(/^<|>$/g, '').toLowerCase();
+    if (!a) continue;
+    if (a.length > 254 || !/^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z0-9-]{2,}$/.test(a)) erreur(`« ${a.slice(0, 80)} » n'est pas une adresse mail.`);
+    vus.add(a);
+  }
+  if (vus.size > INVITES_MAX) erreur(`Pas plus de ${INVITES_MAX} invités par rendez-vous.`);
+  return [...vus];
+}
+/** Envoyer une invitation, c'est écrire à quelqu'un au nom de la personne : seulement quand elle est là. */
+function envoiPermis(quoi) {
+  if (process.env.BRAIN_OS_AUTOMATIQUE) erreur(`${quoi} seulement quand tu es là : jamais depuis une routine, la voix ou le téléphone.`);
+}
+function corpsWebinaire(lien, description) {
+  const adresse = String(lien || '').trim();
+  if (!adresse) erreur('Donne le lien de connexion du webinaire.');
+  if (!lienSur(adresse)) erreur('Le lien de connexion doit être une adresse complète qui commence par https://');
+  const texte = String(description || '').trim();
+  return { location: adresse, description: ('Webinaire\nLien de connexion : ' + adresse + (texte ? '\n\n' + texte : '')).slice(0, 4000) };
+}
+
 /**
  * Ajoute un rendez-vous. Trois types :
  * - « rendez-vous » : un rendez-vous simple ;
  * - « meet » : Google crée une salle Google Meet et rend son lien ;
  * - « webinaire » : un événement en ligne avec TON lien de connexion (Zoom, Livestorm, YouTube…), rangé dans le lieu et la description.
- * Aucune invitation n'est envoyée.
+ * Des invités peuvent être ajoutés. Google ne leur écrit que si « inviter » est vrai : c'est la personne qui le décide, à chaque fois.
  */
-export async function creerEvenement(email, calendrier, { titre, debut, fin, lieu = '', description = '', type = 'rendez-vous', lien = '' }) {
+export async function creerEvenement(email, calendrier, { titre, debut, fin, lieu = '', description = '', type = 'rendez-vous', lien = '', invites = [], inviter = false }) {
   calendrierModifiable(email, calendrier);
   const d = horaire(debut, 'Début'); const f = horaire(fin, 'Fin');
   if (f <= d) erreur('La fin doit venir après le début.');
   if (!String(titre || '').trim()) erreur(type === 'webinaire' ? 'Donne un titre au webinaire.' : 'Donne un titre au rendez-vous.');
   if (!TYPES_RENDEZ_VOUS.includes(type)) erreur('Type de rendez-vous inconnu : « ' + type + ' ». Choisis ' + TYPES_RENDEZ_VOUS.join(', ') + '.');
+  const liste = lireInvites(invites);
+  const envoyer = Boolean(inviter) && liste.length > 0;
+  if (envoyer) envoiPermis('Une invitation s\'envoie');
   const corps = { summary: String(titre).slice(0, 300), location: String(lieu).slice(0, 300), description: String(description).slice(0, 4000), start: { dateTime: d }, end: { dateTime: f } };
-  const params = { sendUpdates: 'none' };
+  if (liste.length) corps.attendees = liste.map((a) => ({ email: a }));
+  const params = { sendUpdates: envoyer ? 'all' : 'none' };
   if (type === 'meet') {
     // Google crée la salle ; le numéro de demande évite d'en créer deux si l'envoi est rejoué.
     corps.conferenceData = { createRequest: { requestId: crypto.randomUUID(), conferenceSolutionKey: { type: 'hangoutsMeet' } } };
     params.conferenceDataVersion = 1;
   }
   if (type === 'webinaire') {
-    const adresse = String(lien || '').trim();
-    if (!adresse) erreur('Donne le lien de connexion du webinaire.');
-    if (!lienSur(adresse)) erreur('Le lien de connexion doit être une adresse complète qui commence par https://');
-    corps.location = adresse;
-    corps.description = ('Webinaire\nLien de connexion : ' + adresse + (String(description).trim() ? '\n\n' + String(description).trim() : '')).slice(0, 4000);
+    Object.assign(corps, corpsWebinaire(lien, description));
     corps.extendedProperties = { private: { brain_type: 'webinaire' } };
   }
   const e = await appelGoogle(email, 'POST', URLS.agenda + '/calendars/' + encodeURIComponent(calendrier) + '/events', { params, corps });
   await synchroniserAgenda(email);
   const visio = type === 'webinaire' ? corps.location : lienSur(e.hangoutLink) ? e.hangoutLink : '';
-  const r = { cree: e.id, titre: e.summary, type, visio };
+  const r = { cree: e.id, titre: e.summary, type, visio, invites: liste.length, invitations_envoyees: envoyer ? liste.length : 0 };
   // Google peut refuser de créer la salle (compte sans Meet) : le rendez-vous existe quand même, et on le dit.
   if (type === 'meet' && !visio) r.attention = 'Le rendez-vous est créé, mais Google n\'a pas rendu de lien Meet. Ouvre-le dans Google Agenda pour l\'ajouter.';
   return r;
+}
+
+/**
+ * Change un rendez-vous : titre, horaires, lieu (ou lien d'un webinaire), description, invités.
+ * Seul ce qui est donné change. Les invités gardés conservent leur réponse ; ceux retirés de la liste sont retirés du rendez-vous.
+ * « prevenir » : Google écrit aux invités (nouveaux, retirés et restants). Faux : personne ne reçoit rien.
+ */
+export async function modifierEvenement(email, calendrier, id, { titre, debut, fin, lieu, lien, description, invites, prevenir = false } = {}) {
+  calendrierModifiable(email, calendrier);
+  if (!String(id || '').trim()) erreur('Quel rendez-vous ? Donne son identifiant.');
+  const adresse = `${URLS.agenda}/calendars/${encodeURIComponent(calendrier)}/events/${encodeURIComponent(id)}`;
+  const actuel = await appelGoogle(email, 'GET', adresse);
+  const webinaire = Boolean(actuel.extendedProperties && actuel.extendedProperties.private && actuel.extendedProperties.private.brain_type === 'webinaire');
+  const corps = {};
+  if (titre !== undefined) { if (!String(titre).trim()) erreur('Le titre ne peut pas être vide.'); corps.summary = String(titre).slice(0, 300); }
+  if (debut !== undefined || fin !== undefined) {
+    if (!(actuel.start && actuel.start.dateTime) && (debut === undefined || fin === undefined)) erreur('Pour un rendez-vous sur la journée, donne le début et la fin.');
+    const d = horaire(debut !== undefined ? debut : actuel.start.dateTime, 'Début'); const f = horaire(fin !== undefined ? fin : actuel.end.dateTime, 'Fin');
+    if (f <= d) erreur('La fin doit venir après le début.');
+    corps.start = { dateTime: d }; corps.end = { dateTime: f };
+  }
+  if (webinaire) {
+    if (lien !== undefined || description !== undefined) {
+      const ancienne = String(actuel.description || '').replace(ENTETE_WEBINAIRE, '');
+      Object.assign(corps, corpsWebinaire(lien !== undefined ? lien : actuel.location, description !== undefined ? description : ancienne));
+    }
+  } else {
+    if (lieu !== undefined) corps.location = String(lieu).slice(0, 300);
+    if (description !== undefined) corps.description = String(description).slice(0, 4000);
+  }
+  let ajoutes = 0; let retires = 0;
+  if (invites !== undefined) {
+    const liste = lireInvites(invites);
+    const avant = (actuel.attendees || []).filter((a) => a.email);
+    const garde = new Map(avant.map((a) => [String(a.email).toLowerCase(), a]));
+    // Celui qui possède l'agenda reste dans la liste s'il y était : Google l'y met quand il y a des invités.
+    const moi = avant.filter((a) => a.self || a.organizer).filter((a) => !liste.includes(String(a.email).toLowerCase()));
+    corps.attendees = liste.length ? [...moi, ...liste.map((a) => garde.get(a) || { email: a })] : [];
+    ajoutes = liste.filter((a) => !garde.has(a)).length;
+    retires = avant.filter((a) => !a.self && !a.organizer && !liste.includes(String(a.email).toLowerCase())).length;
+  }
+  if (!Object.keys(corps).length) erreur('Rien à changer.');
+  const restants = (corps.attendees || actuel.attendees || []).filter((a) => !a.self).length;
+  const envoyer = Boolean(prevenir) && (restants > 0 || retires > 0);
+  if (envoyer) envoiPermis('Les invités ne sont prévenus');
+  const e = await appelGoogle(email, 'PATCH', adresse, { params: { sendUpdates: envoyer ? 'all' : 'none' }, corps });
+  await synchroniserAgenda(email);
+  return { modifie: e.id, titre: e.summary, invites: restants, ajoutes, retires, prevenus: envoyer };
 }
 
 /** Déplace un rendez-vous. S'il a des invités, Google les prévient (la personne l'a vu dans la confirmation). */

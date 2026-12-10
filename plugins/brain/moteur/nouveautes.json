@@ -2,7 +2,7 @@
   {
     "version": "1.14.0",
     "date": "2026-12-10",
-    "resume": "L’agenda crée une visio Google Meet ou un webinaire avec son lien de connexion.",
+    "resume": "L’agenda fait tout depuis ton interface : Google Meet, webinaire, description, invités et envoi de l’invitation.",
     "elements": [
       {
         "id": "agenda-meet",
@@ -16,6 +16,20 @@
         "type": "nouveau",
         "pack": "essentiel",
         "titre": "Le type « Webinaire » : la date, les heures et ton lien de connexion (Zoom, Livestorm, YouTube…), avec un bouton « Rejoindre » dans l’agenda.",
+        "actions": []
+      },
+      {
+        "id": "agenda-invites",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Tu ajoutes une description et des invités, et l’invitation part par mail depuis ton interface, après ta confirmation.",
+        "actions": []
+      },
+      {
+        "id": "agenda-modifier",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "« Modifier » un rendez-vous : titre, date, lieu ou lien, description, invités, en choisissant de prévenir ou non.",
         "actions": []
       }
     ]

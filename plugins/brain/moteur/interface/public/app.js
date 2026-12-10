@@ -497,18 +497,54 @@
     }
     const enConflit = new Set(d.conflits.flatMap((c) => [`${c.a.compte}|${c.a.id}`, `${c.b.compte}|${c.b.id}`]));
     const modifiables = comptes.flatMap((c) => c.calendriers.filter((x) => ['owner', 'writer'].includes(x.acces)).map((x) => ({ compte: c.email, id: x.id, nom: x.nom, principal: x.principal })));
+    // Les invités : une adresse par ligne, ou séparées par des virgules. Rien ne part sans la case cochée ET la confirmation.
+    const lireAdresses = (texte) => [...new Set(String(texte || '').split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))];
+    const mauvaiseAdresse = (liste) => liste.find((a) => !/^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z0-9-]{2,}$/.test(a));
+    const REPONSES = { accepted: 'a accepté', declined: 'a refusé', tentative: 'peut-être', needsAction: 'pas encore répondu' };
+    const quand = (d, f) => `${d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} de ${heureDe(d.toISOString())} à ${heureDe(f.toISOString())}`;
+    const champsInvites = (depart, texteCase) => {
+      const zoneInvites = h('textarea', { class: 'champ', rows: 2, placeholder: 'Invités : une adresse mail par ligne, ou séparées par des virgules', 'aria-label': 'Invités' }); zoneInvites.value = depart.join('\n');
+      const boite = h('input', { type: 'checkbox', checked: true });
+      const ligne = h('label', { class: 'case', hidden: true }, boite, h('span', null, texteCase));
+      const voir = () => { ligne.hidden = !lireAdresses(zoneInvites.value).length && !depart.length; };
+      zoneInvites.addEventListener('input', voir); voir();
+      return { zoneInvites, boite, ligne };
+    };
     const ligneRdv = (e) => {
       const zone = h('div', { class: 'brouillon', hidden: true });
-      const deplacer = () => {
-        const jour = h('input', { class: 'champ mini', type: 'date', value: jourIso(new Date(e.debut)) });
-        const de = h('input', { class: 'champ mini', type: 'time', value: heureDe(e.debut) });
-        const a = h('input', { class: 'champ mini', type: 'time', value: heureDe(e.fin) });
-        zone.replaceChildren(h('div', { class: 'formulaire' }, jour, de, a, h('button', { class: 'bouton plein', type: 'button', onclick: async () => {
-          const nouveauDebut = new Date(`${jour.value}T${de.value}:00`); const nouvelleFin = new Date(`${jour.value}T${a.value}:00`);
-          if (!window.confirm(`Déplacer « ${e.titre} » au ${nouveauDebut.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} de ${de.value} à ${a.value} ?${e.participants > 1 ? `\n\nGoogle préviendra les ${e.participants} participants.` : ''}`)) return;
-          try { await appel('/api/agenda/deplacer', { compte: e.compte, agenda: e.calendrier, id: e.id, debut: nouveauDebut.toISOString(), fin: nouvelleFin.toISOString() }); bulle('Rendez-vous déplacé.'); await pageAgenda(); } catch (x) { bulle(x.message, true); }
-        } }, 'Déplacer')));
-        zone.hidden = false;
+      const modifier = () => {
+        if (!zone.hidden) { zone.hidden = true; return; }
+        const titreM = h('input', { class: 'champ', value: e.titre, 'aria-label': 'Titre' });
+        const jour = h('input', { class: 'champ mini', type: 'date', value: jourIso(new Date(e.debut)), 'aria-label': 'Date' });
+        const de = h('input', { class: 'champ mini', type: 'time', value: heureDe(e.debut), 'aria-label': 'Heure de début' });
+        const a = h('input', { class: 'champ mini', type: 'time', value: heureDe(e.fin), 'aria-label': 'Heure de fin' });
+        const web = e.type === 'webinaire';
+        const lieuM = web ? h('input', { class: 'champ', type: 'url', value: e.visio, placeholder: 'Lien de connexion (https://…)', 'aria-label': 'Lien de connexion du webinaire' }) : h('input', { class: 'champ', value: e.lieu, placeholder: 'Lieu (facultatif)', 'aria-label': 'Lieu' });
+        const descM = h('textarea', { class: 'champ', rows: 3, placeholder: 'Description (facultatif)', 'aria-label': 'Description' }); descM.value = e.description || '';
+        const avant = (e.invites || []).map((x) => x.email.toLowerCase());
+        const inv = champsInvites(avant, 'Prévenir les invités par mail');
+        const enregistrer = async (ev) => {
+          const bouton = ev.currentTarget; const corps = { compte: e.compte, agenda: e.calendrier, id: e.id };
+          if (titreM.value.trim() !== e.titre) corps.titre = titreM.value;
+          const nd = new Date(`${jour.value}T${de.value}:00`); const nf = new Date(`${jour.value}T${a.value}:00`);
+          const bouge = !e.journee && (nd.getTime() !== new Date(e.debut).getTime() || nf.getTime() !== new Date(e.fin).getTime());
+          if (bouge) { corps.debut = nd.toISOString(); corps.fin = nf.toISOString(); }
+          if (web) { if (lieuM.value.trim() !== e.visio) corps.lien = lieuM.value.trim(); } else if (lieuM.value.trim() !== (e.lieu || '')) corps.lieu = lieuM.value.trim();
+          if (descM.value.trim() !== String(e.description || '').trim()) corps.description = descM.value;
+          const liste = lireAdresses(inv.zoneInvites.value); const faux = mauvaiseAdresse(liste);
+          if (faux) { bulle(`« ${faux} » n'est pas une adresse mail.`, true); inv.zoneInvites.focus(); return; }
+          const ajoutes = liste.filter((x) => !avant.includes(x)); const retires = avant.filter((x) => !liste.includes(x));
+          if (ajoutes.length || retires.length) corps.invites = liste;
+          if (Object.keys(corps).length === 3) { bulle('Rien n\'a changé.'); return; }
+          const concernes = [...new Set([...liste, ...retires])];
+          corps.prevenir = inv.boite.checked && concernes.length > 0;
+          if (corps.prevenir && !window.confirm(`Enregistrer « ${titreM.value.trim() || e.titre} » et prévenir par mail, en ton nom :\n\n${concernes.join('\n')}\n\nGoogle envoie le mail tout de suite.`)) return;
+          bouton.disabled = true;
+          try { const r = await appel('/api/agenda/modifier', corps); bulle(r.prevenus ? 'Rendez-vous modifié, les invités sont prévenus.' : 'Rendez-vous modifié (aucun mail envoyé).'); await pageAgenda(); } catch (x) { bulle(x.message, true); bouton.disabled = false; }
+        };
+        zone.replaceChildren(h('div', { class: 'pile serre' }, titreM, e.journee ? null : h('div', { class: 'formulaire' }, jour, de, a), lieuM, descM, inv.zoneInvites, inv.ligne,
+          h('div', { class: 'bas' }, h('button', { class: 'bouton plein', type: 'button', onclick: enregistrer }, 'Enregistrer'), h('button', { class: 'bouton', type: 'button', onclick: () => { zone.hidden = true; } }, 'Fermer'))));
+        zone.hidden = false; titreM.focus();
       };
       const supprimer = async () => {
         if (!window.confirm(`Supprimer « ${e.titre} » de ton agenda ?${e.participants > 1 ? `\n\nGoogle préviendra les ${e.participants} participants.` : ''}\n\nGoogle le garde 30 jours dans la corbeille de l'agenda.`)) return;
@@ -518,13 +554,15 @@
       return h('li', { class: `ligne rdv-ligne${enConflit.has(`${e.compte}|${e.id}`) ? ' conflit' : ''}${!e.journee && new Date(e.fin) < new Date() ? ' passe' : ''}` },
         h('div', { class: 'heure' }, e.journee ? 'Journée' : `${heureDe(e.debut)}–${heureDe(e.fin)}`),
         h('div', { class: 'corps' }, h('div', { class: 'titre' }, e.titre, e.type === 'webinaire' ? h('span', { class: 'etiquette accent' }, 'Webinaire') : e.type === 'meet' ? h('span', { class: 'etiquette' }, 'Google Meet') : null, e.reponse === 'needsAction' ? h('span', { class: 'etiquette' }, ' à confirmer') : null, e.reponse === 'declined' ? h('span', { class: 'etiquette' }, ' refusé') : null),
-          h('div', { class: 'detail' }, pastille, [e.calendrier_nom, e.lieu, e.participants > 1 ? `${e.participants} participants` : '', e.aussi.length ? `aussi dans ${e.aussi.length} autre${e.aussi.length > 1 ? 's' : ''} agenda${e.aussi.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ')),
-          zone),
+          h('div', { class: 'detail' }, pastille, [e.calendrier_nom, e.lieu, e.aussi.length ? `aussi dans ${e.aussi.length} autre${e.aussi.length > 1 ? 's' : ''} agenda${e.aussi.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ')),
+          e.description ? h('div', { class: 'detail note' }, e.description.length > 160 ? `${e.description.slice(0, 160)}…` : e.description) : null,
+          (e.invites || []).length ? h('div', { class: 'detail' }, `Invités : ${e.invites.slice(0, 4).map((x) => `${x.nom || x.email} (${REPONSES[x.reponse] || 'pas encore répondu'})`).join(', ')}${e.invites.length > 4 ? ` et ${e.invites.length - 4} de plus` : ''}`) : null),
         h('div', { class: 'actions' },
           lienSur(e.visio) ? h('a', { class: 'relire', href: e.visio, target: '_blank', rel: 'noopener noreferrer' }, 'Rejoindre') : null,
           lienSur(e.lien) ? h('a', { class: 'relire', href: e.lien, target: '_blank', rel: 'noopener noreferrer' }, 'Ouvrir') : null,
-          e.modifiable && !e.journee && !e.recurrent ? h('button', { class: 'relire', type: 'button', onclick: deplacer }, 'Déplacer') : null,
-          e.modifiable && !e.recurrent ? h('button', { class: 'relire', type: 'button', onclick: supprimer }, 'Supprimer') : null));
+          e.modifiable && !e.recurrent ? h('button', { class: 'relire', type: 'button', onclick: modifier }, 'Modifier') : null,
+          e.modifiable && !e.recurrent ? h('button', { class: 'relire', type: 'button', onclick: supprimer }, 'Supprimer') : null),
+        zone);
     };
     // Nouveau rendez-vous : simple, avec une salle Google Meet, ou un webinaire avec ton lien de connexion.
     const choixAgenda = h('select', { class: 'champ', 'aria-label': 'Agenda' }, modifiables.map((x) => h('option', { value: `${x.compte}|${x.id}`, selected: x.principal || null }, `${x.nom} · ${x.compte}`)));
@@ -536,6 +574,8 @@
     const aNouveau = h('input', { class: 'champ mini', type: 'time', value: '11:00', 'aria-label': 'Heure de fin' });
     const lieu = h('input', { class: 'champ', placeholder: 'Lieu (facultatif)', 'aria-label': 'Lieu' });
     const lienWebinaire = h('input', { class: 'champ', type: 'url', inputmode: 'url', placeholder: 'Lien de connexion (https://…)', 'aria-label': 'Lien de connexion du webinaire' });
+    const descNouveau = h('textarea', { class: 'champ', rows: 3, placeholder: 'Description (facultatif)', 'aria-label': 'Description' });
+    const invNouveau = champsInvites([], 'Envoyer l\'invitation par mail');
     const aideType = h('p', { class: 'petit' });
     const resultat = h('div', { class: 'pile' });
     const choixType = h('div', { class: 'sous-onglets', role: 'group', 'aria-label': 'Type de rendez-vous' }, Object.entries(TYPES_RDV).map(([id, [nom]]) => h('button', { type: 'button', 'data-type': id, onclick: () => { etat.typeRdv = id; poserType(); } }, nom)));
@@ -544,20 +584,26 @@
       for (const b of choixType.children) b.setAttribute('aria-pressed', String(b.getAttribute('data-type') === t));
       titre.placeholder = TYPES_RDV[t][1];
       lieu.hidden = t !== 'rendez-vous'; lienWebinaire.hidden = t !== 'webinaire';
-      aideType.textContent = t === 'meet' ? 'Google crée la salle Google Meet et son lien. Aucune invitation n\'est envoyée : partage le lien toi-même, ou ajoute les invités dans Google Agenda.'
-        : t === 'webinaire' ? 'Colle le lien de ta salle (Zoom, Livestorm, YouTube, Google Meet…). Il est rangé dans le rendez-vous : un clic suffira pour rejoindre. Aucune invitation n\'est envoyée.'
-          : 'Aucune invitation n\'est envoyée : ajoute les invités dans Google Agenda si besoin.';
+      aideType.textContent = t === 'meet' ? 'Google crée la salle Google Meet et son lien. Les invités le reçoivent dans leur invitation.'
+        : t === 'webinaire' ? 'Colle le lien de ta salle (Zoom, Livestorm, YouTube, Google Meet…). Il est rangé dans le rendez-vous et dans l\'invitation : un clic suffira pour rejoindre.'
+          : 'Sans invité, ou la case décochée, aucun mail ne part.';
     }
     poserType();
     const creer = h('section', { class: 'carte' }, h('h2', null, 'Nouveau rendez-vous'),
-      modifiables.length ? h('div', { class: 'pile' }, choixType, titre, h('div', { class: 'formulaire' }, jourNouveau, deNouveau, aNouveau), lieu, lienWebinaire, choixAgenda,
+      modifiables.length ? h('div', { class: 'pile' }, choixType, titre, h('div', { class: 'formulaire' }, jourNouveau, deNouveau, aNouveau), lieu, lienWebinaire, descNouveau, invNouveau.zoneInvites, invNouveau.ligne, choixAgenda,
         h('div', { class: 'bas' }, h('button', { class: 'bouton plein', type: 'button', onclick: async (ev) => {
           const [compte, agenda] = choixAgenda.value.split('|'); const t = etat.typeRdv; const bouton = ev.currentTarget;
           if (t === 'webinaire' && !/^https:\/\/\S+$/.test(lienWebinaire.value.trim())) { bulle('Colle le lien de connexion du webinaire : il commence par https://', true); lienWebinaire.focus(); return; }
+          const liste = lireAdresses(invNouveau.zoneInvites.value); const faux = mauvaiseAdresse(liste);
+          if (faux) { bulle(`« ${faux} » n'est pas une adresse mail.`, true); invNouveau.zoneInvites.focus(); return; }
+          const nd = new Date(`${jourNouveau.value}T${deNouveau.value}:00`); const nf = new Date(`${jourNouveau.value}T${aNouveau.value}:00`);
+          if (!titre.value.trim()) { bulle('Donne un titre.', true); titre.focus(); return; }
+          const inviter = liste.length > 0 && invNouveau.boite.checked;
+          if (inviter && !window.confirm(`Ajouter « ${titre.value.trim()} », ${quand(nd, nf)}, et envoyer l'invitation par mail, en ton nom, à :\n\n${liste.join('\n')}\n\nGoogle envoie le mail tout de suite.`)) return;
           bouton.disabled = true;
           try {
-            const r = await appel('/api/agenda/creer', { compte, agenda, type: t, titre: titre.value, lieu: t === 'rendez-vous' ? lieu.value : '', lien: t === 'webinaire' ? lienWebinaire.value.trim() : '', debut: new Date(`${jourNouveau.value}T${deNouveau.value}:00`).toISOString(), fin: new Date(`${jourNouveau.value}T${aNouveau.value}:00`).toISOString() });
-            etat.rdvCree = r; bulle(r.attention || (t === 'meet' ? 'Visio ajoutée : le lien Google Meet est prêt.' : t === 'webinaire' ? 'Webinaire ajouté, avec son lien.' : 'Rendez-vous ajouté (sans invitation envoyée).'), Boolean(r.attention)); await pageAgenda();
+            const r = await appel('/api/agenda/creer', { compte, agenda, type: t, description: descNouveau.value, invites: liste, inviter, titre: titre.value, lieu: t === 'rendez-vous' ? lieu.value : '', lien: t === 'webinaire' ? lienWebinaire.value.trim() : '', debut: new Date(`${jourNouveau.value}T${deNouveau.value}:00`).toISOString(), fin: new Date(`${jourNouveau.value}T${aNouveau.value}:00`).toISOString() });
+            etat.rdvCree = r; bulle(r.attention || (r.invitations_envoyees ? `Ajouté. Invitation envoyée à ${r.invitations_envoyees} personne${r.invitations_envoyees > 1 ? 's' : ''}.` : r.invites ? 'Ajouté avec ses invités, sans mail envoyé.' : t === 'meet' ? 'Visio ajoutée : le lien Google Meet est prêt.' : t === 'webinaire' ? 'Webinaire ajouté, avec son lien.' : 'Rendez-vous ajouté.'), Boolean(r.attention)); await pageAgenda();
           } catch (x) { bulle(x.message, true); bouton.disabled = false; }
         } }, 'Ajouter')),
         aideType, resultat)
@@ -591,7 +637,7 @@
         h('ul', { class: 'liste' }, d.conflits.map((c) => h('li', { class: 'ligne' }, h('div', { class: 'corps' },
           h('div', { class: 'titre' }, `${c.a.titre}  ×  ${c.b.titre}`),
           h('div', { class: 'detail' }, `${new Date(c.b.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' })} · ${c.minutes} min en commun · ${c.a.calendrier_nom} / ${c.b.calendrier_nom}`))))),
-        h('p', { class: 'petit' }, 'Je ne déplace rien tout seul : choisis lequel bouger avec « Déplacer ».')) : null,
+        h('p', { class: 'petit' }, 'Je ne déplace rien tout seul : choisis lequel bouger avec « Modifier ».')) : null,
       h('div', { class: 'grille g-2' },
         h('div', { class: 'pile' }, [...parJour].map(([jour, l]) => h('section', { class: `carte jour${jour === jourIso(new Date()) ? ' ici' : ''}` },
           h('h2', null, new Date(`${jour}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })),

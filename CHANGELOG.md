@@ -2,14 +2,17 @@
 
 ## 1.14.0 — 10 décembre 2026
 
-L'agenda sait créer une visio Google Meet et un webinaire avec son lien de connexion.
+L'agenda fait tout depuis Jarvis : visio Google Meet, webinaire avec son lien, description, invités et envoi de l'invitation.
 
 - **Trois types dans « Nouveau rendez-vous »** : Rendez-vous, Google Meet, Webinaire.
 - **Google Meet** : Google crée la salle et son lien. Le lien s'affiche tout de suite, prêt à être copié. Si le compte Google n'a pas Meet, le rendez-vous est créé quand même et c'est dit.
 - **Webinaire** : un titre, la date, les heures et TON lien de connexion (Zoom, Livestorm, YouTube, Google Meet…). Le lien est rangé dans le rendez-vous de Google Agenda (lieu et description) : il se retrouve aussi sur ton téléphone.
 - **« Rejoindre »** : dans l'agenda, un rendez-vous en ligne porte son étiquette (Google Meet ou Webinaire) et un bouton pour rejoindre.
-- **Rien n'est envoyé** : aucune invitation ne part, comme avant. Seul un lien complet qui commence par `https://` est accepté.
-- Commande : `brain agenda creer … [--meet | --webinaire --lien https://…]`.
+- **Une description et des invités** : tu écris la description et les adresses mail des invités dans le formulaire. Dans l'agenda, chaque rendez-vous montre sa description, ses invités et leur réponse.
+- **L'invitation part depuis Jarvis** : une case « Envoyer l'invitation par mail », puis une confirmation qui relit le rendez-vous et la liste des destinataires. Google envoie alors le mail en ton nom. Case décochée ou pas d'invité : aucun mail ne part.
+- **« Modifier » un rendez-vous** : titre, date, heures, lieu ou lien du webinaire, description, invités ajoutés ou retirés, avec le choix de prévenir ou non les invités. Les invités gardés conservent leur réponse.
+- **Jamais tout seul** : une routine, la voix ou le téléphone ne peuvent pas envoyer d'invitation. Seul un lien complet qui commence par `https://` est accepté, et une adresse mail mal écrite arrête tout avant l'envoi.
+- Commandes : `brain agenda creer … [--meet | --webinaire --lien https://…] [--description …] [--invites … [--inviter]]` et `brain agenda modifier …`.
 
 ## 1.13.0 — 10 décembre 2026
 

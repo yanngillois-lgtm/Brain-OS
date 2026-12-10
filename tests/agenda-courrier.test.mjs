@@ -55,7 +55,7 @@ const google = http.createServer((req, res) => {
     let m = /^\/calendar\/v3\/calendars\/([^/]+)\/events(?:\/([^/]+))?$/.exec(p);
     if (m) {
       const l = evenementsGoogle[decodeURIComponent(m[1])] || [];
-      if (req.method === 'GET') return json({ items: l });
+      if (req.method === 'GET') { if (!m[2]) return json({ items: l }); const un = l.find((x) => x.id === m[2]); return un ? json(un) : json({ error: { message: 'introuvable' } }, 404); }
       if (req.method === 'POST') {
         const e = { id: `n${l.length}`, iCalUID: `n${l.length}`, ...JSON.parse(corps), sendUpdates: u.searchParams.get('sendUpdates') };
         // Comme Google : la salle Meet n'est créée que si la demande le dit ET que l'appel annonce la version 1 des visios.
@@ -189,6 +189,54 @@ test('agenda : un rendez-vous avec Google Meet, un webinaire avec son lien de co
   assert.deepEqual({ type: s.type, visio: s.visio }, { type: 'rendez-vous', visio: '' });
   vu = ag.evenements({ du: jour }).find((e) => e.titre === 'Chantier');
   assert.equal(vu.lieu, 'Quiberon'); assert.equal(vu.visio, ''); assert.equal(vu.type, 'rendez-vous');
+});
+
+test('agenda : des invités, une description, l\'invitation envoyée seulement sur demande, et un rendez-vous modifié', async () => {
+  const moi = 'yann@exemple.fr'; const brut = (id) => evenementsGoogle.principal.find((e) => e.id === id);
+  // Des invités sans demander l'envoi : ils sont dans le rendez-vous, Google n'écrit à personne.
+  const s = await ag.creerEvenement(moi, 'principal', { titre: 'Devis jardin', debut: a('06:00'), fin: a('06:30'), description: 'On valide le devis.', invites: 'Lea@Exemple.fr, paul@exemple.fr; lea@exemple.fr' });
+  assert.deepEqual({ invites: s.invites, envoyees: s.invitations_envoyees }, { invites: 2, envoyees: 0 });
+  assert.deepEqual(brut(s.cree).attendees, [{ email: 'lea@exemple.fr' }, { email: 'paul@exemple.fr' }], 'minuscules, sans doublon');
+  assert.equal(brut(s.cree).sendUpdates, 'none'); assert.equal(brut(s.cree).description, 'On valide le devis.');
+  // Avec « inviter » : Google envoie l'invitation.
+  const i = await ag.creerEvenement(moi, 'principal', { titre: 'Atelier élèves', debut: a('06:30'), fin: a('07:00'), type: 'webinaire', lien: 'https://zoom.us/j/42', description: 'Programme du jour.', invites: ['eleve@exemple.fr'], inviter: true });
+  assert.equal(i.invitations_envoyees, 1); assert.equal(brut(i.cree).sendUpdates, 'all');
+  let vu = ag.evenements({ du: jour }).find((e) => e.id === i.cree);
+  assert.equal(vu.description, 'Programme du jour.', 'la description revient sans l\'en-tête du webinaire');
+  assert.deepEqual(vu.invites, [{ email: 'eleve@exemple.fr', nom: '', reponse: '' }]);
+  // « inviter » sans invité n'envoie rien ; une adresse mal écrite arrête tout.
+  const seul = await ag.creerEvenement(moi, 'principal', { titre: 'Seul', debut: a('07:00'), fin: a('07:15'), inviter: true });
+  assert.equal(brut(seul.cree).sendUpdates, 'none'); assert.equal(brut(seul.cree).attendees, undefined);
+  const avant = evenementsGoogle.principal.length;
+  for (const mauvais of ['lea', 'lea@', 'lea@exemple', 'a b@exemple.fr'.replace(' ', '<'), 'lea@exemple.fr, pas-une-adresse']) await assert.rejects(ag.creerEvenement(moi, 'principal', { titre: 'Non', debut: a('07:00'), fin: a('07:15'), invites: mauvais, inviter: true }), /n'est pas une adresse mail/, mauvais);
+  assert.equal(evenementsGoogle.principal.length, avant, 'rien n\'est créé ni envoyé à moitié');
+  await assert.rejects(ag.creerEvenement(moi, 'principal', { titre: 'Trop', debut: a('07:00'), fin: a('07:15'), invites: Array.from({ length: 101 }, (_, n) => `p${n}@exemple.fr`) }), /Pas plus de 100 invités/);
+  // Une routine, la voix ou le téléphone ne peuvent pas écrire à quelqu'un : ni à la création, ni en modifiant.
+  process.env.BRAIN_OS_AUTOMATIQUE = '1';
+  try {
+    await assert.rejects(ag.creerEvenement(moi, 'principal', { titre: 'Robot', debut: a('07:00'), fin: a('07:15'), invites: 'lea@exemple.fr', inviter: true }), /seulement quand tu es là/);
+    await assert.rejects(ag.modifierEvenement(moi, 'principal', s.cree, { titre: 'Robot', prevenir: true }), /seulement quand tu es là/);
+    assert.equal(evenementsGoogle.principal.length, avant); assert.equal(brut(s.cree).summary, 'Devis jardin');
+  } finally { delete process.env.BRAIN_OS_AUTOMATIQUE; }
+  // Modifier : seul ce qui est donné change ; l'invitée gardée conserve sa réponse, le retiré part, le nouveau arrive.
+  brut(s.cree).attendees[0].responseStatus = 'accepted';
+  let m = await ag.modifierEvenement(moi, 'principal', s.cree, { titre: 'Devis jardin Durand', invites: 'lea@exemple.fr, marc@exemple.fr' });
+  assert.deepEqual({ ajoutes: m.ajoutes, retires: m.retires, invites: m.invites, prevenus: m.prevenus }, { ajoutes: 1, retires: 1, invites: 2, prevenus: false });
+  assert.deepEqual(brut(s.cree).attendees, [{ email: 'lea@exemple.fr', responseStatus: 'accepted' }, { email: 'marc@exemple.fr' }]);
+  assert.equal(brut(s.cree).summary, 'Devis jardin Durand'); assert.equal(brut(s.cree).description, 'On valide le devis.', 'la description n\'a pas bougé'); assert.equal(brut(s.cree).sendUpdates, 'none');
+  m = await ag.modifierEvenement(moi, 'principal', s.cree, { description: 'Devis signé.', debut: a('06:10'), fin: a('06:40'), prevenir: true });
+  assert.equal(m.prevenus, true); assert.equal(brut(s.cree).sendUpdates, 'all'); assert.equal(brut(s.cree).start.dateTime, a('06:10')); assert.equal(brut(s.cree).attendees.length, 2, 'les invités restent');
+  // Un webinaire : son lien et sa description se changent, l'en-tête est refait.
+  await ag.modifierEvenement(moi, 'principal', i.cree, { lien: 'https://zoom.us/j/43' });
+  assert.equal(brut(i.cree).location, 'https://zoom.us/j/43'); assert.equal(brut(i.cree).description, 'Webinaire\nLien de connexion : https://zoom.us/j/43\n\nProgramme du jour.');
+  await assert.rejects(ag.modifierEvenement(moi, 'principal', i.cree, { lien: 'http://zoom.us/j/43' }), /commence par https:\/\//);
+  // Retirer tous les invités, puis les refus.
+  m = await ag.modifierEvenement(moi, 'principal', s.cree, { invites: '' });
+  assert.deepEqual(brut(s.cree).attendees, []); assert.equal(m.retires, 2);
+  await assert.rejects(ag.modifierEvenement(moi, 'principal', s.cree, {}), /Rien à changer/);
+  await assert.rejects(ag.modifierEvenement(moi, 'principal', s.cree, { titre: '  ' }), /titre ne peut pas être vide/);
+  await assert.rejects(ag.modifierEvenement(moi, 'principal', s.cree, { debut: a('09:00'), fin: a('08:00') }), /fin doit venir après/);
+  await assert.rejects(ag.modifierEvenement(moi, 'equipe', 'f1', { titre: 'X' }), /pas le droit/);
 });
 
 test('courrier : première copie, tri par règles, puis seulement les changements', async () => {

@@ -28,7 +28,7 @@ import { catalogue, claudeDisponible, commandesPlugins, installerPack, listerPac
 import { lister as listerRelances, regler as reglerRelances, repondre as repondreRelance } from '../lib/relances.mjs';
 import { ajouterCockpit, etatCockpits, listerCockpits, retirerCockpit, synchroniserAgendasCockpits, vueDirigeant } from '../lib/cockpits.mjs';
 import { clientConfigure, deconnecter as deconnecterGoogle, demarrerConnexion, enregistrerClient, listerComptes, reglerCompte } from '../lib/google.mjs';
-import { annulerEvenement, conflits, creerEvenement, creneaux, deplacerEvenement, etatAgendas, evenements, suivreCalendrier, synchroniserTousLesAgendas } from '../lib/agenda.mjs';
+import { annulerEvenement, conflits, creerEvenement, modifierEvenement, creneaux, deplacerEvenement, etatAgendas, evenements, suivreCalendrier, synchroniserTousLesAgendas } from '../lib/agenda.mjs';
 import {
   ACTIONS as GESTES_COURRIER, VUES as VUES_COURRIER, agirCourrier, analyserCourrier, creerBrouillon, listerCourrier, lireMessage, propositions, proposerReponse,
   reglagesCourrier, reglerCourrier, resumeCourrier, synchroniserTousLesCourriers,
@@ -520,7 +520,12 @@ async function api(req, res, url) {
   if (chemin === '/api/google/deconnecter') return repondre(res, 200, await deconnecterGoogle(String(corps.email || '')));
   if (chemin === '/api/synchroniser') return repondre(res, 200, await synchroniserTout({ analyser: corps.analyser !== false }));
   if (chemin === '/api/agenda/suivre') return repondre(res, 200, suivreCalendrier(String(corps.email || ''), String(corps.id || ''), Boolean(corps.suivi)));
-  if (chemin === '/api/agenda/creer') return repondre(res, 200, await creerEvenement(String(corps.compte || ''), String(corps.agenda || ''), { titre: corps.titre, debut: corps.debut, fin: corps.fin, lieu: String(corps.lieu || ''), description: String(corps.description || ''), type: String(corps.type || 'rendez-vous'), lien: String(corps.lien || '') }));
+  if (chemin === '/api/agenda/creer') return repondre(res, 200, await creerEvenement(String(corps.compte || ''), String(corps.agenda || ''), { titre: corps.titre, debut: corps.debut, fin: corps.fin, lieu: String(corps.lieu || ''), description: String(corps.description || ''), type: String(corps.type || 'rendez-vous'), lien: String(corps.lien || ''), invites: Array.isArray(corps.invites) ? corps.invites.map(String) : String(corps.invites || ''), inviter: corps.inviter === true }));
+  if (chemin === '/api/agenda/modifier') {
+    // Seul ce que le formulaire envoie change : un champ absent reste comme il est.
+    const texte = (v) => (v === undefined || v === null ? undefined : String(v));
+    return repondre(res, 200, await modifierEvenement(String(corps.compte || ''), String(corps.agenda || ''), String(corps.id || ''), { titre: texte(corps.titre), debut: texte(corps.debut), fin: texte(corps.fin), lieu: texte(corps.lieu), lien: texte(corps.lien), description: texte(corps.description), invites: corps.invites === undefined || corps.invites === null ? undefined : (Array.isArray(corps.invites) ? corps.invites.map(String) : String(corps.invites)), prevenir: corps.prevenir === true }));
+  }
   if (chemin === '/api/agenda/deplacer') return repondre(res, 200, await deplacerEvenement(String(corps.compte || ''), String(corps.agenda || ''), String(corps.id || ''), { debut: corps.debut, fin: corps.fin }));
   if (chemin === '/api/agenda/annuler') return repondre(res, 200, await annulerEvenement(String(corps.compte || ''), String(corps.agenda || ''), String(corps.id || '')));
   // Le grand tri : l'inventaire tourne en fond ; chaque geste en masse part d'un clic, après le nombre exact.
