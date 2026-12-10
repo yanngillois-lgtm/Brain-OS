@@ -26,6 +26,9 @@
     agenda: 'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5 M8 14h3 M13 14h3 M8 17h3',
     mail: 'M3 6h18v12H3z M3 7l9 6 9-6',
     croissance: 'M4 20V10 M10 20V4 M16 20v-7 M22 20H2 M15 6l3-3 3 3 M18 3v7',
+    panneau: 'M4 5h16v14H4z M9 5v14 M15 10l-2 2 2 2',
+    ouvrir: 'M4 5h16v14H4z M9 5v14 M13 10l2 2-2 2',
+    loupe: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4',
     dirigeant: 'M3 21h18 M5 21V7l7-4 7 4v14 M9 21v-5h6v5 M9 10h.01 M15 10h.01 M12 10h.01',
   };
   function icone(nom) {
@@ -91,7 +94,7 @@
   try {
     const u = new URL(location.href);
     code = u.searchParams.get('code') || sessionStorage.getItem('brain.code') || '';
-    if (u.searchParams.has('code')) { sessionStorage.setItem('brain.code', code); u.searchParams.delete('code'); history.replaceState(null, '', u.pathname); }
+    if (u.searchParams.has('code')) { sessionStorage.setItem('brain.code', code); u.searchParams.delete('code'); history.replaceState(null, '', u.pathname + u.hash); }
   } catch { /* stockage indisponible : le code reste en mémoire */ }
 
   async function appel(chemin, corps, brut) {
@@ -127,19 +130,60 @@
   const replies = () => { const l = garde.lire('menu-replie', []); return Array.isArray(l) ? l : []; };
   const scene = () => document.getElementById('scene');
 
-  function appliquerTheme(t) {
-    const c = (t && t.couleurs) || {};
-    for (const [k, v] of Object.entries(c)) if (/^#[0-9a-fA-F]{6}$/.test(v)) document.documentElement.style.setProperty(`--${k}`, v);
+  // ---------- L'apparence : mode clair ou sombre, couleurs, noms choisis par la personne ----------
+  const clairDuSysteme = () => { try { return matchMedia('(prefers-color-scheme: light)').matches; } catch { return false; } };
+  const modeReel = (m) => (m === 'auto' ? (clairDuSysteme() ? 'clair' : 'sombre') : m === 'clair' ? 'clair' : 'sombre');
+  // Le mode est gardé sur cet ordinateur pour être posé tout de suite, avant même que le Brain ait répondu.
+  function poserMode(m) { document.documentElement.dataset.mode = modeReel(m); garde.ecrire('mode', m); }
+  poserMode(garde.lire('mode', 'sombre'));
+  try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => poserMode(garde.lire('mode', 'sombre'))); } catch { /* vieux navigateur : le mode reste celui choisi */ }
+  const habillage = () => (etat.general && etat.general.apparence) || { mode: garde.lire('mode', 'sombre'), couleurs: {}, noms: { espaces: {}, axes: {} }, masques: [] };
+  const nomOrigine = (id) => (ONGLETS.find((o) => o[0] === id) || [])[1] || id;
+  const nomEspace = (id) => (habillage().noms.espaces || {})[id] || nomOrigine(id);
+  const nomAxe = (cle) => (habillage().noms.axes || {})[cle] || (GROUPES.find((x) => x[0] === cle) || [])[1] || cle;
+  function appliquerApparence(a) {
+    const racine = document.documentElement; const c = (a && a.couleurs) || {};
+    poserMode((a && a.mode) || 'sombre');
+    const sombre = racine.dataset.mode === 'sombre';
+    // Les trois couleurs du dégradé valent dans les deux modes ; un fond ou un texte choisi à la main ne vaut qu'en sombre.
+    for (const k of ['debut', 'milieu', 'fin', 'fond', 'fond2', 'fond3', 'texte']) {
+      const garder = /^#[0-9a-fA-F]{6}$/.test(c[k] || '') && (sombre || ['debut', 'milieu', 'fin'].includes(k));
+      if (garder) racine.style.setProperty(`--${k}`, c[k]); else racine.style.removeProperty(`--${k}`);
+    }
   }
+  // Changer de mode se voit tout de suite ; le Brain l'enregistre derrière.
+  async function changerMode(m) {
+    if (etat.general && etat.general.apparence) { etat.general.apparence.mode = m; appliquerApparence(etat.general.apparence); } else poserMode(m);
+    const clair = document.documentElement.dataset.mode === 'clair';
+    for (const c of document.querySelectorAll('.bascule input')) c.checked = clair;
+    for (const t of document.querySelectorAll('.nom-mode')) t.textContent = clair ? 'Mode clair' : 'Mode sombre';
+    try { await appel('/api/apparence', { mode: m }); } catch (e) { bulle(e.message, true); }
+  }
+  function basculeJourNuit() {
+    const c = h('input', { type: 'checkbox', role: 'switch', 'aria-label': 'Mode clair', onchange: () => { changerMode(c.checked ? 'clair' : 'sombre'); const s = document.getElementById('choix-mode'); if (s) s.value = c.checked ? 'clair' : 'sombre'; } });
+    c.checked = document.documentElement.dataset.mode === 'clair';
+    return h('label', { class: 'bascule', title: 'Mode clair / sombre' }, c,
+      h('div', { class: 'piste' }, ['e1', 'e2', 'e3', 'e4'].map((x) => h('div', { class: `etoile ${x}` })), h('div', { class: 'nuage' }), h('div', { class: 'astre' }, ['c1', 'c2', 'c3'].map((x) => h('div', { class: `cratere ${x}` })))));
+  }
+
+  // ---------- Le menu ----------
+  const etroit = () => Boolean(garde.lire('menu-etroit', false));
+  function plierMenu(v) { garde.ecrire('menu-etroit', Boolean(v)); dessinerBarre(); }
   function dessinerBarre() {
     const g = etat.general; const c = (g && g.compteurs) || {};
     const j = (g && g.journee) || {};
     const comptes = { idees: c.idees, taches: c.taches, mails: j.courrier && j.courrier.a_traiter ? j.courrier.a_traiter : 0, maj: g && g.mise_a_jour ? '1' : 0 };
+    const hab = habillage(); const masques = hab.masques || [];
+    const reduit = etroit();
+    document.getElementById('app').classList.toggle('etroit', reduit);
     const barre = document.getElementById('barre');
     const ancien = barre.querySelector('.menu'); const hauteur = ancien ? ancien.scrollTop : 0;
     const fermes = replies();
-    const bouton = ([id, nom, ic]) => h('button', { class: 'onglet', type: 'button', 'aria-current': etat.onglet === id ? 'page' : null, onclick: () => aller(id) }, icone(ic), h('span', null, nom), comptes[id] ? h('span', { class: `compte${id === 'maj' ? ' vif' : ''}` }, comptes[id]) : null);
-    const menu = h('nav', { class: 'menu', 'aria-label': 'Rubriques' }, GROUPES.map(([cle, titre, ids]) => {
+    const bouton = ([id, , ic]) => { const nom = nomEspace(id); return h('button', { class: 'onglet', type: 'button', title: reduit ? nom : null, 'aria-current': etat.onglet === id ? 'page' : null, onclick: () => aller(id) }, icone(ic), h('span', { class: 'nom-onglet' }, nom), comptes[id] ? h('span', { class: `compte${id === 'maj' ? ' vif' : ''}` }, comptes[id]) : null); };
+    const menu = h('nav', { class: 'menu', 'aria-label': 'Espaces' }, GROUPES.map(([cle, , tous]) => {
+      // Un espace masqué disparaît du menu, sauf si on est dedans ; il reste joignable par « Aller à… ».
+      const ids = tous.filter((id) => !masques.includes(id) || id === etat.onglet);
+      if (!ids.length) return null;
       const groupe = h('div', { class: `groupe${fermes.includes(cle) ? ' replie' : ''}${ids.includes(etat.onglet) ? ' ici' : ''}` });
       // Replié, l'axe garde un signe s'il y a quelque chose à voir dedans (une mise à jour, des idées, des tâches).
       const signe = ids.includes('maj') && comptes.maj ? ' vif' : ids.some((id) => comptes[id]) ? '' : null;
@@ -147,31 +191,75 @@
         const ferme = groupe.classList.toggle('replie');
         tete.setAttribute('aria-expanded', String(!ferme));
         garde.ecrire('menu-replie', ferme ? [...new Set([...replies(), cle])] : replies().filter((x) => x !== cle));
-      } }, h('span', null, titre), signe !== null ? h('span', { class: `signe${signe}`, title: 'Du nouveau dans cette partie' }) : null, icone('chevron'));
+      } }, h('span', null, nomAxe(cle)), signe !== null ? h('span', { class: `signe${signe}`, title: 'Du nouveau dans cette partie' }) : null, icone('chevron'));
       groupe.append(tete, h('div', { class: 'groupe-liste', id: `axe-${cle}` }, h('div', null, ids.map((id) => bouton(ONGLETS.find((o) => o[0] === id))))));
       return groupe;
     }));
+    const touche = /Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘' : 'Ctrl';
     barre.replaceChildren(
-      h('div', { class: 'marque' }, h('div', { class: 'pastille' }), h('div', null, h('div', { class: 'nom' }, (g && g.assistant) || 'Assistant'), h('div', { class: 'sous' }, 'Brain OS'))),
+      h('div', { class: 'marque' }, h('div', { class: 'pastille' }), h('div', null, h('div', { class: 'nom' }, (g && g.assistant) || 'Assistant'), h('div', { class: 'sous' }, (hab.noms && hab.noms.sous_titre) || 'Brain OS')),
+        h('button', { class: 'plier', type: 'button', 'aria-expanded': String(!reduit), 'aria-controls': 'barre', title: `${reduit ? 'Ouvrir' : 'Réduire'} le menu (${touche} + B)`, 'aria-label': reduit ? 'Ouvrir le menu' : 'Réduire le menu', onclick: () => plierMenu(!reduit) }, icone(reduit ? 'ouvrir' : 'panneau'))),
+      h('button', { class: 'chercher', type: 'button', title: `Aller à… (${touche} + K)`, 'aria-label': 'Aller à un espace', onclick: ouvrirPalette }, icone('loupe'), h('span', null, 'Aller à…'), h('kbd', null, `${touche} K`)),
       menu,
-      h('div', { class: 'pied' }, h('div', { class: 'verrou' }, icone('verrou'), h('span', null, 'Visible depuis cet ordinateur seulement.')), g ? h('div', null, `Version ${g.version}`) : null),
+      h('div', { class: 'pied' }, h('div', { class: 'pied-mode' }, basculeJourNuit(), h('span', { class: 'nom-mode' }, document.documentElement.dataset.mode === 'clair' ? 'Mode clair' : 'Mode sombre')),
+        h('div', { class: 'verrou' }, icone('verrou'), h('span', null, 'Visible depuis cet ordinateur seulement.')), g ? h('div', { class: 'version' }, `Version ${g.version}`) : null),
     );
     menu.scrollTop = hauteur;
   }
-  async function aller(id) {
+  // « Aller à… » : taper quelques lettres pour ouvrir un espace, sans chercher dans le menu.
+  function ouvrirPalette() {
+    if (document.querySelector('.palette')) return;
+    const masques = habillage().masques || [];
+    const plat = (t) => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const tout = ONGLETS.map(([id, origine, ic]) => { const axe = nomAxe((GROUPES.find((x) => x[2].includes(id)) || [''])[0]); return { id, ic, nom: nomEspace(id), axe, masque: masques.includes(id), cle: plat(`${nomEspace(id)} ${origine} ${axe}`) }; });
+    let choix = 0; let visibles = [];
+    const liste = h('ul', { class: 'palette-liste', role: 'listbox', 'aria-label': 'Espaces' });
+    const champ = h('input', { class: 'champ', type: 'text', placeholder: 'Aller à…', 'aria-label': 'Aller à un espace', autocomplete: 'off' });
+    const fermer = () => { voile.remove(); document.removeEventListener('keydown', clavier, true); };
+    const ouvrir = (x) => { fermer(); aller(x.id); };
+    const dessiner = () => {
+      const q = plat(champ.value.trim());
+      visibles = tout.filter((x) => !q || x.cle.includes(q));
+      choix = Math.max(0, Math.min(choix, visibles.length - 1));
+      liste.replaceChildren(...(visibles.length ? visibles.map((x, i) => h('li', { role: 'option', 'aria-selected': String(i === choix), class: i === choix ? 'choisi' : null, onclick: () => ouvrir(x) }, icone(x.ic), h('span', { class: 'corps' }, x.nom), h('span', { class: 'petit' }, x.masque ? `${x.axe} · masqué` : x.axe)))
+        : [h('li', { class: 'vide' }, 'Aucun espace ne porte ce nom.')]));
+      const actif = liste.querySelector('.choisi'); if (actif && actif.scrollIntoView) actif.scrollIntoView({ block: 'nearest' });
+    };
+    const clavier = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fermer(); } else if (e.key === 'ArrowDown') { e.preventDefault(); choix = (choix + 1) % Math.max(1, visibles.length); dessiner(); } else if (e.key === 'ArrowUp') { e.preventDefault(); choix = (choix - 1 + Math.max(1, visibles.length)) % Math.max(1, visibles.length); dessiner(); } else if (e.key === 'Enter' && visibles[choix]) { e.preventDefault(); ouvrir(visibles[choix]); }
+    };
+    const voile = h('div', { class: 'palette', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Aller à', onclick: (e) => { if (e.target === voile) fermer(); } },
+      h('div', { class: 'palette-boite' }, champ, liste, h('p', { class: 'petit' }, '↑ ↓ pour choisir · Entrée pour ouvrir · Échap pour fermer')));
+    champ.addEventListener('input', () => { choix = 0; dessiner(); });
+    document.body.append(voile); document.addEventListener('keydown', clavier, true); dessiner(); champ.focus();
+  }
+  document.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || !code) return;
+    const k = String(e.key).toLowerCase();
+    if (k === 'k') { e.preventDefault(); ouvrirPalette(); } else if (k === 'b') { e.preventDefault(); plierMenu(!etroit()); }
+  });
+  let finArrivee;
+  async function aller(id, sansHistorique) {
     etat.onglet = id;
+    // L'adresse suit l'espace ouvert : les flèches « précédent » et « suivant » du navigateur marchent, et recharger la page y revient.
+    try { if (!sansHistorique && location.hash.slice(1) !== id) history.pushState(null, '', `#${id}`); } catch { /* sans historique, tant pis */ }
+    document.title = `${nomEspace(id)} · ${(etat.general && etat.general.assistant) || 'Assistant'}`;
     // La rubrique ouverte reste visible : son axe se déplie s'il était replié, et le menu défile jusqu'à elle.
     const axe = GROUPES.find((x) => x[2].includes(id));
     if (axe && replies().includes(axe[0])) garde.ecrire('menu-replie', replies().filter((x) => x !== axe[0]));
     dessinerBarre();
     const courant = document.querySelector('.onglet[aria-current="page"]');
     if (courant && courant.scrollIntoView) courant.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    clearTimeout(finArrivee); scene().classList.add('arrive');
     scene().replaceChildren(h('p', { class: 'attente' }, 'Un instant…'));
     try { await PAGES[id](); } catch (e) { scene().replaceChildren(h('div', { class: 'carte' }, h('h2', null, 'Un souci'), h('p', null, e.message))); }
+    if (etat.onglet === id) { window.scrollTo(0, 0); finArrivee = setTimeout(() => scene().classList.remove('arrive'), 400); }
     scene().focus({ preventScroll: true });
   }
-  async function rafraichir() { etat.general = await appel('/api/etat'); appliquerTheme(etat.general.theme); document.title = etat.general.assistant; dessinerBarre(); }
-  function entete(titre, sous, droite) { return h('header', { class: 'entete' }, h('div', null, h('h1', null, titre), sous ? h('p', { class: 'date' }, sous) : null), droite || null); }
+  window.addEventListener('popstate', () => { const id = location.hash.slice(1); if (PAGES[id] && id !== etat.onglet && code) aller(id, true); });
+  async function rafraichir() { etat.general = await appel('/api/etat'); appliquerApparence(etat.general.apparence); document.title = `${nomEspace(etat.onglet)} · ${etat.general.assistant}`; dessinerBarre(); }
+  // Le titre d'une page suit le nom que la personne a donné à l'espace.
+  function entete(titre, sous, droite) { if (titre === nomOrigine(etat.onglet)) titre = nomEspace(etat.onglet); return h('header', { class: 'entete' }, h('div', null, h('h1', null, titre), sous ? h('p', { class: 'date' }, sous) : null), droite || null); }
 
   // ---------- Aujourd'hui ----------
   function etiquettesTache(t, aujourdhui) {
@@ -2107,6 +2195,61 @@
     ].filter(Boolean));
   }
 
+  // ---------- Réglages : l'apparence ----------
+  function carteApparence(g) {
+    const hab = g.apparence; const racine = document.documentElement;
+    const enregistrer = async (changement, message) => { try { await appel('/api/apparence', changement); bulle(message || 'C’est enregistré.'); await pageReglages(); } catch (e) { bulle(e.message, true); } };
+    const mode = h('select', { class: 'champ', id: 'choix-mode', 'aria-label': 'Mode de l’interface' }, [['sombre', 'Sombre'], ['clair', 'Clair'], ['auto', 'Comme mon ordinateur']].map(([v, n]) => h('option', { value: v }, n)));
+    mode.value = hab.mode; mode.addEventListener('change', () => changerMode(mode.value));
+    const nom = h('input', { class: 'champ', type: 'text', maxlength: hab.longueur_nom, value: hab.noms.assistant, placeholder: g.assistant, 'aria-label': 'Nom de l’assistant' });
+    const sous = h('input', { class: 'champ', type: 'text', maxlength: hab.longueur_nom, value: hab.noms.sous_titre, placeholder: 'Brain OS', 'aria-label': 'Ligne sous le nom' });
+    // Couleurs : un jeu tout prêt, ou trois couleurs choisies. On voit le résultat avant d'enregistrer.
+    const origine = hab.palettes[0];
+    const teintes = [['debut', 'Début'], ['milieu', 'Milieu'], ['fin', 'Fin']].map(([k, n]) => {
+      const c = h('input', { type: 'color', value: hab.couleurs[k] || origine[k], 'aria-label': `Couleur : ${n.toLowerCase()} du dégradé` });
+      c.addEventListener('input', () => racine.style.setProperty(`--${k}`, c.value));
+      c.addEventListener('change', () => enregistrer({ couleurs: { [k]: c.value } }, 'Couleur enregistrée.'));
+      return h('label', { class: 'teinte' }, c, n);
+    });
+    const palettes = h('div', { class: 'palettes', role: 'group', 'aria-label': 'Jeux de couleurs' }, hab.palettes.map((p) => {
+      const b = h('button', { class: 'palette-choix', type: 'button', 'aria-pressed': String(hab.palette === p.id), onclick: () => enregistrer({ palette: p.id }, `Couleurs « ${p.nom} ».`) }, h('i'), p.nom);
+      b.firstChild.style.background = `linear-gradient(115deg, ${p.debut}, ${p.milieu} 52%, ${p.fin})`;
+      return b;
+    }));
+    // Les espaces : un nom à soi pour chacun, et la case décochée le retire du menu.
+    const champsAxes = {}; const champsEspaces = {}; const cases = {};
+    const liste = h('div', { class: 'espaces-noms' }, GROUPES.map(([cle, titre, ids]) => {
+      champsAxes[cle] = h('input', { class: 'champ', type: 'text', maxlength: hab.longueur_nom, value: hab.noms.axes[cle] || '', placeholder: titre, 'aria-label': `Nom de la partie « ${titre} »` });
+      return h('div', { class: 'axe' }, champsAxes[cle], ids.map((id) => {
+        const o = ONGLETS.find((x) => x[0] === id); const fixe = hab.toujours_la.includes(id);
+        cases[id] = h('input', { type: 'checkbox', disabled: fixe, title: fixe ? 'Cet espace reste toujours affiché' : 'Afficher dans le menu', 'aria-label': `Afficher « ${o[1]} » dans le menu` });
+        cases[id].checked = !hab.masques.includes(id);
+        champsEspaces[id] = h('input', { class: 'champ', type: 'text', maxlength: hab.longueur_nom, value: hab.noms.espaces[id] || '', placeholder: o[1], 'aria-label': `Nom de l’espace « ${o[1]} »` });
+        return h('div', { class: 'espace-ligne' }, cases[id], icone(o[2]), champsEspaces[id]);
+      }));
+    }));
+    const tout = () => ({ noms: { assistant: nom.value, sous_titre: sous.value, axes: Object.fromEntries(Object.entries(champsAxes).map(([k, c]) => [k, c.value])), espaces: Object.fromEntries(Object.entries(champsEspaces).map(([k, c]) => [k, c.value])) }, masques: Object.entries(cases).filter(([, c]) => !c.checked).map(([k]) => k) });
+    // Revenir à l'origine demande deux clics : le premier prévient, le second le fait.
+    let pret = false;
+    const remettre = h('button', { class: 'bouton', type: 'button', onclick: async () => {
+      if (!pret) { pret = true; remettre.textContent = 'Clique encore pour confirmer'; setTimeout(() => { pret = false; remettre.textContent = 'Revenir à l’apparence d’origine'; }, 4000); return; }
+      try { await appel('/api/apparence/remettre', {}); bulle('Apparence d’origine. L’ancienne est gardée dans 00_systeme/interface.avant.json.'); await pageReglages(); } catch (e) { bulle(e.message, true); }
+    } }, 'Revenir à l’apparence d’origine');
+    const details = h('details', null, h('summary', null, 'Renommer ou masquer les espaces du menu'),
+      h('p', { class: 'petit' }, 'Un champ vide garde le nom d’origine. Un espace décoché quitte le menu, mais reste joignable par « Aller à… ». Renommer ne change que l’affichage : tes dossiers et tes commandes restent les mêmes.'), liste);
+    details.open = Boolean(etat.espacesOuverts); details.addEventListener('toggle', () => { etat.espacesOuverts = details.open; });
+    return h('section', { class: 'carte apparence' }, h('h2', null, 'Apparence'),
+      h('div', { class: 'deux' },
+        h('div', { class: 'rubrique' }, h('span', { class: 'petit' }, 'Mode'), h('div', { class: 'ligne-mode' }, basculeJourNuit(), mode)),
+        h('div', { class: 'rubrique' }, h('span', { class: 'petit' }, 'Couleurs'), palettes, h('div', { class: 'teintes' }, teintes)),
+        h('label', { class: 'rubrique' }, h('span', { class: 'petit' }, 'Nom de ton assistant'), nom),
+        h('label', { class: 'rubrique' }, h('span', { class: 'petit' }, 'Ligne sous le nom'), sous)),
+      h('p', { class: 'petit' }, 'Le nom change ici, dans l’interface. Pour qu’il se présente aussi sous ce nom dans Claude Code, dis-lui « change ton nom ».'),
+      details,
+      h('div', { class: 'rangee' }, h('button', { class: 'bouton plein', type: 'button', onclick: () => enregistrer(tout(), 'Noms et espaces enregistrés.') }, 'Enregistrer les noms'), remettre),
+      h('p', { class: 'petit' }, 'Ton apparence est gardée dans ton Brain (00_systeme/interface.json) : elle te suit sur un autre ordinateur.'));
+  }
+
   // ---------- Réglages ----------
   async function pageReglages() {
     await rafraichir(); const g = etat.general;
@@ -2124,6 +2267,7 @@
     const jeton = h('input', { class: 'champ', type: 'password', autocomplete: 'off', placeholder: 'Le jeton donné par BotFather', 'aria-label': 'Jeton du bot Telegram' });
     const action = (texte, fait) => h('button', { class: 'bouton', type: 'button', onclick: async (e) => { e.currentTarget.disabled = true; try { await fait(); } catch (err) { bulle(err.message, true); } e.currentTarget.disabled = false; } }, texte);
     scene().replaceChildren(entete('Réglages'),
+      carteApparence(g),
       h('div', { class: 'grille g-2' },
         h('div', { class: 'pile' },
           h('section', { class: 'carte pile' }, h('h2', null, 'La voix'),
@@ -2145,7 +2289,7 @@
           h('section', { class: 'carte' }, h('h2', null, 'À propos'),
             h('div', { class: 'paire' }, h('span', null, 'Brain OS'), h('span', null, `version ${g.version}`)),
             h('div', { class: 'paire' }, h('span', null, 'Mises à jour'), h('span', null, h('button', { class: 'relire', type: 'button', onclick: () => aller('maj') }, g.mise_a_jour ? `${g.mise_a_jour} disponible : voir` : 'ouvrir'))),
-            h('div', { class: 'paire' }, h('span', null, 'Couleurs'), h('span', null, 'dans 00_systeme/interface.json'))))));
+            h('div', { class: 'paire' }, h('span', null, 'Raccourcis'), h('span', null, 'Ctrl + K : aller à… · Ctrl + B : réduire le menu'))))));
   }
 
   const PAGES = { aujourdhui: pageAujourdhui, agenda: pageAgenda, mails: pageMails, dirigeant: pageDirigeant, parler: pageParler, idees: pageIdees, taches: pageTaches, croissance: pageCroissance, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, confiance: pageConfiance, packs: pagePacks, h24: page24h, maj: pageMaj, reglages: pageReglages };
@@ -2154,7 +2298,7 @@
   if (!code) porte();
   else {
     dessinerBarre();
-    rafraichir().then(() => aller(garde.lire('apres-maj', null) ? 'maj' : 'aujourdhui')).catch((e) => { if (document.getElementById('scene')) scene().replaceChildren(h('div', { class: 'carte' }, h('h2', null, 'Un souci'), h('p', null, e.message))); });
+    rafraichir().then(() => { const voulu = location.hash.slice(1); return aller(garde.lire('apres-maj', null) ? 'maj' : PAGES[voulu] ? voulu : 'aujourdhui', true); }).catch((e) => { if (document.getElementById('scene')) scene().replaceChildren(h('div', { class: 'carte' }, h('h2', null, 'Un souci'), h('p', null, e.message))); });
     // Les nouvelles notifications arrivent sans recharger la page.
     setInterval(() => { if (document.visibilityState === 'visible' && etat.onglet === 'aujourdhui') pageAujourdhui().catch(() => {}); }, 60000);
   }

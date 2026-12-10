@@ -22,15 +22,17 @@ Donne-lui le prénom de son assistant. Propose de le lancer au démarrage de l'o
 
 Le brief du jour, les notifications, ses priorités, ses idées, ses agents, ses routines, ses outils, et un bouton micro pour te parler. Il y a aussi ses vues, son équipe (casquettes et agents) et ses applis.
 
-## Les couleurs
+## L'apparence
 
-Par défaut, l'interface a les couleurs de Brain OS. Pour mettre celles de sa marque, écris `00_systeme/interface.json` à partir de sa charte (`01_domaines/<domaine>/charte/tokens.json`) :
+La personne règle tout elle-même dans **Réglages → Apparence** : mode clair ou sombre (le bouton jour / nuit est aussi en bas du menu), jeu de couleurs, nom de l'assistant, nom de chaque espace, espaces masqués. Envoie-la là d'abord.
 
-```json
-{ "couleurs": { "debut": "#f97316", "milieu": "#ec4899", "fin": "#9333ea", "fond": "#020617", "fond2": "#14112b", "fond3": "#170a31", "texte": "#f8fafc" } }
+Si elle te le demande en mots (« mets les couleurs de ma marque », « appelle l'espace Tâches "À faire" »), fais-le avec le moteur, à partir de sa charte (`01_domaines/<domaine>/charte/`) s'il y en a une :
+
+```
+brain apparence regler --json '{"mode":"clair","couleurs":{"debut":"#f97316","milieu":"#ec4899","fin":"#9333ea"},"noms":{"espaces":{"taches":"À faire"}}}'
 ```
 
-`debut`, `milieu`, `fin` forment le dégradé des boutons et du rond ; `fond`, `fond2`, `fond3` le fond de la page. Des couleurs en `#rrggbb` seulement. Garde un fond sombre et un texte clair, ou l'inverse : vérifie que le texte reste lisible, puis recharge la page.
+`brain apparence` montre les réglages et la liste des espaces ; `brain apparence remettre` revient à l'origine (l'ancienne apparence est gardée dans `00_systeme/interface.avant.json`). `debut`, `milieu`, `fin` forment le dégradé des boutons et du rond, en `#rrggbb` seulement. Renommer un espace ne change que l'affichage. Le nom donné ici à l'assistant ne vaut que dans l'interface : pour qu'il se présente ainsi partout, utilise le skill `personnaliser-jarvis`.
 
 ## La voix
 

@@ -1,5 +1,17 @@
 # Journal des versions
 
+## 1.13.0 — 10 décembre 2026
+
+L'interface s'habille comme tu veux : mode clair ou sombre, menu qui se réduit, navigation plus rapide, et tes propres noms et couleurs.
+
+- **Mode clair et mode sombre** : un bouton jour / nuit en bas du menu (et dans Réglages). Un troisième choix suit le réglage de ton ordinateur. Toutes les pages sont lisibles dans les deux modes.
+- **Le menu s'ouvre et se réduit** : un bouton en haut du menu, ou `Ctrl + B`. Réduit, il ne garde que les icônes et laisse la place à la page.
+- **« Aller à… »** : `Ctrl + K`, quelques lettres, Entrée, et l'espace s'ouvre. Les flèches « précédent » et « suivant » du navigateur marchent, et recharger la page revient au même espace.
+- **Réglages → Apparence** : six jeux de couleurs tout prêts ou trois couleurs à toi, le nom de ton assistant et la ligne du dessous, un nom à toi pour chaque espace et chaque partie du menu, et la possibilité de masquer les espaces dont tu ne te sers pas (ils restent joignables par « Aller à… »). Un bouton revient à l'apparence d'origine, l'ancienne est gardée à côté.
+- **Rien d'autre ne change** : renommer un espace ne touche ni à tes dossiers, ni aux commandes, ni aux skills. L'apparence est gardée dans `00_systeme/interface.json` et te suit sur un autre ordinateur. Elle ne se règle jamais depuis une routine, la voix ou le téléphone.
+- Commande : `brain apparence [voir] | regler --json … | remettre`.
+- Les pages ne débordent plus sur le côté dans une fenêtre étroite.
+
 ## 1.12.0 — 8 décembre 2026
 
 Croissance prêt à être distribué : un démarrage guidé, ce que l'ordinateur de chacun sait faire, et une seule machine qui publie. Septième et dernier lot du Growth Engine.

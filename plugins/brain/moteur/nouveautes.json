@@ -1,5 +1,40 @@
 [
   {
+    "version": "1.13.0",
+    "date": "2026-12-10",
+    "resume": "L’interface s’habille comme tu veux : mode clair ou sombre, menu qui se réduit, et tes propres noms et couleurs.",
+    "elements": [
+      {
+        "id": "mode-clair",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Un bouton jour / nuit en bas du menu : mode clair, mode sombre, ou comme ton ordinateur.",
+        "actions": []
+      },
+      {
+        "id": "menu-reduit",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Le menu de gauche s’ouvre et se réduit d’un clic (ou Ctrl + B) pour laisser la place à la page.",
+        "actions": []
+      },
+      {
+        "id": "aller-a",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "« Aller à… » : Ctrl + K, quelques lettres, et l’espace s’ouvre. Les flèches du navigateur marchent aussi.",
+        "actions": []
+      },
+      {
+        "id": "apparence",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Dans Réglages → Apparence : tes couleurs, le nom de ton assistant, un nom à toi pour chaque espace, et les espaces que tu veux masquer.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.12.0",
     "date": "2026-12-08",
     "resume": "Croissance se met en route pas à pas : l'onglet « Démarrer » te dit ce que ton ordinateur sait faire et quelle est ta prochaine étape.",

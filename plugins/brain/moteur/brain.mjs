@@ -37,6 +37,7 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   telegram jeton @fichier | associer | envoyer --texte "…" | ecouter
   maj verifier | etat | nouveautes | appliquer [--elements a,b] [--jamais c] [--refuses d] | ajouter <élément> | plugins | revenir | reporter [--jours 7] [--ignorer X.Y.Z]
   packs lister | installer <entreprise|erp|24h|studio|croissance|vie> | retirer <pack>
+  apparence [voir] | regler --json '{"mode":"clair","palette":"ocean","noms":{"espaces":{"taches":"À faire"}}}' | remettre   (l'habillage de l'interface)
   cockpits lister | ajouter --domaine … --url … --cle @fichier | cle <id> --cle @fichier | retirer <id>
   cockpits etat [<id>] [--periode 7j|30j|90j] | vue | tache <id> --titre "…" [--pole …] [--priorite …] [--echeance AAAA-MM-JJ] [--ref …]
   google client --fichier @client.json | connecter [--domaine …] | comptes | compte <email> [--domaine …] [--services agenda,mails] | deconnecter <email>
@@ -289,6 +290,14 @@ async function principal() {
       if (sous === 'retirer') return dire(k.retirerPack(brain, reste[0] || opt.pack));
       erreur('Commandes : packs lister | installer <pack> | retirer <pack>');
       break;
+    }
+    case 'apparence': {
+      // L'apparence de l'interface : mode clair ou sombre, couleurs, noms de l'assistant et des espaces.
+      const a = await import('./lib/apparence.mjs');
+      if (!sous || sous === 'voir') return dire(a.apparence(brain));
+      if (sous === 'regler') { let ch; try { ch = JSON.parse(lireValeur(opt.json)); } catch { erreur('Donne les changements en JSON : --json \'{"mode":"clair"}\' ou --json @fichier.'); } return dire(a.reglerApparence(brain, ch)); }
+      if (sous === 'remettre') return dire(a.remettreApparence(brain));
+      return erreur('apparence : voir | regler --json … | remettre');
     }
     case 'cockpits': {
       // Les cockpits d'entreprise (contrat cockpit-bridge/1) : la clé se lit dans un fichier, jamais sur la ligne de commande.

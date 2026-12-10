@@ -50,6 +50,7 @@ import { adapter as adapterRepere, ajouterConcurrent, ajouterRepere, releverConc
 import * as pub from '../lib/croissance/publicite.mjs';
 import * as intel from '../lib/croissance/intelligence.mjs';
 import { demarrage, reglerMode } from '../lib/croissance/demarrage.mjs';
+import { apparence, reglerApparence, remettreApparence } from '../lib/apparence.mjs';
 import { activer as activerTreg, delier as delierTreg, diagnostic as diagnosticTreg, etat as etatTreg, reglerPlafonds, relier as relierTreg } from '../lib/croissance/passerelle.mjs';
 import { MODELES as MODELES_MINIATURE, creerMiniature, variantes as variantesMiniature } from '../lib/croissance/miniatures.mjs';
 
@@ -125,13 +126,6 @@ async function lireJsonCorps(req) {
 
 // ---------- Ce que l'interface affiche ----------
 
-function theme() {
-  const t = lireJson(path.join(brain, '00_systeme/interface.json'), {}) || {};
-  const c = t.couleurs || {};
-  const couleurs = {};
-  for (const k of ['debut', 'milieu', 'fin', 'fond', 'fond2', 'fond3', 'texte']) if (COULEUR.test(c[k] || '')) couleurs[k] = c[k];
-  return { couleurs };
-}
 function notifications() {
   const f = path.join(brain, '04_espace-de-travail/notifications.md');
   if (!existe(f)) return [];
@@ -159,9 +153,10 @@ function etatGeneral() {
   const taches = lister(brain, 'taches', ['statut=ouvert']);
   const aujourdhui = dateLocale();
   const v = voixLocale();
+  const hab = apparence(brain);
   return {
-    version: versionMoteur(), lancement: LANCEMENT, assistant: c.assistant || 'Jarvis', prenom: c.prenom || '', date: aujourdhui,
-    theme: theme(), budget: budget(brain), notifications: notifications(), brief: brief(),
+    version: versionMoteur(), lancement: LANCEMENT, assistant: hab.noms.assistant || c.assistant || 'Jarvis', prenom: c.prenom || '', date: aujourdhui,
+    theme: { couleurs: hab.couleurs }, apparence: hab, budget: budget(brain), notifications: notifications(), brief: brief(),
     compteurs: {
       idees: lister(brain, 'idees', ['statut=nouvelle']).length,
       taches: taches.length,
@@ -637,6 +632,8 @@ async function api(req, res, url) {
   if (chemin === '/api/courrier/brouillon') return repondre(res, 200, await creerBrouillon(String(corps.compte || ''), String(corps.id || ''), String(corps.texte || '')));
   if (chemin === '/api/relances/pause') return repondre(res, 200, reglerRelances(brain, { pause: Boolean(corps.pause) }));
   if (chemin === '/api/voix/dire') return repondre(res, 200, await dire(corps.texte || ''), 'audio/wav');
+  if (chemin === '/api/apparence') return repondre(res, 200, reglerApparence(brain, corps));
+  if (chemin === '/api/apparence/remettre') return repondre(res, 200, remettreApparence(brain));
   if (chemin === '/api/reglages/telegram') return repondre(res, 200, enregistrerJeton(String(corps.jeton || '')));
   if (chemin === '/api/reglages/telegram/associer') return repondre(res, 200, await associer());
   if (chemin === '/api/reglages/telegram/tester') return repondre(res, 200, await envoyerTelegram('Test : ton assistant est bien relié à ton téléphone.'));
