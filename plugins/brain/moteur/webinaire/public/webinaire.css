@@ -1,0 +1,76 @@
+/* Brain OS — pack Webinaire : les pages publiques (inscription, salle d'attente, salle, replay). */
+:root { --debut: #ff5fa2; --milieu: #ff8a3d; --fin: #7c5cff; --fond: #0d0a1a; --carte: #171228; --bord: #2a2342; --texte: #f4f1ff; --doux: #a59fc0; --ok: #4ade80; --alerte: #ff6b6b; }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { background: radial-gradient(1200px 600px at 80% -10%, color-mix(in srgb, var(--fin) 28%, transparent), transparent 70%), var(--fond); color: var(--texte); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+[hidden] { display: none !important; }
+a { color: inherit; }
+main { max-width: 1180px; margin: 0 auto; padding: 24px 18px 48px; }
+.attente { text-align: center; color: var(--doux); padding: 80px 0; }
+h1 { font-size: clamp(1.6rem, 4.5vw, 2.6rem); line-height: 1.15; margin: 0 0 10px; letter-spacing: -0.02em; }
+h2 { font-size: 1.05rem; margin: 0 0 10px; }
+.sous { color: var(--doux); font-size: 1.1rem; margin: 0 0 18px; }
+.petit { color: var(--doux); font-size: 0.85rem; }
+.etiquette { display: inline-block; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--bord); color: var(--doux); margin-bottom: 14px; }
+.etiquette.direct { color: #fff; border-color: transparent; background: var(--alerte); }
+.carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 18px; padding: 20px; }
+.degrade { background: linear-gradient(100deg, var(--debut), var(--milieu) 50%, var(--fin)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Inscription */
+.inscription { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.8fr); gap: 28px; align-items: start; padding-top: 4vh; }
+.inscription .texte p { white-space: pre-line; }
+.quand { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+.quand span { background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; padding: 8px 12px; font-size: 0.95rem; }
+form { display: grid; gap: 12px; }
+label { display: grid; gap: 4px; font-size: 0.85rem; color: var(--doux); }
+input, select, textarea { font: inherit; color: var(--texte); background: #0f0b1e; border: 1px solid var(--bord); border-radius: 12px; padding: 11px 12px; width: 100%; }
+input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--milieu); outline-offset: 2px; }
+.case { display: flex; gap: 10px; align-items: flex-start; font-size: 0.82rem; }
+.case input { width: auto; margin-top: 3px; }
+.piege { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+button { font: inherit; font-weight: 700; cursor: pointer; border: 0; border-radius: 12px; padding: 12px 18px; color: #fff; background: linear-gradient(100deg, var(--debut), var(--milieu) 55%, var(--fin)); }
+button.simple { background: #221b3a; border: 1px solid var(--bord); font-weight: 600; }
+button:disabled { opacity: 0.55; cursor: default; }
+.erreur { color: var(--alerte); font-size: 0.9rem; min-height: 1.2em; }
+
+/* Salle d'attente */
+.salle-attente { text-align: center; padding-top: 8vh; max-width: 720px; margin: 0 auto; }
+.compte { display: flex; justify-content: center; gap: 12px; margin: 28px 0; }
+.compte div { background: var(--carte); border: 1px solid var(--bord); border-radius: 16px; min-width: 78px; padding: 14px 8px; }
+.compte b { display: block; font-size: 2rem; font-variant-numeric: tabular-nums; }
+.compte span { font-size: 0.75rem; color: var(--doux); text-transform: uppercase; letter-spacing: 0.08em; }
+
+/* Salle */
+.salle-haut { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.salle-haut h1 { font-size: 1.25rem; margin: 0; }
+.salle { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.scene { display: grid; gap: 14px; }
+.video { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 18px; overflow: hidden; border: 1px solid var(--bord); }
+.video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.video .voile { position: absolute; inset: 0; }
+.offre { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; border-color: color-mix(in srgb, var(--milieu) 60%, var(--bord)); }
+.offre p { margin: 4px 0 0; color: var(--doux); white-space: pre-line; }
+.epingle { border-left: 3px solid var(--milieu); padding: 10px 14px; background: var(--carte); border-radius: 0 12px 12px 0; }
+.sondage .choix { display: grid; gap: 8px; }
+.sondage button { text-align: left; }
+.barre { position: relative; background: #0f0b1e; border: 1px solid var(--bord); border-radius: 10px; padding: 9px 12px; overflow: hidden; display: flex; justify-content: space-between; gap: 10px; }
+.barre i { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--fin) 45%, transparent); }
+.barre span { position: relative; }
+.barre.moi { border-color: var(--milieu); }
+.chat { display: flex; flex-direction: column; height: min(72vh, 640px); padding: 0; overflow: hidden; }
+.chat h2 { padding: 14px 16px 0; }
+.fil { flex: 1; overflow-y: auto; padding: 8px 16px; display: flex; flex-direction: column; gap: 8px; }
+.fil p { margin: 0; overflow-wrap: anywhere; }
+.fil b { color: var(--doux); font-weight: 600; margin-right: 6px; }
+.fil .animateur { background: color-mix(in srgb, var(--fin) 22%, transparent); border-radius: 10px; padding: 6px 10px; }
+.fil .animateur b { color: var(--milieu); }
+.ecrire { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--bord); }
+.ecrire input { flex: 1; }
+.fin { text-align: center; max-width: 640px; margin: 8vh auto 0; }
+
+@media (max-width: 900px) {
+  .inscription, .salle { grid-template-columns: 1fr; }
+  .chat { height: 60vh; }
+  main { padding: 14px 12px 36px; }
+}
+@media (prefers-reduced-motion: no-preference) { button { transition: filter 0.15s; } button:hover:not(:disabled) { filter: brightness(1.1); } }

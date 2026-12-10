@@ -157,6 +157,25 @@
       ]
     },
     {
+      "id": "webinaire",
+      "icone": "🎥",
+      "titre": "Webinaire",
+      "pour_qui": "Tu veux réunir du monde autour d'un webinaire, en direct ou automatisé, sur ton propre serveur et sans abonnement à un logiciel de webinaire.",
+      "essayer": "Installe mon serveur de webinaire",
+      "plugin": "brain-webinaire",
+      "resume": "Tes webinaires de A à Z sur ton serveur — page d'inscription, salle avec chat, sondages et offre, replay, séances automatisées, rappels par mail, bilan par participant.",
+      "skills": [
+        {
+          "nom": "installer-webinaire",
+          "resume": "Installe le serveur de webinaire de Brain OS sur le petit serveur (VPS) de la personne, avec son adresse en https, sa clé de régie et l'envoi des mails, puis le relie à Jarvis."
+        },
+        {
+          "nom": "webinaire",
+          "resume": "Prépare, lance et exploite un webinaire avec le serveur de webinaire de Brain OS — le sujet et la page d'inscription, le direct YouTube ou la séance automatisée, la régie (chat, sondage, offre), puis le bilan, les inscrits versés dans les contacts et la relance."
+        }
+      ]
+    },
+    {
       "id": "vie",
       "icone": "🌿",
       "titre": "Patrimoine & Vie",

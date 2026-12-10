@@ -57,6 +57,7 @@ Commence avec l'essentiel. Ajoute le reste quand tu en as besoin : `claude plugi
 | `brain-erp` | vues de l'interface, clients et ventes, registre des applis, vibe coding, facturation électronique, RGPD | 6 |
 | `brain-24h` | ton assistant sur ton téléphone (Telegram), sur un serveur | 2 |
 | `brain-studio` | studio vidéo, médiathèque | 2 |
+| `brain-webinaire` | webinaires sur ton serveur : inscription, salle, chat, sondages, offre, replay, séances automatisées | 2 |
 | `brain-vie` | patrimoine, immobilier, budget, administratif, accès d'urgence, santé et énergie, vie perso, apprentissage, introspection | 9 |
 
 ## Ce qui te protège

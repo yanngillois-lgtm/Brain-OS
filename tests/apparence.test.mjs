@@ -30,7 +30,7 @@ test('au départ : mode sombre, couleurs d\'origine, aucun nom changé, rien de 
   const a = ap.apparence(BRAIN);
   assert.equal(a.mode, 'sombre'); assert.equal(a.palette, 'origine'); assert.deepEqual(a.couleurs, {}); assert.deepEqual(a.masques, []);
   assert.deepEqual(a.noms, { assistant: '', sous_titre: '', espaces: {}, axes: {} });
-  assert.equal(a.palettes.length, 6); assert.equal(a.espaces.length, 18); assert.deepEqual(a.axes.map((x) => x.id), ['quotidien', 'assistant', 'brain']);
+  assert.equal(a.palettes.length, 6); assert.equal(a.espaces.length, 19); assert.deepEqual(a.axes.map((x) => x.id), ['quotidien', 'assistant', 'brain']);
   for (const p of a.palettes) for (const k of ['debut', 'milieu', 'fin']) assert.match(p[k], /^#[0-9a-f]{6}$/);
 });
 

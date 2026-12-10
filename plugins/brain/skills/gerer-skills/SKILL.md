@@ -20,6 +20,7 @@ Présente par pack, avec une phrase par skill. Ne récite pas tout : commence pa
 | ERP | `brain-erp` | vues, clients et ventes, facturation, applis vibe-codées, RGPD |
 | 24 h/24 | `brain-24h` | téléphone (Telegram, WhatsApp), serveur |
 | Studio | `brain-studio` | vidéo, médiathèque |
+| Webinaire | `brain-webinaire` | webinaires en direct ou automatisés, sur son serveur |
 | Patrimoine & Vie | `brain-vie` | patrimoine, finances perso, santé, apprentissage, introspection |
 
 Présenter, installer ou retirer un pack : skill `packs` (`brain packs lister`, `brain packs installer <pack>`, `brain packs retirer <pack>`). Les données d'un pack retiré restent dans le Brain.

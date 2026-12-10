@@ -36,6 +36,11 @@
       "description": "Brain OS — pack Croissance : de l'idée au contenu publié pour chaque entreprise — fiche de marque, scripts, studio vidéo, publication Instagram, concurrents, publicité Meta sous garde-fous, et ce qui marche."
     },
     {
+      "name": "brain-webinaire",
+      "source": "./plugins/brain-webinaire",
+      "description": "Brain OS — pack Webinaire : tes webinaires de A à Z sur ton serveur — page d'inscription, salle avec chat, sondages et offre, replay, séances automatisées, rappels par mail, bilan par participant."
+    },
+    {
       "name": "brain-vie",
       "source": "./plugins/brain-vie",
       "description": "Brain OS — pack Patrimoine & Vie : patrimoine, immobilier, budget, administratif, santé, vie perso, apprentissage, introspection, accès d'urgence."

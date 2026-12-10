@@ -38,6 +38,7 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   maj verifier | etat | nouveautes | appliquer [--elements a,b] [--jamais c] [--refuses d] | ajouter <élément> | plugins | revenir | reporter [--jours 7] [--ignorer X.Y.Z]
   packs lister | installer <entreprise|erp|24h|studio|croissance|vie> | retirer <pack>
   apparence [voir] | regler --json '{"mode":"clair","palette":"ocean","noms":{"espaces":{"taches":"À faire"}}}' | remettre   (l'habillage de l'interface)
+  webinaire [etat] | inscrits <webinaire> | contacts <webinaire> [--domaine … --presents]   (pack Webinaire : le serveur de webinaire relié)
   contacts [liste] [--q … --domaine …] | etat | synchroniser | ajouter --nom … --email … [--domaine …] | modifier --id … | retirer --id …   (la base de contacts générale)
   cockpits lister | ajouter --domaine … --url … --cle @fichier | cle <id> --cle @fichier | retirer <id>
   cockpits etat [<id>] [--periode 7j|30j|90j] | vue | tache <id> --titre "…" [--pole …] [--priorite …] [--echeance AAAA-MM-JJ] [--ref …]
@@ -299,6 +300,13 @@ async function principal() {
       if (sous === 'regler') { let ch; try { ch = JSON.parse(lireValeur(opt.json)); } catch { erreur('Donne les changements en JSON : --json \'{"mode":"clair"}\' ou --json @fichier.'); } return dire(a.reglerApparence(brain, ch)); }
       if (sous === 'remettre') return dire(a.remettreApparence(brain));
       return erreur('apparence : voir | regler --json … | remettre');
+    }
+    case 'webinaire': {
+      const w = await import('./lib/webinaires.mjs');
+      if (sous === 'etat' || !sous) { const e = await w.etatWebinaires(); return dire({ lien: e.lien, erreur: e.erreur, courrier: e.courrier, webinaires: (e.webinaires || []).map((x) => ({ slug: x.slug, titre: x.titre, mode: x.mode, debut: x.debut, phase: x.etat.phase, ...x.bilan })) }); }
+      if (sous === 'inscrits') return dire(await w.inscritsWebinaire(String(reste[0] || '')));
+      if (sous === 'contacts') return dire(await w.verserInscrits(brain, String(reste[0] || ''), { domaine: typeof opt.domaine === 'string' ? opt.domaine : '', presentsSeulement: Boolean(opt.presents) }));
+      return erreur('webinaire : etat | inscrits <webinaire> | contacts <webinaire> [--domaine …] [--presents]');
     }
     case 'contacts': {
       // La base de contacts générale : les contacts des cockpits (copie en lecture seule) et les contacts directs.

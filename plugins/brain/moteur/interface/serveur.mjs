@@ -26,6 +26,7 @@ import { lireActions, lireRegles } from '../lib/garde.mjs';
 import { ajouterElement, appliquer as appliquerMaj, etatMaj, mettreAJourPlugins, reporter as reporterMaj, revenir as revenirMaj, verifier as verifierMaj } from '../lib/maj.mjs';
 import { catalogue, claudeDisponible, commandesPlugins, installerPack, listerPacks } from '../lib/kit.mjs';
 import { lister as listerRelances, regler as reglerRelances, repondre as repondreRelance } from '../lib/relances.mjs';
+import { archiverWebinaire, creerWebinaire, delierWebinaire, directWebinaire, effacerDonneesWebinaire, essaiMailWebinaire, etatWebinaires, inscritsWebinaire, lienWebinaire, modifierWebinaire, regieWebinaire, reglerWebinaire, relierWebinaire, retirerInscritWebinaire, verserInscrits } from '../lib/webinaires.mjs';
 import { ajouterContact, etatContacts, listerContacts, modifierContact, rendezVousDuContact, retirerContact, synchroniserContactsCockpits } from '../lib/contacts.mjs';
 import { ajouterCockpit, etatCockpits, listerCockpits, retirerCockpit, synchroniserAgendasCockpits, vueDirigeant } from '../lib/cockpits.mjs';
 import { clientConfigure, deconnecter as deconnecterGoogle, demarrerConnexion, enregistrerClient, listerComptes, reglerCompte } from '../lib/google.mjs';
@@ -390,6 +391,10 @@ async function api(req, res, url) {
     // La base de contacts générale : les contacts des cockpits (copie locale) et les contacts directs du Brain.
     if (chemin === '/api/contacts') return repondre(res, 200, { contacts: listerContacts(brain, { q: url.searchParams.get('q') || '', domaine: url.searchParams.get('domaine') || '', source: url.searchParams.get('source') || '' }), etat: etatContacts(brain) });
     if (chemin === '/api/contacts/rendez-vous') return repondre(res, 200, { rendez_vous: rendezVousDuContact(url.searchParams.get('email') || '', evenements({})).slice(0, 50) });
+    // Les webinaires : Jarvis pilote le serveur de webinaire de la personne ; rien n'en est gardé dans le Brain.
+    if (chemin === '/api/webinaires') return repondre(res, 200, await etatWebinaires());
+    if (chemin === '/api/webinaires/direct') return repondre(res, 200, await directWebinaire(url.searchParams.get('slug') || '', url.searchParams.get('depuis') || 0));
+    if (chemin === '/api/webinaires/inscrits') return repondre(res, 200, await inscritsWebinaire(url.searchParams.get('slug') || ''));
     if (chemin === '/api/dirigeant') return repondre(res, 200, { ...vueDirigeant(brain), cockpits: listerCockpits(brain) });
     if (chemin === '/api/google') return repondre(res, 200, { client: clientConfigure(), comptes: listerComptes(), connexion, synchro: synchro.etat, agendas: etatAgendas(), courrier: reglagesCourrier(brain) });
     if (chemin === '/api/agenda') {
@@ -525,6 +530,23 @@ async function api(req, res, url) {
   if (chemin === '/api/google/compte') return repondre(res, 200, reglerCompte(String(corps.email || ''), { domaine: typeof corps.domaine === 'string' ? corps.domaine : undefined, services: Array.isArray(corps.services) ? corps.services : undefined }));
   if (chemin === '/api/google/deconnecter') return repondre(res, 200, await deconnecterGoogle(String(corps.email || '')));
   if (chemin === '/api/synchroniser') return repondre(res, 200, await synchroniserTout({ analyser: corps.analyser !== false }));
+  if (chemin.startsWith('/api/webinaires/')) {
+    const s = String(corps.slug || ''); const { slug: _s, ...reste } = corps;
+    switch (chemin.slice(16)) {
+      case 'relier': return repondre(res, 200, await relierWebinaire(corps.adresse, corps.cle));
+      case 'delier': return repondre(res, 200, delierWebinaire());
+      case 'creer': return repondre(res, 200, await creerWebinaire(reste));
+      case 'modifier': return repondre(res, 200, await modifierWebinaire(s, reste));
+      case 'archiver': return repondre(res, 200, await archiverWebinaire(s));
+      case 'effacer': return repondre(res, 200, await effacerDonneesWebinaire(s));
+      case 'regie': { const { commande, ...donnees } = reste; return repondre(res, 200, await regieWebinaire(s, String(commande || ''), donnees)); }
+      case 'retirer-inscrit': return repondre(res, 200, await retirerInscritWebinaire(s, String(corps.id || '')));
+      case 'regler': return repondre(res, 200, await reglerWebinaire(reste));
+      case 'essai-mail': return repondre(res, 200, await essaiMailWebinaire(String(corps.a || '')));
+      case 'contacts': return repondre(res, 200, await verserInscrits(brain, s, { domaine: String(corps.domaine || ''), presentsSeulement: corps.presents === true }));
+      default: return repondre(res, 404, { erreur: 'Demande inconnue.' });
+    }
+  }
   if (chemin === '/api/contacts/ajouter') return repondre(res, 200, ajouterContact(brain, corps));
   if (chemin === '/api/contacts/modifier') { const { id, ...reste } = corps; return repondre(res, 200, modifierContact(brain, String(id || ''), reste)); }
   if (chemin === '/api/contacts/retirer') return repondre(res, 200, retirerContact(brain, String(corps.id || '')));

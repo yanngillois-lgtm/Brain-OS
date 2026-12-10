@@ -23,6 +23,7 @@
     serveur: 'M4 5h16v6H4z M4 13h16v6H4z M7.5 8h.01 M7.5 16h.01 M11 8h5 M11 16h5',
     paquet: 'M3 8l9-5 9 5v8l-9 5-9-5z M3 8l9 5 9-5 M12 13v8',
     maj: 'M12 4v11 M7 11l5 5 5-5 M5 20h14',
+    webinaire: 'M3 4h18v12H3z M10 7.5l5 2.5-5 2.5z M8 20h8 M12 16v4',
     agenda: 'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5 M8 14h3 M13 14h3 M8 17h3',
     mail: 'M3 6h18v12H3z M3 7l9 6 9-6',
     contacts: 'M5 3h13a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5z M5 3v18 M12 11a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M8 17a4 4 0 0 1 8 0 M2 7h3 M2 12h3 M2 17h3',
@@ -119,12 +120,12 @@
   // ---------- L'état ----------
   const etat = { onglet: 'aujourdhui', agendaDu: '', vueMails: '', compteMails: '', rechercheMails: '', mailOuvert: null, packNeuf: '', general: null, session: '', fil: [], sousIdees: 'idees', vue: '', moisVue: null, registre: null };
   const ONGLETS = [
-    ['aujourdhui', 'Aujourd\'hui', 'accueil'], ['agenda', 'Agenda', 'agenda'], ['contacts', 'Contacts', 'contacts'], ['mails', 'Mails', 'mail'], ['dirigeant', 'Dirigeant', 'dirigeant'], ['parler', 'Parler', 'micro'], ['idees', 'Idées', 'idee'], ['taches', 'Tâches', 'tache'], ['croissance', 'Croissance', 'croissance'],
+    ['aujourdhui', 'Aujourd\'hui', 'accueil'], ['agenda', 'Agenda', 'agenda'], ['contacts', 'Contacts', 'contacts'], ['webinaires', 'Webinaires', 'webinaire'], ['mails', 'Mails', 'mail'], ['dirigeant', 'Dirigeant', 'dirigeant'], ['parler', 'Parler', 'micro'], ['idees', 'Idées', 'idee'], ['taches', 'Tâches', 'tache'], ['croissance', 'Croissance', 'croissance'],
     ['vues', 'Vues', 'vues'], ['equipe', 'Équipe', 'equipe'], ['routines', 'Routines', 'routine'], ['outils', 'Outils', 'outil'], ['confiance', 'Confiance', 'bouclier'], ['packs', 'Packs', 'paquet'], ['h24', '24 h sur 24', 'serveur'], ['maj', 'Mises à jour', 'maj'], ['reglages', 'Réglages', 'reglage'],
   ];
   // Le menu est rangé par grands axes, que l'on replie ou déplie d'un clic. Le choix est gardé sur cet ordinateur.
   const GROUPES = [
-    ['quotidien', 'Au quotidien', ['aujourdhui', 'agenda', 'contacts', 'mails', 'dirigeant', 'parler', 'idees', 'taches', 'croissance', 'vues']],
+    ['quotidien', 'Au quotidien', ['aujourdhui', 'agenda', 'contacts', 'webinaires', 'mails', 'dirigeant', 'parler', 'idees', 'taches', 'croissance', 'vues']],
     ['assistant', 'Mon assistant', ['equipe', 'routines', 'outils', 'confiance']],
     ['brain', 'Mon Brain', ['packs', 'h24', 'maj', 'reglages']],
   ];
@@ -564,6 +565,226 @@
       e.entreprises.length ? h('ul', { class: 'liste' }, e.entreprises.map((x) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, x.nom)), h('span', { class: 'etiquette' }, String(x.contacts))))) : h('p', { class: 'vide' }, 'Rien à compter pour l\'instant.'));
     poser(entete('Contacts', `${e.total} contact${e.total > 1 ? 's' : ''}, dont ${e.avec_mail} avec une adresse mail.`),
       h('div', { class: 'grille g-2' }, h('div', { class: 'pile' }, liste), h('div', { class: 'pile' }, nouveau, sources, chiffres)));
+  }
+
+  // ---------- Webinaires (pack Webinaire) : Jarvis pilote le serveur de webinaire de la personne ----------
+  const JOURS_WBN = [[1, 'Lun'], [2, 'Mar'], [3, 'Mer'], [4, 'Jeu'], [5, 'Ven'], [6, 'Sam'], [0, 'Dim']];
+  const RAPPELS_WBN = [['confirmation', 'À l\'inscription'], ['veille', 'La veille'], ['heure', 'Une heure avant'], ['debut', 'Au début'], ['replay', 'Le replay, après']];
+  const PHASES_WBN = { avant: 'À venir', direct: 'En direct', termine: 'Terminé' };
+  const dateWbn = (iso) => (iso ? `${new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} à ${heureDe(iso)}` : '');
+  const localWbn = (iso) => { const d = iso ? new Date(iso) : new Date(Date.now() + 7 * 864e5); if (!iso) d.setHours(20, 0, 0, 0); return `${jourIso(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  async function copierWbn(texte, dit = 'Lien copié.') { try { await navigator.clipboard.writeText(texte); bulle(dit); } catch { bulle(texte); } }
+
+  async function pageWebinaires() {
+    const st = etat.wbn || (etat.wbn = { vue: 'liste', slug: '', edition: '', mode: 'direct' });
+    st.jeton = (st.jeton || 0) + 1;
+    const d = await appel('/api/webinaires');
+    const relancer = () => pageWebinaires().catch((x) => bulle(x.message, true));
+    if (!d.lien.relie) return poser(entete('Webinaires', 'Tes webinaires, pilotés depuis ici.'), carteRelierWbn(relancer));
+    if (d.erreur) return poser(entete('Webinaires', d.lien.adresse), h('section', { class: 'carte' }, h('h2', null, 'Le serveur ne répond pas'), h('p', null, d.erreur),
+      h('div', { class: 'bas' }, h('button', { class: 'bouton plein', type: 'button', onclick: relancer }, 'Réessayer'), boutonDelierWbn(relancer))));
+    const w = d.webinaires.find((x) => x.slug === st.slug);
+    if (st.vue === 'regie' && w) return vueRegieWbn(d, w, st, relancer);
+    if (st.vue === 'inscrits' && w) return vueInscritsWbn(d, w, st, relancer);
+    st.vue = 'liste';
+    const lienPublic = (x) => `${d.reglages.adresse || d.lien.adresse}/w/${x.slug}`;
+    const ligne = (x) => {
+      const quand = x.mode === 'direct' ? dateWbn(x.debut) : (x.prochaines[0] ? `Prochaine séance ${dateWbn(x.prochaines[0])}` : 'Aucune séance prévue');
+      return h('li', { class: 'ligne rdv-ligne' },
+        h('div', { class: 'corps' },
+          h('div', { class: 'titre' }, x.titre, h('span', { class: `etiquette${x.mode === 'direct' && x.etat.phase === 'direct' ? ' ok' : ' accent'}` }, x.mode === 'direct' ? PHASES_WBN[x.etat.phase] || 'À venir' : 'Automatisé')),
+          h('div', { class: 'detail' }, `${quand} · ${x.bilan.inscrits} inscrit${x.bilan.inscrits > 1 ? 's' : ''}${x.bilan.presents ? ` · ${x.bilan.presents} venu${x.bilan.presents > 1 ? 's' : ''}` : ''}${x.presents ? ` · ${x.presents} en ligne` : ''}`)),
+        h('div', { class: 'actions' },
+          h('button', { class: 'relire', type: 'button', onclick: () => { st.vue = 'regie'; st.slug = x.slug; relancer(); } }, 'Régie'),
+          h('button', { class: 'relire', type: 'button', onclick: () => { st.vue = 'inscrits'; st.slug = x.slug; relancer(); } }, 'Inscrits'),
+          h('button', { class: 'relire', type: 'button', onclick: () => copierWbn(lienPublic(x), 'Lien d\'inscription copié.') }, 'Copier le lien'),
+          h('button', { class: 'relire', type: 'button', onclick: () => { st.edition = x.slug; relancer(); } }, 'Modifier'),
+          h('button', { class: 'relire', type: 'button', onclick: async () => {
+            if (!window.confirm(`Retirer « ${x.titre} » de la mise en ligne ?\n\nSa page d'inscription et sa salle ne seront plus accessibles. Ses inscrits restent gardés sur ton serveur.`)) return;
+            try { await appel('/api/webinaires/archiver', { slug: x.slug }); bulle('Webinaire retiré.'); relancer(); } catch (e) { bulle(e.message, true); }
+          } }, 'Retirer')));
+    };
+    const liste = h('section', { class: 'carte' }, h('h2', null, `Mes webinaires · ${d.webinaires.length}`),
+      d.webinaires.length ? h('ul', { class: 'liste' }, d.webinaires.map(ligne)) : h('p', { class: 'vide' }, 'Aucun webinaire pour l\'instant. Crée le premier à droite.'));
+    const enEdition = d.webinaires.find((x) => x.slug === st.edition);
+    poser(entete('Webinaires', `Serveur relié : ${d.lien.adresse}`),
+      h('div', { class: 'grille g-2' }, h('div', { class: 'pile' }, liste, carteServeurWbn(d, relancer)), h('div', { class: 'pile' }, formulaireWbn(d, enEdition, st, relancer))));
+  }
+
+  function boutonDelierWbn(relancer) {
+    return h('button', { class: 'bouton', type: 'button', onclick: async () => {
+      if (!window.confirm('Délier ce serveur de webinaire ?\n\nJarvis oublie son adresse et sa clé. Le serveur et ses webinaires continuent de tourner.')) return;
+      try { await appel('/api/webinaires/delier', {}); relancer(); } catch (e) { bulle(e.message, true); }
+    } }, 'Délier ce serveur');
+  }
+  function carteRelierWbn(relancer) {
+    const adresse = h('input', { class: 'champ', type: 'url', placeholder: 'https://webinaire.mon-site.fr', 'aria-label': 'Adresse du serveur de webinaire' });
+    const cle = h('input', { class: 'champ', type: 'password', autocomplete: 'off', placeholder: 'Clé de régie (wbn_…)', 'aria-label': 'Clé de régie' });
+    return h('div', { class: 'grille g-2' },
+      h('section', { class: 'carte' }, h('h2', null, 'Comment ça marche'),
+        h('ol', { class: 'etapes' },
+          h('li', null, 'Tes participants ont besoin d\'une page sur internet : elle tourne sur un petit serveur à toi (VPS), pas sur cet ordinateur.'),
+          h('li', null, 'Installe le pack « Webinaire » dans la page Packs, puis dis à ton assistant : « installe mon serveur de webinaire ». Il te guide pas à pas.'),
+          h('li', null, 'À la fin, le serveur affiche une clé de régie. Colle-la ici avec l\'adresse du serveur.'),
+          h('li', null, 'Ensuite tout se fait d\'ici : créer un webinaire, lancer le direct, animer le chat, montrer ton offre, voir qui est venu.')),
+        h('p', { class: 'petit' }, 'La vidéo du direct passe par YouTube Live, affichée dans ta salle à toi : pas de limite de participants, rien à payer pour la diffusion.')),
+      h('section', { class: 'carte' }, h('h2', null, 'Relier mon serveur de webinaire'),
+        h('div', { class: 'pile' }, adresse, cle,
+          h('div', { class: 'bas' }, h('button', { class: 'bouton plein', type: 'button', onclick: async (ev) => { const b = ev.currentTarget; b.disabled = true; try { await appel('/api/webinaires/relier', { adresse: adresse.value, cle: cle.value }); bulle('Serveur relié.'); relancer(); } catch (e) { bulle(e.message, true); b.disabled = false; } } }, 'Relier')),
+          h('p', { class: 'petit' }, 'La clé est gardée dans le dossier privé de cet ordinateur, jamais dans ton Brain ni sur GitHub.'))));
+  }
+  function carteServeurWbn(d, relancer) {
+    const R = d.reglages;
+    const adresse = h('input', { class: 'champ', type: 'url', value: R.adresse || '', placeholder: 'https://webinaire.mon-site.fr', 'aria-label': 'Adresse publique' });
+    const nom = h('input', { class: 'champ', value: R.expediteur_nom || '', placeholder: 'Nom affiché dans les mails', 'aria-label': 'Nom de l\'expéditeur' });
+    const mail = h('input', { class: 'champ', type: 'email', value: R.expediteur_mail || '', placeholder: 'Adresse d\'expédition', 'aria-label': 'Adresse d\'expédition' });
+    const mots = h('textarea', { class: 'champ', rows: 2, placeholder: 'Mots refusés dans le chat, séparés par des virgules', 'aria-label': 'Mots refusés dans le chat' }); mots.value = (R.mots_bannis || []).join(', ');
+    const essai = h('input', { class: 'champ', type: 'email', placeholder: 'Ton adresse, pour un mail d\'essai', 'aria-label': 'Adresse du mail d\'essai' });
+    return h('section', { class: 'carte' }, h('h2', null, 'Mon serveur de webinaire'),
+      h('div', { class: 'pile serre' },
+        h('p', { class: 'petit' }, d.courrier.pret ? `Mails : prêts, envoyés par ${d.courrier.service}.` : 'Mails : aucun service d\'envoi réglé sur le serveur, donc aucun rappel ne part. Demande à ton assistant : « règle les mails de mon serveur de webinaire ».'),
+        adresse, h('div', { class: 'formulaire' }, nom, mail), mots,
+        h('div', { class: 'bas' }, h('button', { class: 'bouton plein', type: 'button', onclick: async () => { try { await appel('/api/webinaires/regler', { adresse: adresse.value, expediteur_nom: nom.value, expediteur_mail: mail.value, mots_bannis: mots.value }); bulle('Réglages enregistrés.'); relancer(); } catch (e) { bulle(e.message, true); } } }, 'Enregistrer'), boutonDelierWbn(relancer)),
+        d.courrier.pret ? h('div', { class: 'formulaire' }, essai, h('button', { class: 'bouton', type: 'button', onclick: async () => { try { await appel('/api/webinaires/essai-mail', { a: essai.value }); bulle('Mail d\'essai envoyé.'); } catch (e) { bulle(e.message, true); } } }, 'Envoyer un essai')) : null,
+        h('p', { class: 'petit' }, `Version du serveur : ${d.version || 'inconnue'}.`)));
+  }
+
+  function formulaireWbn(d, w, st, relancer) {
+    const mode = w ? w.mode : st.mode; const o = (w && w.offre) || {}; const rp = (w && w.rappels) || {};
+    const champ = (attributs, valeur) => { const e = h(attributs.rows ? 'textarea' : 'input', { class: 'champ', ...attributs }); e.value = valeur ?? ''; return e; };
+    const titre = champ({ placeholder: 'Titre du webinaire', 'aria-label': 'Titre', maxLength: 140 }, w && w.titre);
+    const sous = champ({ placeholder: 'Sous-titre : la promesse en une phrase (facultatif)', 'aria-label': 'Sous-titre', maxLength: 200 }, w && w.sous_titre);
+    const description = champ({ rows: 4, placeholder: 'Ce que les participants vont apprendre (facultatif)', 'aria-label': 'Description' }, w && w.description);
+    const animateur = champ({ placeholder: 'Animé par… (ton prénom, ton nom)', 'aria-label': 'Animateur', maxLength: 100 }, w && w.animateur);
+    const debut = champ({ type: 'datetime-local', 'aria-label': 'Date et heure du direct' }, localWbn(w && w.debut));
+    const duree = champ({ type: 'number', min: 5, max: 720, 'aria-label': 'Durée en minutes' }, (w && w.duree_min) || 60);
+    const heures = champ({ placeholder: 'Heures des séances, par exemple 12:30, 20:00', 'aria-label': 'Heures des séances' }, w && w.seances ? w.seances.heures.join(', ') : '20:00');
+    const joursChoisis = new Set(w && w.seances && w.seances.jours.length ? w.seances.jours : JOURS_WBN.map(([n]) => n));
+    const jours = h('div', { class: 'sous-onglets', role: 'group', 'aria-label': 'Jours des séances' }, JOURS_WBN.map(([n, nom]) => h('button', { type: 'button', 'aria-pressed': String(joursChoisis.has(n)), onclick: (ev) => { if (joursChoisis.has(n)) joursChoisis.delete(n); else joursChoisis.add(n); ev.currentTarget.setAttribute('aria-pressed', String(joursChoisis.has(n))); } }, nom)));
+    const video = champ({ placeholder: mode === 'direct' ? 'Lien YouTube du direct (tu peux le coller plus tard)' : 'Lien YouTube de la vidéo enregistrée', 'aria-label': 'Lien YouTube' }, w && w.video ? `https://youtu.be/${w.video}` : '');
+    const oTitre = champ({ placeholder: 'Titre de l\'offre (facultatif)', 'aria-label': 'Titre de l\'offre', maxLength: 120 }, o.titre);
+    const oTexte = champ({ rows: 2, placeholder: 'Une ou deux phrases sur l\'offre', 'aria-label': 'Texte de l\'offre' }, o.texte);
+    const oBouton = champ({ placeholder: 'Texte du bouton', 'aria-label': 'Texte du bouton', maxLength: 40 }, o.bouton || 'J\'en profite');
+    const oLien = champ({ type: 'url', placeholder: 'Lien de paiement ou de prise de rendez-vous (https://…)', 'aria-label': 'Lien de l\'offre' }, o.url);
+    const oMinute = champ({ type: 'number', min: 0, max: 720, 'aria-label': 'Minute où l\'offre apparaît' }, o.minute || 0);
+    const boite = (coche) => h('input', { type: 'checkbox', checked: Boolean(coche) });
+    const rappels = Object.fromEntries(RAPPELS_WBN.map(([id]) => [id, boite(rp[id])]));
+    const telephone = boite(w && w.demander_telephone); const presents = boite(w && w.montrer_presents); const chat = boite(w ? w.chat : true); const replay = boite(w ? w.replay : true);
+    const options = () => (st.domaines || []).map((x) => h('option', { value: x.dossier, selected: (w && w.domaine) === x.dossier || null }, x.nom));
+    const domaine = h('select', { class: 'champ', 'aria-label': 'Entreprise' }, h('option', { value: '' }, 'Sans entreprise'), options());
+    if (!st.domaines) appel('/api/contacts?source=aucune').then((r) => { st.domaines = r.etat.domaines; domaine.append(...options()); }).catch(() => {});
+    const heuresPropres = () => heures.value.split(/[,;\s]+/).map((x) => x.trim().replace(/^(\d{1,2})h(\d{2})?$/i, (_, a, m) => `${a}:${m || '00'}`).replace(/^(\d):/, '0$1:')).filter(Boolean);
+    const envoyer = async (ev) => {
+      const b = ev.currentTarget;
+      const corps = { titre: titre.value, sous_titre: sous.value, description: description.value, animateur: animateur.value, domaine: domaine.value, mode, duree_min: Number(duree.value), video: video.value,
+        debut: mode === 'direct' && debut.value ? new Date(debut.value).toISOString() : '', seances: { jours: [...joursChoisis], heures: heuresPropres() },
+        offre: { titre: oTitre.value, texte: oTexte.value, bouton: oBouton.value, url: oLien.value, minute: Number(oMinute.value) || 0 },
+        rappels: Object.fromEntries(Object.entries(rappels).map(([k, e]) => [k, e.checked])), demander_telephone: telephone.checked, montrer_presents: presents.checked, chat: chat.checked, replay: replay.checked };
+      const mails = Object.values(corps.rappels).some(Boolean);
+      if (!w && !window.confirm(`Mettre en ligne « ${corps.titre} » ?\n\nSa page d'inscription sera ouverte à toute personne qui a le lien.${mails ? '\nLes mails cochés partiront tout seuls aux inscrits, au moment prévu.' : ''}`)) return;
+      b.disabled = true;
+      try { await appel(w ? '/api/webinaires/modifier' : '/api/webinaires/creer', w ? { slug: w.slug, ...corps } : corps); bulle(w ? 'Webinaire modifié.' : 'Webinaire en ligne.'); st.edition = ''; relancer(); } catch (e) { bulle(e.message, true); b.disabled = false; }
+    };
+    const bascule = w ? null : h('div', { class: 'sous-onglets', role: 'group', 'aria-label': 'Type de webinaire' }, [['direct', 'En direct'], ['automatise', 'Automatisé']].map(([id, nom]) => h('button', { type: 'button', 'aria-pressed': String(mode === id), onclick: () => { st.mode = id; relancer(); } }, nom)));
+    return h('section', { class: 'carte' }, h('h2', null, w ? `Modifier « ${w.titre} »` : 'Nouveau webinaire'),
+      h('div', { class: 'pile serre' }, bascule,
+        h('p', { class: 'petit' }, mode === 'direct' ? 'Tu animes en direct : la vidéo vient de ton direct YouTube, et tu pilotes la salle depuis la régie.' : 'Une vidéo enregistrée est rejouée aux heures choisies, comme un direct : chacun s\'inscrit à une séance.'),
+        titre, sous, description, animateur, domaine,
+        mode === 'direct' ? h('div', { class: 'formulaire' }, debut, h('label', { class: 'case' }, duree, h('span', null, 'min'))) : h('div', { class: 'pile serre' }, heures, jours, h('label', { class: 'case' }, duree, h('span', null, 'minutes : la durée de la vidéo'))),
+        video,
+        h('h3', { class: 'wbn-sous' }, 'L\'offre'), oTitre, oTexte, h('div', { class: 'formulaire' }, oBouton, oLien),
+        mode === 'automatise' ? h('label', { class: 'case' }, oMinute, h('span', null, 'minute où l\'offre apparaît')) : h('p', { class: 'petit' }, 'En direct, tu montres l\'offre depuis la régie, au moment que tu choisis.'),
+        h('h3', { class: 'wbn-sous' }, 'Les mails envoyés aux inscrits'),
+        h('div', { class: 'wbn-cases' }, RAPPELS_WBN.map(([id, nom]) => h('label', { class: 'case' }, rappels[id], h('span', null, nom)))),
+        h('p', { class: 'petit' }, d.courrier.pret ? 'Chaque mail coché part tout seul, une seule fois, avec un lien pour ne plus en recevoir.' : 'Aucun mail ne partira tant que l\'envoi de mails n\'est pas réglé sur ton serveur.'),
+        h('h3', { class: 'wbn-sous' }, 'La salle'),
+        h('div', { class: 'wbn-cases' }, h('label', { class: 'case' }, chat, h('span', null, 'Chat ouvert')), h('label', { class: 'case' }, replay, h('span', null, 'Replay après la fin')), h('label', { class: 'case' }, presents, h('span', null, 'Montrer le nombre de personnes en ligne')), h('label', { class: 'case' }, telephone, h('span', null, 'Demander le téléphone à l\'inscription'))),
+        h('div', { class: 'bas' }, h('button', { class: 'bouton plein', type: 'button', onclick: envoyer }, w ? 'Enregistrer' : 'Mettre en ligne'), w ? h('button', { class: 'bouton', type: 'button', onclick: () => { st.edition = ''; relancer(); } }, 'Annuler') : null)));
+  }
+
+  // La régie : construite une fois, puis tenue à jour toutes les quatre secondes sans toucher à ce que la personne tape.
+  function vueRegieWbn(d, w0, st, relancer) {
+    const jeton = st.jeton; let dernier = 0; const vus = new Set(); let w = w0; let cleSondage = null;
+    const direct = w.mode === 'direct';
+    const commande = async (nom, donnees = {}, dit = '') => { try { const r = await appel('/api/webinaires/regie', { slug: w.slug, commande: nom, ...donnees }); if (r.webinaire) { w = r.webinaire; peindre(); } if (dit) bulle(dit); return r; } catch (e) { bulle(e.message, true); return null; } };
+    const phase = h('span', { class: 'etiquette' }); const tuiles = h('div', { class: 'tuiles' });
+    const bDemarrer = h('button', { class: 'bouton plein', type: 'button', onclick: () => { if (window.confirm(`Démarrer « ${w.titre} » ?\n\nLa salle s'ouvre pour tous les inscrits et la vidéo YouTube s'affiche.`)) commande('demarrer', {}, 'Le direct est ouvert.'); } }, 'Démarrer le direct');
+    const bTerminer = h('button', { class: 'bouton', type: 'button', onclick: () => { if (window.confirm('Terminer le direct ?\n\nLa salle se ferme pour tout le monde (le replay prend la suite s\'il est activé).')) commande('terminer', {}, 'Direct terminé.'); } }, 'Terminer');
+    const bRouvrir = h('button', { class: 'bouton', type: 'button', onclick: () => commande('rouvrir', {}, 'Le webinaire est de nouveau « à venir ».') }, 'Remettre « à venir »');
+    const bOffre = h('button', { class: 'bouton', type: 'button', onclick: () => commande('offre', { visible: !w.etat.offre_visible }, w.etat.offre_visible ? 'Offre cachée.' : 'Offre affichée à toute la salle.') });
+    const video = h('input', { class: 'champ', placeholder: 'Lien YouTube du direct', 'aria-label': 'Lien YouTube du direct' }); video.value = w.video ? `https://youtu.be/${w.video}` : '';
+    const bVideo = h('button', { class: 'bouton', type: 'button', onclick: async () => { try { const r = await appel('/api/webinaires/modifier', { slug: w.slug, video: video.value }); w = r.webinaire; bulle('Lien du direct enregistré.'); peindre(); } catch (e) { bulle(e.message, true); } } }, 'Enregistrer le lien');
+    const epingle = h('input', { class: 'champ', maxLength: 300, placeholder: 'Message épinglé en haut de la salle', 'aria-label': 'Message épinglé' }); epingle.value = w.etat.epingle || '';
+    const question = h('input', { class: 'champ', maxLength: 200, placeholder: 'Question du sondage', 'aria-label': 'Question du sondage' });
+    const choix = h('textarea', { class: 'champ', rows: 3, placeholder: 'Une réponse par ligne (2 à 6)', 'aria-label': 'Réponses du sondage' });
+    const zoneSondage = h('div', { class: 'pile serre' });
+    const fil = h('div', { class: 'wbn-fil', role: 'log', 'aria-label': 'Chat de la salle' });
+    const ecrire = h('input', { class: 'champ', maxLength: 400, placeholder: `Écrire en tant que ${w.animateur || 'animateur'}…`, 'aria-label': 'Ton message' });
+    const dire = async () => { const t = ecrire.value.trim(); if (!t) return; ecrire.value = ''; await commande('message', { texte: t }); tour(); };
+    ecrire.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); dire(); } });
+    function peindre() {
+      const e = w.etat; const b = w.bilan;
+      phase.textContent = direct ? PHASES_WBN[e.phase] : 'Automatisé'; phase.className = `etiquette${direct && e.phase === 'direct' ? ' ok' : ' accent'}`;
+      tuiles.replaceChildren(...[[w.presents, 'en ligne'], [b.inscrits, 'inscrits'], [b.presents, 'venus'], [b.clics_offre, 'clics sur l\'offre'], [b.messages, 'messages']].map(([n, nom]) => h('div', { class: 'tuile' }, h('strong', null, String(n)), h('span', null, nom))));
+      bDemarrer.hidden = !direct || e.phase !== 'avant'; bTerminer.hidden = !direct || e.phase !== 'direct'; bRouvrir.hidden = !direct || e.phase !== 'termine';
+      bOffre.hidden = !direct || e.phase !== 'direct' || !(w.offre && w.offre.url); bOffre.textContent = e.offre_visible ? 'Cacher l\'offre' : 'Montrer l\'offre'; bOffre.className = `bouton${e.offre_visible ? '' : ' plein'}`;
+      const sd = e.sondage; const cle = JSON.stringify(sd);
+      if (cle === cleSondage) return;
+      cleSondage = cle;
+      if (!sd) { zoneSondage.replaceChildren(question, choix, h('div', { class: 'bas' }, h('button', { class: 'bouton plein', type: 'button', onclick: async () => { const r = await commande('sondage', { question: question.value, choix: choix.value.split('\n') }, 'Sondage lancé.'); if (r) { question.value = ''; choix.value = ''; } } }, 'Lancer le sondage'))); return; }
+      zoneSondage.replaceChildren(h('strong', null, sd.question),
+        ...sd.choix.map((c, k) => { const part = sd.total ? Math.round((sd.resultats[k] / sd.total) * 100) : 0; const i = h('i'); i.style.width = `${part}%`; return h('div', { class: 'wbn-barre' }, i, h('span', null, c), h('span', null, `${sd.resultats[k]} · ${part} %`)); }),
+        h('div', { class: 'bas' }, sd.ouvert ? h('button', { class: 'bouton', type: 'button', onclick: () => commande('fermer-sondage', {}, 'Vote fermé : la salle voit les résultats.') }, 'Fermer le vote') : h('span', { class: 'petit' }, 'Vote fermé.'), h('button', { class: 'bouton', type: 'button', onclick: () => commande('retirer-sondage') }, 'Retirer de la salle')));
+    }
+    const ajouter = (m) => {
+      if (vus.has(m.id)) return; vus.add(m.id); dernier = Math.max(dernier, m.id);
+      const p = h('p', { class: `${m.animateur ? 'animateur' : ''}${m.masque ? ' masque' : ''}` }, h('b', null, m.de), m.texte, ' ', h('span', { class: 'petit' }, heureDe(m.heure)));
+      if (!m.animateur) p.append(' ', h('button', { class: 'relire', type: 'button', onclick: async (ev) => { const b = ev.currentTarget; const cache = !p.classList.contains('masque'); if (await commande('masquer', { message: m.id, masque: cache })) { p.classList.toggle('masque', cache); b.textContent = cache ? 'Remontrer' : 'Masquer'; } } }, m.masque ? 'Remontrer' : 'Masquer'),
+        ' ', h('button', { class: 'relire', type: 'button', onclick: async () => { if (!window.confirm(`Exclure ${m.de} du chat ?\n\nSes messages sont masqués et il ne peut plus écrire. Il continue de voir le webinaire.`)) return; if (await commande('bannir', { inscrit: m.inscrit }, `${m.de} ne peut plus écrire.`)) for (const x of fil.querySelectorAll('p')) if (x.dataset.inscrit === m.inscrit) x.classList.add('masque'); } }, 'Exclure'));
+      p.dataset.inscrit = m.inscrit || ''; const enBas = fil.scrollHeight - fil.scrollTop - fil.clientHeight < 60; fil.append(p); if (enBas) fil.scrollTop = fil.scrollHeight;
+    };
+    const vivant = () => jeton === st.jeton && etat.onglet === 'webinaires';
+    async function tour() {
+      if (!vivant()) return;
+      try { const r = await appel(`/api/webinaires/direct?slug=${encodeURIComponent(w.slug)}&depuis=${dernier}`); if (!vivant()) return; w = r.webinaire; peindre(); r.messages.forEach(ajouter); } catch { /* le prochain tour réessaiera */ }
+    }
+    const boucle = () => { if (!vivant()) return; tour().finally(() => setTimeout(boucle, 4000)); };
+    const lienPublic = `${d.reglages.adresse || d.lien.adresse}/w/${w.slug}`;
+    poser(entete(w.titre, direct ? dateWbn(w.debut) : 'Webinaire automatisé : il se déroule tout seul, tu gardes la main sur le chat.', h('button', { class: 'bouton', type: 'button', onclick: () => { st.vue = 'liste'; relancer(); } }, 'Retour aux webinaires')),
+      h('div', { class: 'grille g-2' },
+        h('div', { class: 'pile' },
+          h('section', { class: 'carte' }, h('h2', null, 'Le direct ', phase), tuiles,
+            h('div', { class: 'bas wbn-actions' }, bDemarrer, bOffre, bTerminer, bRouvrir, h('button', { class: 'bouton', type: 'button', onclick: () => copierWbn(lienPublic, 'Lien d\'inscription copié.') }, 'Copier le lien d\'inscription')),
+            direct ? h('div', { class: 'formulaire' }, video, bVideo) : null,
+            direct ? h('p', { class: 'petit' }, 'Lance ton direct dans YouTube (non répertorié, intégration autorisée), colle son lien ici, puis démarre. La régie ne diffuse pas la vidéo : YouTube s\'en charge.') : null),
+          h('section', { class: 'carte' }, h('h2', null, 'Message épinglé'), h('div', { class: 'formulaire' }, epingle, h('button', { class: 'bouton', type: 'button', onclick: () => commande('epingler', { texte: epingle.value }, epingle.value.trim() ? 'Message épinglé.' : 'Message retiré.') }, 'Épingler')),
+            h('p', { class: 'petit' }, 'Vide le champ puis « Épingler » pour le retirer.')),
+          h('section', { class: 'carte' }, h('h2', null, 'Sondage'), zoneSondage)),
+        h('div', { class: 'pile' }, h('section', { class: 'carte' }, h('h2', null, 'Chat de la salle'), fil, h('div', { class: 'formulaire' }, ecrire, h('button', { class: 'bouton plein', type: 'button', onclick: dire }, 'Envoyer'))))));
+    peindre(); boucle();
+  }
+
+  async function vueInscritsWbn(d, w, st, relancer) {
+    const r = await appel(`/api/webinaires/inscrits?slug=${encodeURIComponent(w.slug)}`); const b = r.bilan;
+    const tri = [...r.inscrits].sort((a, x) => x.score - a.score || a.prenom.localeCompare(x.prenom));
+    const verser = async (presents) => { try { const v = await appel('/api/webinaires/contacts', { slug: w.slug, presents }); bulle(`${v.ajoutes} contact${v.ajoutes > 1 ? 's' : ''} ajouté${v.ajoutes > 1 ? 's' : ''}${v.deja ? `, ${v.deja} déjà là` : ''}.`); } catch (e) { bulle(e.message, true); } };
+    const csv = () => copierWbn(['Prénom;Nom;Mail;Téléphone;Séance;Venu;Minutes;Part vue;Clics;Messages;Score', ...tri.map((i) => [i.prenom, i.nom, i.email, i.telephone, i.seance, i.present ? 'oui' : 'non', i.minutes, `${i.part_vue} %`, i.clics, i.messages, i.score].map((v) => String(v ?? '').replace(/[;\n]/g, ' ')).join(';'))].join('\n'), 'Liste copiée : colle-la dans un tableur.');
+    const tuile = ([n, nom]) => h('div', { class: 'tuile' }, h('strong', null, String(n)), h('span', null, nom));
+    const fiche = (i) => h('li', { class: 'ligne rdv-ligne' },
+      h('div', { class: 'avatar' }, initiales(`${i.prenom} ${i.nom}`)),
+      h('div', { class: 'corps' },
+        h('div', { class: 'titre' }, `${i.prenom} ${i.nom}`.trim(), i.present ? h('span', { class: 'etiquette ok' }, 'Venu') : null, i.clics ? h('span', { class: 'etiquette accent' }, 'A cliqué l\'offre') : null, i.banni ? h('span', { class: 'etiquette' }, 'Exclu du chat') : null, i.desinscrit ? h('span', { class: 'etiquette' }, 'Ne veut plus de mails') : null),
+        h('div', { class: 'detail' }, [i.email, i.telephone, i.seance ? `séance ${dateWbn(i.seance)}` : '', i.present ? `${i.minutes} min · ${i.part_vue} % vu` : `inscrit le ${new Date(i.inscrit_le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`, i.messages ? `${i.messages} message${i.messages > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · '))),
+      h('div', { class: 'actions' }, h('span', { class: 'etiquette', title: 'Score d\'engagement sur 100' }, `${i.score}`),
+        h('button', { class: 'relire', type: 'button', onclick: () => { etat.invitesPre = [i.email]; aller('agenda'); } }, 'Inviter'),
+        h('button', { class: 'relire', type: 'button', onclick: async () => { if (!window.confirm(`Effacer ${i.prenom} (${i.email}) de ce webinaire ?\n\nSon inscription et ses messages sont effacés du serveur. Cela ne peut pas être annulé.`)) return; try { await appel('/api/webinaires/retirer-inscrit', { slug: w.slug, id: i.id }); bulle('Inscrit effacé.'); relancer(); } catch (e) { bulle(e.message, true); } } }, 'Effacer')));
+    poser(entete(`Inscrits · ${w.titre}`, `${b.inscrits} inscrit${b.inscrits > 1 ? 's' : ''}, ${b.presents} venu${b.presents > 1 ? 's' : ''}.`, h('button', { class: 'bouton', type: 'button', onclick: () => { st.vue = 'liste'; relancer(); } }, 'Retour aux webinaires')),
+      h('section', { class: 'carte' },
+        h('div', { class: 'tuiles' }, [[b.inscrits, 'inscrits'], [`${b.taux_presence} %`, 'sont venus'], [`${b.minutes_moyennes} min`, 'en moyenne'], [b.clics_offre, 'ont cliqué l\'offre'], [`${b.taux_clic} %`, 'des venus ont cliqué'], [b.messages, 'messages']].map(tuile)),
+        h('div', { class: 'bas wbn-actions' }, h('button', { class: 'bouton plein', type: 'button', onclick: () => verser(false) }, 'Ajouter tous les inscrits à mes contacts'), h('button', { class: 'bouton', type: 'button', onclick: () => verser(true) }, 'Seulement ceux qui sont venus'), h('button', { class: 'bouton', type: 'button', onclick: csv }, 'Copier la liste')),
+        tri.length ? h('ul', { class: 'liste' }, tri.slice(0, 500).map(fiche)) : h('p', { class: 'vide' }, 'Personne ne s\'est encore inscrit. Partage le lien d\'inscription.'),
+        tri.length > 500 ? h('p', { class: 'petit' }, 'Les 500 premiers sont affichés ; « Copier la liste » les donne tous.') : null,
+        h('p', { class: 'petit' }, 'Le score va de 0 à 100 : la part du webinaire vue compte le plus, puis le clic sur l\'offre, les messages et les votes.')));
   }
 
   // ---------- Agenda ----------
@@ -2473,7 +2694,7 @@
             h('div', { class: 'paire' }, h('span', null, 'Raccourcis'), h('span', null, 'Ctrl + K : aller à… · Ctrl + B : réduire le menu'))))));
   }
 
-  const PAGES = { aujourdhui: pageAujourdhui, agenda: pageAgenda, contacts: pageContacts, mails: pageMails, dirigeant: pageDirigeant, parler: pageParler, idees: pageIdees, taches: pageTaches, croissance: pageCroissance, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, confiance: pageConfiance, packs: pagePacks, h24: page24h, maj: pageMaj, reglages: pageReglages };
+  const PAGES = { aujourdhui: pageAujourdhui, agenda: pageAgenda, contacts: pageContacts, webinaires: pageWebinaires, mails: pageMails, dirigeant: pageDirigeant, parler: pageParler, idees: pageIdees, taches: pageTaches, croissance: pageCroissance, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, confiance: pageConfiance, packs: pagePacks, h24: page24h, maj: pageMaj, reglages: pageReglages };
 
   // ---------- Départ ----------
   if (!code) porte();

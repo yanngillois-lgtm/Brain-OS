@@ -2,7 +2,7 @@
   {
     "version": "1.14.0",
     "date": "2026-12-10",
-    "resume": "Une base de contacts pour toutes tes entreprises, et un agenda qui fait tout : Google Meet, webinaire, invités, invitation.",
+    "resume": "Un pack Webinaire pour faire tes webinaires depuis Jarvis, une base de contacts pour toutes tes entreprises, et un agenda qui fait tout.",
     "elements": [
       {
         "id": "agenda-meet",
@@ -44,6 +44,20 @@
         "type": "nouveau",
         "pack": "essentiel",
         "titre": "Dans l’agenda, tu cherches un contact pour l’inviter, ou tu en ajoutes un sur place.",
+        "actions": []
+      },
+      {
+        "id": "pack-webinaire",
+        "type": "nouveau",
+        "pack": "webinaire",
+        "titre": "Le pack « Webinaire » : inscription, salle avec chat et sondages, offre, replay, séances automatisées, rappels par mail, bilan par participant — sur ton propre serveur.",
+        "actions": []
+      },
+      {
+        "id": "page-webinaires",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "La page « Webinaires » : elle se relie à ton serveur de webinaire une fois le pack installé.",
         "actions": []
       }
     ]
