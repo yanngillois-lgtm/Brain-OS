@@ -25,6 +25,7 @@
     maj: 'M12 4v11 M7 11l5 5 5-5 M5 20h14',
     agenda: 'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5 M8 14h3 M13 14h3 M8 17h3',
     mail: 'M3 6h18v12H3z M3 7l9 6 9-6',
+    contacts: 'M5 3h13a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5z M5 3v18 M12 11a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M8 17a4 4 0 0 1 8 0 M2 7h3 M2 12h3 M2 17h3',
     croissance: 'M4 20V10 M10 20V4 M16 20v-7 M22 20H2 M15 6l3-3 3 3 M18 3v7',
     panneau: 'M4 5h16v14H4z M9 5v14 M15 10l-2 2 2 2',
     ouvrir: 'M4 5h16v14H4z M9 5v14 M13 10l2 2-2 2',
@@ -118,12 +119,12 @@
   // ---------- L'état ----------
   const etat = { onglet: 'aujourdhui', agendaDu: '', vueMails: '', compteMails: '', rechercheMails: '', mailOuvert: null, packNeuf: '', general: null, session: '', fil: [], sousIdees: 'idees', vue: '', moisVue: null, registre: null };
   const ONGLETS = [
-    ['aujourdhui', 'Aujourd\'hui', 'accueil'], ['agenda', 'Agenda', 'agenda'], ['mails', 'Mails', 'mail'], ['dirigeant', 'Dirigeant', 'dirigeant'], ['parler', 'Parler', 'micro'], ['idees', 'Idées', 'idee'], ['taches', 'Tâches', 'tache'], ['croissance', 'Croissance', 'croissance'],
+    ['aujourdhui', 'Aujourd\'hui', 'accueil'], ['agenda', 'Agenda', 'agenda'], ['contacts', 'Contacts', 'contacts'], ['mails', 'Mails', 'mail'], ['dirigeant', 'Dirigeant', 'dirigeant'], ['parler', 'Parler', 'micro'], ['idees', 'Idées', 'idee'], ['taches', 'Tâches', 'tache'], ['croissance', 'Croissance', 'croissance'],
     ['vues', 'Vues', 'vues'], ['equipe', 'Équipe', 'equipe'], ['routines', 'Routines', 'routine'], ['outils', 'Outils', 'outil'], ['confiance', 'Confiance', 'bouclier'], ['packs', 'Packs', 'paquet'], ['h24', '24 h sur 24', 'serveur'], ['maj', 'Mises à jour', 'maj'], ['reglages', 'Réglages', 'reglage'],
   ];
   // Le menu est rangé par grands axes, que l'on replie ou déplie d'un clic. Le choix est gardé sur cet ordinateur.
   const GROUPES = [
-    ['quotidien', 'Au quotidien', ['aujourdhui', 'agenda', 'mails', 'dirigeant', 'parler', 'idees', 'taches', 'croissance', 'vues']],
+    ['quotidien', 'Au quotidien', ['aujourdhui', 'agenda', 'contacts', 'mails', 'dirigeant', 'parler', 'idees', 'taches', 'croissance', 'vues']],
     ['assistant', 'Mon assistant', ['equipe', 'routines', 'outils', 'confiance']],
     ['brain', 'Mon Brain', ['packs', 'h24', 'maj', 'reglages']],
   ];
@@ -480,6 +481,91 @@
       g.mise_a_jour ? h('div', { class: 'paire' }, h('span', null, 'Mise à jour'), h('span', null, `version ${g.mise_a_jour} disponible`)) : null);
   }
 
+  // ---------- Contacts : la base générale, toutes entreprises confondues ----------
+  async function pageContacts() {
+    const f = etat.contactsFiltre || (etat.contactsFiltre = { q: '', domaine: '' });
+    const d = await appel(`/api/contacts?q=${encodeURIComponent(f.q)}&domaine=${encodeURIComponent(f.domaine)}`);
+    const e = d.etat; const relancer = () => pageContacts().catch((x) => bulle(x.message, true));
+    const choixDomaine = (valeur, vide) => h('select', { class: 'champ', 'aria-label': 'Entreprise' }, h('option', { value: '' }, vide), e.domaines.map((x) => h('option', { value: x.dossier, selected: x.dossier === valeur || null }, x.nom)));
+    // Chercher et filtrer
+    const cherche = h('input', { class: 'champ', type: 'search', placeholder: 'Chercher un nom, un mail, une société…', value: f.q, 'aria-label': 'Chercher un contact' });
+    let minuteur = null;
+    cherche.addEventListener('input', () => { clearTimeout(minuteur); minuteur = setTimeout(() => { f.q = cherche.value; pageContacts().then(() => { const c = document.querySelector('.contacts-cherche input'); if (c) { c.focus(); c.setSelectionRange(c.value.length, c.value.length); } }).catch((x) => bulle(x.message, true)); }, 350); });
+    const filtre = choixDomaine(f.domaine, 'Toutes les entreprises'); filtre.append(h('option', { value: 'sans', selected: f.domaine === 'sans' || null }, 'Sans entreprise'));
+    filtre.addEventListener('change', () => { f.domaine = filtre.value; relancer(); });
+    // Une fiche
+    const ligne = (c) => {
+      const zone = h('div', { class: 'brouillon', hidden: true });
+      const voirRdv = async () => {
+        if (!zone.hidden && zone.dataset.vue === 'rdv') { zone.hidden = true; return; }
+        try {
+          const r = await appel(`/api/contacts/rendez-vous?email=${encodeURIComponent(c.email)}`);
+          zone.dataset.vue = 'rdv';
+          zone.replaceChildren(r.rendez_vous.length ? h('ul', { class: 'liste' }, r.rendez_vous.map((x) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, x.titre),
+            h('div', { class: 'detail' }, `${new Date(x.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · ${heureDe(x.debut)} · ${x.agenda || (x.origine === 'cockpit' ? 'Cockpit' : 'Agenda')}`)))))
+            : h('p', { class: 'petit' }, 'Aucun rendez-vous connu avec ce contact (sur les 7 derniers jours et les 90 prochains).'));
+          zone.hidden = false;
+        } catch (x) { bulle(x.message, true); }
+      };
+      const modifier = () => {
+        if (!zone.hidden && zone.dataset.vue === 'fiche') { zone.hidden = true; return; }
+        const direct = c.liens.find((l) => l.source === 'direct') || {};
+        const nom = h('input', { class: 'champ', value: c.nom, 'aria-label': 'Nom' }); const mail = h('input', { class: 'champ', type: 'email', value: c.email, placeholder: 'Adresse mail', 'aria-label': 'Adresse mail' });
+        const tel = h('input', { class: 'champ', value: c.telephone, placeholder: 'Téléphone', 'aria-label': 'Téléphone' }); const soc = h('input', { class: 'champ', value: c.societe, placeholder: 'Société', 'aria-label': 'Société' });
+        const dom = choixDomaine(direct.domaine || '', 'Sans entreprise'); const note = h('textarea', { class: 'champ', rows: 2, placeholder: 'Note', 'aria-label': 'Note' }); note.value = c.note || '';
+        zone.dataset.vue = 'fiche';
+        zone.replaceChildren(h('div', { class: 'pile serre' }, nom, mail, h('div', { class: 'formulaire' }, tel, soc), dom, note, h('div', { class: 'bas' },
+          h('button', { class: 'bouton plein', type: 'button', onclick: async () => { try { await appel('/api/contacts/modifier', { id: c.id, nom: nom.value, email: mail.value, telephone: tel.value, societe: soc.value, domaine: dom.value, note: note.value }); bulle('Contact modifié.'); await pageContacts(); } catch (x) { bulle(x.message, true); } } }, 'Enregistrer'),
+          h('button', { class: 'bouton', type: 'button', onclick: () => { zone.hidden = true; } }, 'Fermer'))));
+        zone.hidden = false;
+      };
+      const retirer = async () => {
+        if (!window.confirm(`Retirer « ${c.nom} » de tes contacts ?\n\nIl part dans la corbeille du tableau : rien n'est effacé.`)) return;
+        try { await appel('/api/contacts/retirer', { id: c.id }); bulle('Contact retiré.'); await pageContacts(); } catch (x) { bulle(x.message, true); }
+      };
+      const entreprises = [...new Set(c.liens.map((l) => l.entreprise).filter(Boolean))];
+      return h('li', { class: 'ligne rdv-ligne contact' },
+        h('div', { class: 'avatar' }, initiales(c.nom)),
+        h('div', { class: 'corps' },
+          h('div', { class: 'titre' }, c.nom, entreprises.map((n) => h('span', { class: 'etiquette accent' }, n)), c.liens.some((l) => l.source === 'direct') ? h('span', { class: 'etiquette' }, 'Ajouté ici') : null),
+          h('div', { class: 'detail' }, [c.email, c.telephone, c.societe, ...c.etiquettes].filter(Boolean).join(' · ') || 'Aucune coordonnée'),
+          c.note ? h('div', { class: 'detail note' }, c.note) : null),
+        h('div', { class: 'actions' },
+          c.email ? h('button', { class: 'relire', type: 'button', onclick: () => { etat.invitesPre = [c.email]; aller('agenda'); } }, 'Inviter') : null,
+          c.email ? h('button', { class: 'relire', type: 'button', onclick: voirRdv }, 'Rendez-vous') : null,
+          c.modifiable ? h('button', { class: 'relire', type: 'button', onclick: modifier }, 'Modifier') : null,
+          c.modifiable ? h('button', { class: 'relire', type: 'button', onclick: retirer }, 'Retirer') : null),
+        zone);
+    };
+    const MONTRES = 200;
+    const liste = h('section', { class: 'carte' }, h('h2', null, `Contacts · ${d.contacts.length}`),
+      h('div', { class: 'formulaire contacts-cherche' }, cherche, filtre),
+      d.contacts.length ? h('ul', { class: 'liste' }, d.contacts.slice(0, MONTRES).map(ligne)) : h('p', { class: 'vide' }, e.total ? 'Aucun contact ne correspond.' : 'Aucun contact pour l\'instant. Importe ceux de tes cockpits, ou ajoute-en un à droite.'),
+      d.contacts.length > MONTRES ? h('p', { class: 'petit' }, `Les ${MONTRES} premiers sont affichés : affine ta recherche pour voir les autres.`) : null);
+    // Nouveau contact
+    const nNom = h('input', { class: 'champ', placeholder: 'Nom', 'aria-label': 'Nom' }); const nMail = h('input', { class: 'champ', type: 'email', placeholder: 'Adresse mail', 'aria-label': 'Adresse mail' });
+    const nTel = h('input', { class: 'champ', placeholder: 'Téléphone (facultatif)', 'aria-label': 'Téléphone' }); const nSoc = h('input', { class: 'champ', placeholder: 'Société (facultatif)', 'aria-label': 'Société' });
+    const nDom = choixDomaine(f.domaine && f.domaine !== 'sans' ? f.domaine : '', 'Sans entreprise'); const nNote = h('textarea', { class: 'champ', rows: 2, placeholder: 'Note (facultatif)', 'aria-label': 'Note' });
+    const nouveau = h('section', { class: 'carte' }, h('h2', null, 'Nouveau contact'), h('div', { class: 'pile' }, nNom, nMail, nTel, nSoc, nDom, nNote,
+      h('div', { class: 'bas' }, h('button', { class: 'bouton plein', type: 'button', onclick: async () => { try { await appel('/api/contacts/ajouter', { nom: nNom.value, email: nMail.value, telephone: nTel.value, societe: nSoc.value, domaine: nDom.value, note: nNote.value }); bulle('Contact ajouté.'); await pageContacts(); } catch (x) { bulle(x.message, true); } } }, 'Ajouter')),
+      h('p', { class: 'petit' }, 'Un contact ajouté ici est gardé dans ton Brain. Tu peux ensuite l\'inviter à un rendez-vous depuis l\'agenda.')));
+    // D'où viennent les contacts
+    const importer = async (ev) => {
+      const b = ev.currentTarget; b.disabled = true;
+      try { const r = await appel('/api/contacts/synchroniser', {}); const n = r.faits.reduce((t, x) => t + x.contacts, 0); bulle(r.erreurs.length ? r.erreurs.map((x) => x.erreur).join(' ') : `${n} contact${n > 1 ? 's' : ''} importé${n > 1 ? 's' : ''} de ${r.faits.length} cockpit${r.faits.length > 1 ? 's' : ''}.`, r.erreurs.length > 0 && !r.faits.length); await pageContacts(); } catch (x) { bulle(x.message, true); b.disabled = false; }
+    };
+    const sources = h('section', { class: 'carte' }, h('h2', null, 'D\'où ils viennent'),
+      e.cockpits.length ? h('ul', { class: 'liste' }, e.cockpits.map((k) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, k.nom),
+        h('div', { class: 'detail' }, k.releve_le ? `${k.contacts} contact${k.contacts > 1 ? 's' : ''} · importés le ${new Date(k.releve_le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} à ${heureDe(k.releve_le)}` : 'Pas encore importés')))))
+        : h('p', { class: 'vide' }, 'Aucun cockpit relié. Relie le cockpit d\'une entreprise dans la page Dirigeant.'),
+      e.cockpits.length ? h('div', { class: 'bas' }, h('button', { class: 'bouton', type: 'button', onclick: importer }, 'Importer depuis mes cockpits')) : null,
+      h('p', { class: 'petit' }, 'Les contacts d\'un cockpit sont une copie gardée sur cet ordinateur : ils se modifient dans le cockpit de leur entreprise, qui fait foi.'));
+    const chiffres = h('section', { class: 'carte' }, h('h2', null, 'Par entreprise'),
+      e.entreprises.length ? h('ul', { class: 'liste' }, e.entreprises.map((x) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, x.nom)), h('span', { class: 'etiquette' }, String(x.contacts))))) : h('p', { class: 'vide' }, 'Rien à compter pour l\'instant.'));
+    poser(entete('Contacts', `${e.total} contact${e.total > 1 ? 's' : ''}, dont ${e.avec_mail} avec une adresse mail.`),
+      h('div', { class: 'grille g-2' }, h('div', { class: 'pile' }, liste), h('div', { class: 'pile' }, nouveau, sources, chiffres)));
+  }
+
   // ---------- Agenda ----------
   async function pageAgenda() {
     const debut = etat.agendaDu || jourIso(new Date());
@@ -498,17 +584,39 @@
     const enConflit = new Set(d.conflits.flatMap((c) => [`${c.a.compte}|${c.a.id}`, `${c.b.compte}|${c.b.id}`]));
     const modifiables = comptes.flatMap((c) => c.calendriers.filter((x) => ['owner', 'writer'].includes(x.acces)).map((x) => ({ compte: c.email, id: x.id, nom: x.nom, principal: x.principal })));
     // Les invités : une adresse par ligne, ou séparées par des virgules. Rien ne part sans la case cochée ET la confirmation.
+    let carnet = [];
+    try { carnet = (await appel('/api/contacts')).contacts.filter((c) => c.email); } catch { carnet = []; }
     const lireAdresses = (texte) => [...new Set(String(texte || '').split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))];
     const mauvaiseAdresse = (liste) => liste.find((a) => !/^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z0-9-]{2,}$/.test(a));
     const REPONSES = { accepted: 'a accepté', declined: 'a refusé', tentative: 'peut-être', needsAction: 'pas encore répondu' };
     const quand = (d, f) => `${d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} de ${heureDe(d.toISOString())} à ${heureDe(f.toISOString())}`;
     const champsInvites = (depart, texteCase) => {
-      const zoneInvites = h('textarea', { class: 'champ', rows: 2, placeholder: 'Invités : une adresse mail par ligne, ou séparées par des virgules', 'aria-label': 'Invités' }); zoneInvites.value = depart.join('\n');
+      const zoneInvites = h('textarea', { class: 'champ', rows: 3, placeholder: 'Invités : une adresse mail par ligne, ou séparées par des virgules', 'aria-label': 'Invités' }); zoneInvites.value = depart.join('\n');
       const boite = h('input', { type: 'checkbox', checked: true });
       const ligne = h('label', { class: 'case', hidden: true }, boite, h('span', null, texteCase));
       const voir = () => { ligne.hidden = !lireAdresses(zoneInvites.value).length && !depart.length; };
       zoneInvites.addEventListener('input', voir); voir();
-      return { zoneInvites, boite, ligne };
+      // Choisir dans la base de contacts, ou en ajouter un tout de suite.
+      const inviter = (adresse) => { const l = lireAdresses(zoneInvites.value); if (!l.includes(adresse)) { zoneInvites.value = [...l, adresse].join('\n'); voir(); } };
+      const cherche = h('input', { class: 'champ', type: 'search', placeholder: 'Chercher dans mes contacts…', 'aria-label': 'Chercher un contact à inviter' });
+      const propositions = h('div', { class: 'propositions' });
+      const proposer = () => {
+        const q = cherche.value.trim().toLowerCase();
+        const dejaLa = lireAdresses(zoneInvites.value);
+        const trouves = q ? carnet.filter((c) => !dejaLa.includes(c.email) && `${c.nom} ${c.email} ${c.societe}`.toLowerCase().includes(q)).slice(0, 6) : [];
+        propositions.replaceChildren(...trouves.map((c) => h('button', { class: 'proposition', type: 'button', onclick: () => { inviter(c.email); cherche.value = ''; proposer(); cherche.focus(); } },
+          h('strong', null, c.nom), h('span', null, [c.email, ...new Set(c.liens.map((l) => l.entreprise).filter(Boolean))].join(' · ')))),
+        ...(q && !trouves.length ? [h('p', { class: 'petit' }, 'Aucun contact trouvé : ajoute-le avec « Nouveau contact ».')] : []));
+      };
+      cherche.addEventListener('input', proposer);
+      const nNom = h('input', { class: 'champ', placeholder: 'Nom', 'aria-label': 'Nom du nouveau contact' }); const nMail = h('input', { class: 'champ', type: 'email', placeholder: 'Adresse mail', 'aria-label': 'Adresse mail du nouveau contact' });
+      const fiche = h('div', { class: 'pile serre', hidden: true }, h('div', { class: 'formulaire' }, nNom, nMail), h('div', { class: 'bas' }, h('button', { class: 'bouton', type: 'button', onclick: async () => {
+        try { const r = await appel('/api/contacts/ajouter', { nom: nNom.value, email: nMail.value }); const c = r.ajoute; if (!c.email) { bulle('Donne son adresse mail pour pouvoir l\'inviter.', true); return; }
+          carnet.push({ nom: c.nom, email: c.email, societe: '', liens: [] }); inviter(c.email); nNom.value = ''; nMail.value = ''; fiche.hidden = true; bulle('Contact ajouté et mis en invité.');
+        } catch (x) { bulle(x.message, true); }
+      } }, 'Ajouter et inviter')));
+      const carnetZone = h('div', { class: 'pile serre' }, h('div', { class: 'formulaire' }, cherche, h('button', { class: 'bouton', type: 'button', onclick: () => { fiche.hidden = !fiche.hidden; if (!fiche.hidden) { if (cherche.value.includes('@')) nMail.value = cherche.value.trim(); else nNom.value = cherche.value.trim(); nNom.focus(); } } }, 'Nouveau contact')), propositions, fiche);
+      return { zoneInvites, boite, ligne, carnetZone };
     };
     const ligneRdv = (e) => {
       const zone = h('div', { class: 'brouillon', hidden: true });
@@ -542,7 +650,7 @@
           bouton.disabled = true;
           try { const r = await appel('/api/agenda/modifier', corps); bulle(r.prevenus ? 'Rendez-vous modifié, les invités sont prévenus.' : 'Rendez-vous modifié (aucun mail envoyé).'); await pageAgenda(); } catch (x) { bulle(x.message, true); bouton.disabled = false; }
         };
-        zone.replaceChildren(h('div', { class: 'pile serre' }, titreM, e.journee ? null : h('div', { class: 'formulaire' }, jour, de, a), lieuM, descM, inv.zoneInvites, inv.ligne,
+        zone.replaceChildren(h('div', { class: 'pile serre' }, titreM, e.journee ? null : h('div', { class: 'formulaire' }, jour, de, a), lieuM, descM, inv.carnetZone, inv.zoneInvites, inv.ligne,
           h('div', { class: 'bas' }, h('button', { class: 'bouton plein', type: 'button', onclick: enregistrer }, 'Enregistrer'), h('button', { class: 'bouton', type: 'button', onclick: () => { zone.hidden = true; } }, 'Fermer'))));
         zone.hidden = false; titreM.focus();
       };
@@ -575,7 +683,7 @@
     const lieu = h('input', { class: 'champ', placeholder: 'Lieu (facultatif)', 'aria-label': 'Lieu' });
     const lienWebinaire = h('input', { class: 'champ', type: 'url', inputmode: 'url', placeholder: 'Lien de connexion (https://…)', 'aria-label': 'Lien de connexion du webinaire' });
     const descNouveau = h('textarea', { class: 'champ', rows: 3, placeholder: 'Description (facultatif)', 'aria-label': 'Description' });
-    const invNouveau = champsInvites([], 'Envoyer l\'invitation par mail');
+    const invNouveau = champsInvites(Array.isArray(etat.invitesPre) ? etat.invitesPre : [], 'Envoyer l\'invitation par mail'); etat.invitesPre = null;
     const aideType = h('p', { class: 'petit' });
     const resultat = h('div', { class: 'pile' });
     const choixType = h('div', { class: 'sous-onglets', role: 'group', 'aria-label': 'Type de rendez-vous' }, Object.entries(TYPES_RDV).map(([id, [nom]]) => h('button', { type: 'button', 'data-type': id, onclick: () => { etat.typeRdv = id; poserType(); } }, nom)));
@@ -590,7 +698,7 @@
     }
     poserType();
     const creer = h('section', { class: 'carte' }, h('h2', null, 'Nouveau rendez-vous'),
-      modifiables.length ? h('div', { class: 'pile' }, choixType, titre, h('div', { class: 'formulaire' }, jourNouveau, deNouveau, aNouveau), lieu, lienWebinaire, descNouveau, invNouveau.zoneInvites, invNouveau.ligne, choixAgenda,
+      modifiables.length ? h('div', { class: 'pile' }, choixType, titre, h('div', { class: 'formulaire' }, jourNouveau, deNouveau, aNouveau), lieu, lienWebinaire, descNouveau, invNouveau.carnetZone, invNouveau.zoneInvites, invNouveau.ligne, choixAgenda,
         h('div', { class: 'bas' }, h('button', { class: 'bouton plein', type: 'button', onclick: async (ev) => {
           const [compte, agenda] = choixAgenda.value.split('|'); const t = etat.typeRdv; const bouton = ev.currentTarget;
           if (t === 'webinaire' && !/^https:\/\/\S+$/.test(lienWebinaire.value.trim())) { bulle('Colle le lien de connexion du webinaire : il commence par https://', true); lienWebinaire.focus(); return; }
@@ -2365,7 +2473,7 @@
             h('div', { class: 'paire' }, h('span', null, 'Raccourcis'), h('span', null, 'Ctrl + K : aller à… · Ctrl + B : réduire le menu'))))));
   }
 
-  const PAGES = { aujourdhui: pageAujourdhui, agenda: pageAgenda, mails: pageMails, dirigeant: pageDirigeant, parler: pageParler, idees: pageIdees, taches: pageTaches, croissance: pageCroissance, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, confiance: pageConfiance, packs: pagePacks, h24: page24h, maj: pageMaj, reglages: pageReglages };
+  const PAGES = { aujourdhui: pageAujourdhui, agenda: pageAgenda, contacts: pageContacts, mails: pageMails, dirigeant: pageDirigeant, parler: pageParler, idees: pageIdees, taches: pageTaches, croissance: pageCroissance, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, confiance: pageConfiance, packs: pagePacks, h24: page24h, maj: pageMaj, reglages: pageReglages };
 
   // ---------- Départ ----------
   if (!code) porte();

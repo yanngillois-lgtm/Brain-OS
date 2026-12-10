@@ -85,6 +85,15 @@ async function appeler(url, cle, corps) {
   return { ok: false, statut, code, message };
 }
 
+/** Les cockpits reliés (sans leur clé). */
+export function cockpitsRelies(brain) { return lireLiens(brain); }
+/** Un appel au pont d'un cockpit relié, avec la clé gardée sur cet ordinateur. Rend { ok, statut, code, message, corps }. */
+export async function appelerCockpit(lien, corps) {
+  const cle = lireCles()[lien.id];
+  if (!cle) return { ok: false, statut: 'sans-cle', message: 'Aucune clé sur cet ordinateur.' };
+  return appeler(lien.url, cle.cle, corps);
+}
+
 // ---------- Relier, changer la clé, retirer ----------
 
 export async function ajouterCockpit(brain, { domaine, url, cle }) {
@@ -130,6 +139,7 @@ export function retirerCockpit(brain, id) {
   const cles = lireCles(); delete cles[id]; ecrireCles(cles);
   fs.rmSync(fichierReleve(id), { force: true });
   fs.rmSync(fichierAgenda(id), { force: true });
+  fs.rmSync(path.join(dossierCockpits(), `contacts-${id}.json`), { force: true });
   return { retire: true, id, note: 'Pense à révoquer aussi la clé dans le cockpit (« Connexion du Brain »).' };
 }
 
@@ -220,6 +230,8 @@ export async function synchroniserAgendasCockpits(brain) {
       titre: String(e.title || 'Rendez-vous').slice(0, 300), debut: String(e.starts_at), fin: String(e.ends_at || e.starts_at), journee: e.all_day === true,
       lieu: String(e.location || '').slice(0, 300), visio: https(e.meeting_url), lien: '', reponse: '', occupe: e.blocking !== false, participants: 0,
       organisateur: '', moi_organisateur: true, recurrent: false, modifiable: false, source: String(e.source || 'agenda').slice(0, 30), maj: '',
+      // Le client du rendez-vous, si le cockpit le donne : il relie le rendez-vous à sa fiche dans la base de contacts.
+      contact_nom: String((e.contact && e.contact.name) || '').slice(0, 160), contact_email: /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z0-9-]{2,}$/i.test(String((e.contact && e.contact.email) || '').trim()) ? String(e.contact.email).trim().toLowerCase() : '',
     }));
     fs.mkdirSync(dossierCockpits(), { recursive: true, mode: 0o700 });
     ecrireJson(fichierAgenda(lien.id), { releve_le: new Date().toISOString(), cockpit: lien.id, nom: lien.nom, domaine: lien.domaine, evenements });

@@ -11,8 +11,12 @@ L'agenda fait tout depuis Jarvis : visio Google Meet, webinaire avec son lien, d
 - **Une description et des invités** : tu écris la description et les adresses mail des invités dans le formulaire. Dans l'agenda, chaque rendez-vous montre sa description, ses invités et leur réponse.
 - **L'invitation part depuis Jarvis** : une case « Envoyer l'invitation par mail », puis une confirmation qui relit le rendez-vous et la liste des destinataires. Google envoie alors le mail en ton nom. Case décochée ou pas d'invité : aucun mail ne part.
 - **« Modifier » un rendez-vous** : titre, date, heures, lieu ou lien du webinaire, description, invités ajoutés ou retirés, avec le choix de prévenir ou non les invités. Les invités gardés conservent leur réponse.
+- **Une base de contacts générale** : la nouvelle page « Contacts » réunit les contacts de toutes tes entreprises. « Importer depuis mes cockpits » va chercher ceux de chaque cockpit relié, chacun rattaché à son entreprise ; une même adresse dans deux entreprises donne une seule fiche. Recherche, filtre par entreprise, et les rendez-vous de chaque contact (ceux pris dans le cockpit et ceux de ton agenda).
+- **Des contacts à toi** : « Nouveau contact » ajoute un contact direct, gardé dans ton Brain, modifiable, et retiré sans jamais être effacé (corbeille).
+- **Inviter un contact** : dans l'agenda, tu cherches un contact par son nom pour le mettre en invité, ou tu en crées un sur place avec « Nouveau contact ». Depuis la page Contacts, « Inviter » ouvre l'agenda avec le contact déjà en invité.
+- **Le cockpit fait toujours foi** : les contacts d'un cockpit sont une copie en lecture seule, gardée sur ton ordinateur et jamais dans ton Brain ni sur GitHub. Un cockpit doit savoir répondre à `bridge.contacts` pour partager ses contacts ; sinon la page le dit.
 - **Jamais tout seul** : une routine, la voix ou le téléphone ne peuvent pas envoyer d'invitation. Seul un lien complet qui commence par `https://` est accepté, et une adresse mail mal écrite arrête tout avant l'envoi.
-- Commandes : `brain agenda creer … [--meet | --webinaire --lien https://…] [--description …] [--invites … [--inviter]]` et `brain agenda modifier …`.
+- Commandes : `brain agenda creer … [--meet | --webinaire --lien https://…] [--description …] [--invites … [--inviter]]` et `brain agenda modifier …`, `brain contacts liste | etat | synchroniser | ajouter | modifier | retirer`.
 
 ## 1.13.0 — 10 décembre 2026
 

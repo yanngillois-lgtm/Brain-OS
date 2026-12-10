@@ -65,6 +65,9 @@ endroit) :
 
 - Le cockpit fait foi pour son entreprise. Tu n'y recopies rien et tu ne tiens pas, dans le Brain, ses clients, ses ventes
   ni ses offres : le moteur le refuse d'ailleurs.
+- La page « Contacts » réunit les contacts de tous les cockpits (`brain contacts synchroniser`, puis `brain contacts liste`) :
+  c'est une copie en lecture seule, gardée sur l'ordinateur et hors du Brain. Un contact de cockpit se modifie dans son
+  cockpit. Seuls les contacts ajoutés à la main (`brain contacts ajouter --nom … --email … [--domaine …]`) vivent dans le Brain.
 - Rien d'inventé : un chiffre vient d'un relevé, avec sa date. Une valeur `null` veut dire « non mesuré », pas zéro.
 - Depuis une routine, la voix ou le téléphone, tu lis seulement : relier, changer une clé, retirer et déposer une tâche se
   font quand elle est là (le moteur le refuse sinon).

@@ -26,6 +26,7 @@ import { lireActions, lireRegles } from '../lib/garde.mjs';
 import { ajouterElement, appliquer as appliquerMaj, etatMaj, mettreAJourPlugins, reporter as reporterMaj, revenir as revenirMaj, verifier as verifierMaj } from '../lib/maj.mjs';
 import { catalogue, claudeDisponible, commandesPlugins, installerPack, listerPacks } from '../lib/kit.mjs';
 import { lister as listerRelances, regler as reglerRelances, repondre as repondreRelance } from '../lib/relances.mjs';
+import { ajouterContact, etatContacts, listerContacts, modifierContact, rendezVousDuContact, retirerContact, synchroniserContactsCockpits } from '../lib/contacts.mjs';
 import { ajouterCockpit, etatCockpits, listerCockpits, retirerCockpit, synchroniserAgendasCockpits, vueDirigeant } from '../lib/cockpits.mjs';
 import { clientConfigure, deconnecter as deconnecterGoogle, demarrerConnexion, enregistrerClient, listerComptes, reglerCompte } from '../lib/google.mjs';
 import { annulerEvenement, conflits, creerEvenement, modifierEvenement, creneaux, deplacerEvenement, etatAgendas, evenements, suivreCalendrier, synchroniserTousLesAgendas } from '../lib/agenda.mjs';
@@ -204,6 +205,8 @@ function synchroniserTout({ analyser = true } = {}) {
       // L'agenda des cockpits d'entreprise passe aussi par ici, même sans compte Google.
       if (listerCockpits(brain).length) {
         try { const k = await synchroniserAgendasCockpits(brain); erreurs.push(...k.erreurs.map((x) => ({ email: `cockpit ${x.cockpit}`, erreur: x.erreur }))); } catch (e) { erreurs.push({ email: 'cockpits', erreur: e.message }); }
+        // Les contacts des cockpits suivent, sans bruit : la page Contacts dit ce qui manque.
+        try { await synchroniserContactsCockpits(brain); } catch { /* la copie d'avant reste */ }
       }
       if (!listerComptes().length) { synchro.etat = { derniere: erreurs.length ? synchro.etat.derniere : new Date().toISOString(), tentative: new Date().toISOString(), erreurs }; return synchro.etat; }
       const a = await synchroniserTousLesAgendas(); erreurs.push(...a.erreurs);
@@ -384,6 +387,9 @@ async function api(req, res, url) {
     if (chemin === '/api/maj') return repondre(res, 200, pageMaj());
     if (chemin === '/api/packs') return repondre(res, 200, listerPacks(brain));
     // La vue dirigeant : le dernier relevé de chaque cockpit, sans appel réseau ; jamais une clé.
+    // La base de contacts générale : les contacts des cockpits (copie locale) et les contacts directs du Brain.
+    if (chemin === '/api/contacts') return repondre(res, 200, { contacts: listerContacts(brain, { q: url.searchParams.get('q') || '', domaine: url.searchParams.get('domaine') || '', source: url.searchParams.get('source') || '' }), etat: etatContacts(brain) });
+    if (chemin === '/api/contacts/rendez-vous') return repondre(res, 200, { rendez_vous: rendezVousDuContact(url.searchParams.get('email') || '', evenements({})).slice(0, 50) });
     if (chemin === '/api/dirigeant') return repondre(res, 200, { ...vueDirigeant(brain), cockpits: listerCockpits(brain) });
     if (chemin === '/api/google') return repondre(res, 200, { client: clientConfigure(), comptes: listerComptes(), connexion, synchro: synchro.etat, agendas: etatAgendas(), courrier: reglagesCourrier(brain) });
     if (chemin === '/api/agenda') {
@@ -519,6 +525,10 @@ async function api(req, res, url) {
   if (chemin === '/api/google/compte') return repondre(res, 200, reglerCompte(String(corps.email || ''), { domaine: typeof corps.domaine === 'string' ? corps.domaine : undefined, services: Array.isArray(corps.services) ? corps.services : undefined }));
   if (chemin === '/api/google/deconnecter') return repondre(res, 200, await deconnecterGoogle(String(corps.email || '')));
   if (chemin === '/api/synchroniser') return repondre(res, 200, await synchroniserTout({ analyser: corps.analyser !== false }));
+  if (chemin === '/api/contacts/ajouter') return repondre(res, 200, ajouterContact(brain, corps));
+  if (chemin === '/api/contacts/modifier') { const { id, ...reste } = corps; return repondre(res, 200, modifierContact(brain, String(id || ''), reste)); }
+  if (chemin === '/api/contacts/retirer') return repondre(res, 200, retirerContact(brain, String(corps.id || '')));
+  if (chemin === '/api/contacts/synchroniser') return repondre(res, 200, { ...(await synchroniserContactsCockpits(brain)), etat: etatContacts(brain) });
   if (chemin === '/api/agenda/suivre') return repondre(res, 200, suivreCalendrier(String(corps.email || ''), String(corps.id || ''), Boolean(corps.suivi)));
   if (chemin === '/api/agenda/creer') return repondre(res, 200, await creerEvenement(String(corps.compte || ''), String(corps.agenda || ''), { titre: corps.titre, debut: corps.debut, fin: corps.fin, lieu: String(corps.lieu || ''), description: String(corps.description || ''), type: String(corps.type || 'rendez-vous'), lien: String(corps.lien || ''), invites: Array.isArray(corps.invites) ? corps.invites.map(String) : String(corps.invites || ''), inviter: corps.inviter === true }));
   if (chemin === '/api/agenda/modifier') {

@@ -176,6 +176,7 @@ Un cockpit = une entreprise = un nom de domaine. C'est le site de l'entreprise, 
 - `cockpits etat` lit `bridge.etat` de chaque cockpit (brief, pouls, page « Dirigeant ») et repère les alertes nouvelles depuis le dernier relevé.
 - `cockpits tache` appelle `bridge.tache`.
 - `cockpits vue` assemble la vue dirigeant sans appel réseau.
+- `contacts synchroniser` lit `bridge.contacts` (droit « lire », réponse `{ contacts: { items: [{ id, name ou first_name + last_name, email, phone, company, status, tags, created_at }], next_cursor } }`, appelée avec `limit` et `cursor`) et garde une **copie en lecture seule** dans `~/.brain-os/cockpits/contacts-<id>.json`, hors du Brain. Le cockpit fait foi : rien n'y est renvoyé. Les contacts ajoutés à la main vivent dans le Brain, tableau `contacts`. Un rendez-vous de `bridge.agenda` peut porter `contact: { name, email }` : il est alors relié à la fiche du client.
 - Relier, changer une clé, retirer et déposer une tâche refusent de tourner depuis une routine, la voix ou le téléphone.
 
 Les niveaux d'orchestration (`00_systeme/niveaux-orchestration.md`) :
