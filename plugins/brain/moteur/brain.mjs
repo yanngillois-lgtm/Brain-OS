@@ -303,13 +303,13 @@ async function principal() {
     case 'contacts': {
       // La base de contacts générale : les contacts des cockpits (copie en lecture seule) et les contacts directs.
       const c = await import('./lib/contacts.mjs');
-      const sous = reste[0]; const t = (v) => (typeof v === 'string' ? v : undefined);
-      if (!sous || sous === 'liste') return dire(c.listerContacts(brain, { q: t(opt.q) || reste[1] || '', domaine: t(opt.domaine) || '', source: t(opt.source) || '' }));
+      const t = (v) => (typeof v === 'string' ? v : undefined);
+      if (!sous || sous === 'liste') return dire(c.listerContacts(brain, { q: t(opt.q) || reste[0] || '', domaine: t(opt.domaine) || '', source: t(opt.source) || '' }));
       if (sous === 'etat') return dire(c.etatContacts(brain));
       if (sous === 'synchroniser') return dire(await c.synchroniserContactsCockpits(brain));
       if (sous === 'ajouter') return dire(c.ajouterContact(brain, { nom: t(opt.nom), email: t(opt.email), telephone: t(opt.telephone), societe: t(opt.societe), domaine: t(opt.domaine), note: t(opt.note) }));
-      if (sous === 'modifier') return dire(c.modifierContact(brain, String(opt.id || reste[1] || ''), { nom: t(opt.nom), email: t(opt.email), telephone: t(opt.telephone), societe: t(opt.societe), domaine: t(opt.domaine), note: t(opt.note) }));
-      if (sous === 'retirer') return dire(c.retirerContact(brain, String(opt.id || reste[1] || '')));
+      if (sous === 'modifier') return dire(c.modifierContact(brain, String(opt.id || reste[0] || ''), { nom: t(opt.nom), email: t(opt.email), telephone: t(opt.telephone), societe: t(opt.societe), domaine: t(opt.domaine), note: t(opt.note) }));
+      if (sous === 'retirer') return dire(c.retirerContact(brain, String(opt.id || reste[0] || '')));
       return erreur('contacts : liste [--q … --domaine … --source direct|cockpit] | etat | synchroniser | ajouter --nom … --email … [--telephone … --societe … --domaine … --note …] | modifier --id … | retirer --id …');
     }
     case 'cockpits': {
