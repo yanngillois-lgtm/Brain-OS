@@ -1,5 +1,19 @@
 # Journal des versions
 
+## 1.16.0 — 11 décembre 2026
+
+L'espace « Outils » devient ta stack technique : tes outils avec leur vrai logo, leur coût, tes factures retrouvées dans tes mails, et un audit.
+
+- **Ma stack** : une carte par outil avec son logo officiel, sa formule, son prochain prélèvement et son coût sur 12 mois. Rangées par Abonnements, Payés à vie, Gratuits, Tarif à renseigner, Mes apps, Archives. Recherche, filtre par usage, favoris.
+- **Un catalogue de 91 outils** (ChatGPT, Canva, Notion, Stripe, Brevo…) pour ajouter en un clic : le nom, le site, la description et la catégorie sont remplis. « Autre outil » et « Mon app » pour le reste.
+- **Les vrais logos** : à l'ajout, Jarvis va chercher le logo officiel de l'outil à partir de son site. « Récupérer les logos officiels » complète ceux qui manquent, et tu peux importer ta propre image.
+- **Coûts & abonnements** : coût par mois et par an, par usage, par outil, le prévisionnel des prélèvements sur 12 mois (clique sur un mois pour le détail), et tes dépenses réelles des 12 derniers mois d'après tes factures. Promo de départ, formule mensuelle, trimestrielle, annuelle, pack pluriannuel ou payé à vie. Un changement de tarif garde l'ancien.
+- **Factures retrouvées dans tes mails** : « Chercher dans mes mails » regarde les boîtes reliées à Jarvis et liste les pièces jointes qui ressemblent à une facture, déjà rattachées au bon outil, avec le mois et un montant proposé. Tu coches, puis « Récupérer » les range dans ton Brain (`02_partage/outils/factures/<année>/`). Rien n'est téléchargé avant ton clic, et jamais depuis une routine, la voix ou le téléphone. Tu peux aussi déposer des factures à la main.
+- **Audit** : un score sur 100, la part de ta stack dans ton chiffre d'affaires (repère : 10 %), les doublons payants, les outils payés mais peu utilisés, les factures du mois dernier qui manquent.
+- **Rien n'est effacé** : un outil retiré, un logo remplacé ou une facture retirée partent dans les archives.
+- Ce qui était dans « Outils » (outils connectés à l'assistant, applis) est dans l'onglet « Connexions ».
+- **Commande** : `brain stack [etat] | audit | catalogue <mot> | ajouter … | modifier … | factures`.
+
 ## 1.15.0 — 10 décembre 2026
 
 Dans « Dirigeant », chaque entreprise a son visage : son logo, sa couleur, sa phrase.

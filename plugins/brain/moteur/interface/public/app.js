@@ -2232,18 +2232,268 @@
   }
 
   // ---------- Outils et applis ----------
+  // ---------- Outils : la stack technique (outils, coûts, factures, audit) et ce qui est branché à l'assistant ----------
+  const euros = (n) => `${new Intl.NumberFormat('fr-FR', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(Number(n) || 0)} €`;
+  const jourCourt = (j) => (j ? new Date(`${j}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+  const moisCourt = (p) => new Date(`${p}-15T12:00:00`).toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '');
+  const moisLong = (p) => new Date(`${p}-15T12:00:00`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  const SUFFIXES = { mensuel: '/ mois', trimestriel: '/ trimestre', annuel: '/ an', 'a-vie': 'une fois' };
+  const ONGLETS_STACK = [['stack', 'Ma stack'], ['couts', 'Coûts & abonnements'], ['factures', 'Factures'], ['audit', 'Audit'], ['connexions', 'Connexions']];
+  function logoOutil(o, taille) {
+    const b = h('span', { class: `stk-logo${taille ? ` ${taille}` : ''}${o.logo ? ' image' : ''}`, 'aria-hidden': 'true' });
+    b.style.setProperty('--teinte', o.couleur || '#94a3b8');
+    if (o.logo) { const i = h('img', { alt: '' }); i.src = o.logo; b.append(i); } else b.textContent = String(o.nom || '?').replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase() || '?';
+    return b;
+  }
+  const choix = (liste, valeur, etiquette, vide) => { const s = h('select', { class: 'champ', 'aria-label': etiquette }, vide ? h('option', { value: '' }, vide) : null, liste.map((x) => h('option', { value: x.id }, x.nom))); s.value = valeur || ''; return s; };
+  const champ = (etiquette, el) => h('label', { class: 'rubrique' }, h('span', { class: 'petit' }, etiquette), el);
+  const saisie = (valeur, props) => h('input', { class: 'champ', type: 'text', value: valeur === undefined || valeur === null ? '' : String(valeur), ...props });
+
   async function pageOutils() {
-    const [r, applis] = await Promise.all([appel('/api/registre'), appel('/api/applis')]);
-    const classe = (e) => (e === 'connecte' ? 'ok' : e === 'expire' ? 'danger' : '');
-    scene().replaceChildren(entete('Tes outils', 'Ce qui est branché à ton assistant, et tes applis.'),
-      h('div', { class: 'grille g-2' },
+    const vue = ONGLETS_STACK.some((o) => o[0] === etat.stackVue) ? etat.stackVue : 'stack';
+    const d = await appel('/api/stack');
+    const L = d.listes; const t = d.totaux;
+    const changer = (v) => { etat.stackVue = v; etat.stackFiche = ''; etat.stackAjout = false; pageOutils(); };
+    const faire = async (chemin, corps, message) => { try { const r = await appel(chemin, corps); if (message) bulle(message); await pageOutils(); return r; } catch (e) { bulle(e.message, true); return null; } };
+    const onglets = h('div', { class: 'stk-onglets', role: 'tablist' }, ONGLETS_STACK.map(([id, nom]) => h('button', { class: 'stk-onglet', type: 'button', role: 'tab', 'aria-selected': String(id === vue), onclick: () => changer(id) }, nom)));
+    const tuile = (valeur, titre, note) => h('div', { class: 'chiffre fixe' }, h('span', { class: 'valeur stk-valeur' }, valeur), h('span', { class: 'titre' }, titre), note ? h('span', { class: 'petit' }, note) : null);
+    const prochain = t.prochain ? `${t.prochain.outil} · ${jourCourt(t.prochain.date)} · ${t.prochain.jours === 0 ? 'aujourd’hui' : `dans ${t.prochain.jours} j`}` : 'Aucune date renseignée';
+    let corps;
+
+    // ----- La fiche d'un outil -----
+    const fiche = (o) => {
+      const nom = saisie(o.nom, { maxlength: '80', 'aria-label': 'Nom' }); const site = saisie(o.site, { placeholder: 'canva.com', 'aria-label': 'Adresse web' });
+      const admin = saisie(o.admin, { placeholder: 'Facultatif', 'aria-label': 'Adresse d’administration' }); const phrase = saisie(o.phrase, { maxlength: '90', 'aria-label': 'Ce que fait l’outil' });
+      const type = choix(L.types, o.type || 'outil', 'C’est…'); const categorie = choix(L.categories, o.categorie, 'Usage', 'Non classé'); const usage = choix(L.usages, o.usage, 'Je l’utilise', 'À renseigner');
+      const domaine = choix(L.domaines, o.domaine, 'Entreprise', 'Toutes mes entreprises'); const notes = h('textarea', { class: 'champ', rows: '2', maxlength: '2000', 'aria-label': 'Notes personnelles' }); notes.value = o.notes || '';
+      const formule = choix(L.formules, o.formule, 'Formule', 'À renseigner'); const montant = saisie(o.montant || '', { inputmode: 'decimal', placeholder: '0', 'aria-label': 'Montant' });
+      const pack = saisie(o.annees_pack || 2, { type: 'number', min: '2', max: '10', 'aria-label': 'Durée du pack en années' });
+      const prelevement = saisie(o.prelevement, { type: 'date', 'aria-label': 'Date d’un prélèvement' }); const debut = saisie(o.debut, { type: 'date', 'aria-label': 'Abonné depuis' });
+      const statut = choix(L.statuts, o.statut || 'actif', 'Statut'); const plan = saisie(o.plan, { maxlength: '40', placeholder: 'Pro, Starter…', 'aria-label': 'Nom de la formule' });
+      const releve = saisie(o.releve, { maxlength: '60', placeholder: 'CANVA* 0423', 'aria-label': 'Intitulé sur le relevé bancaire' });
+      const promoPrix = saisie(o.promo ? o.promo.montant : '', { inputmode: 'decimal', 'aria-label': 'Prix en promo' }); const promoFin = saisie(o.promo ? o.promo.jusqu_au : '', { type: 'date', 'aria-label': 'Promo jusqu’au' }); const promoNom = saisie(o.promo ? o.promo.nom : '', { maxlength: '40', 'aria-label': 'Nom de la promo' });
+      const libMontant = h('span', { class: 'petit' }); const lignePack = champ('Durée du pack (années)', pack);
+      const accorder = () => { libMontant.textContent = formule.value === 'pack' ? 'Prix du pack' : formule.value === 'a-vie' ? 'Prix payé une fois' : 'Montant par période'; lignePack.hidden = formule.value !== 'pack'; };
+      formule.addEventListener('change', accorder); accorder();
+      const fichier = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/svg+xml', hidden: true, 'aria-label': `Logo de ${o.nom}` });
+      fichier.addEventListener('change', async () => { const f = fichier.files[0]; if (!f) return; try { const image = await logoReduit(f); await faire('/api/stack/logo', { id: o.id, image }, 'Logo enregistré.'); } catch (e) { bulle(e.message, true); } });
+      const enregistrer = () => faire('/api/stack/modifier', { id: o.id, nom: nom.value, site: site.value, admin: admin.value, phrase: phrase.value, type: type.value, categorie: categorie.value, usage: usage.value, domaine: domaine.value, notes: notes.value,
+        formule: formule.value, montant: montant.value, annees_pack: pack.value, prelevement: prelevement.value, debut: debut.value, statut: statut.value, plan: plan.value, releve: releve.value,
+        promo: promoFin.value && promoPrix.value !== '' ? { montant: promoPrix.value, jusqu_au: promoFin.value, nom: promoNom.value } : null }, `${nom.value || o.nom} est à jour.`).then((r) => { if (r) { etat.stackFiche = ''; pageOutils(); } });
+      const siennes = d.factures.filter((f) => f.outil === o.id);
+      return h('section', { class: 'carte pile' },
+        h('header', { class: 'etage' }, h('div', { class: 'stk-titre' }, logoOutil(o, 'grand'), h('div', null, h('h2', { class: 'stk-nom' }, o.nom), h('p', { class: 'petit' }, [o.hote, o.categorie_nom].filter(Boolean).join(' · ')))),
+          h('button', { class: 'bouton', type: 'button', onclick: () => { etat.stackFiche = ''; pageOutils(); } }, 'Retour à ma stack')),
+        h('div', { class: 'rangee' }, fichier,
+          h('button', { class: 'bouton', type: 'button', onclick: (e) => { e.currentTarget.disabled = true; faire('/api/stack/logos', { id: o.id }).then((r) => { if (r) bulle(r.trouves ? 'Logo officiel récupéré.' : 'Pas de logo trouvé pour ce site : importe une image.', !r.trouves); }); } }, 'Logo officiel'),
+          h('button', { class: 'bouton', type: 'button', onclick: () => fichier.click() }, 'Importer une image')),
+        h('h3', { class: 'wbn-sous' }, 'Général'),
+        h('div', { class: 'stk-deux' }, champ('Nom', nom), champ('Adresse web', site), champ('Ce que fait l’outil, en une ligne', phrase), champ('Adresse d’administration', admin), champ('C’est…', type), champ('Usage', categorie), champ('Je l’utilise', usage), L.domaines.length ? champ('Pour quelle entreprise', domaine) : null),
+        champ('Notes personnelles', notes),
+        h('h3', { class: 'wbn-sous' }, 'Tarif et abonnement'),
+        h('div', { class: 'stk-deux' }, champ('Formule', formule), h('label', { class: 'rubrique' }, libMontant, montant), lignePack, champ('Date d’un prélèvement', prelevement), champ('Abonné depuis (ou acheté le)', debut), champ('Statut', statut), champ('Nom de la formule', plan), champ('Intitulé sur le relevé bancaire', releve)),
+        h('p', { class: 'petit' }, 'Une seule date de prélèvement suffit : les suivantes sont calculées. Jamais de numéro de compte ni de carte ici.'),
+        h('details', null, h('summary', null, 'Promo de départ'), h('div', { class: 'stk-deux' }, champ('Prix en promo', promoPrix), champ('Jusqu’au', promoFin), champ('Nom', promoNom))),
+        o.abonnement ? h('p', { class: 'petit' }, `Sur les 12 prochains mois : ${euros(o.sur_12_mois)}.`) : null,
+        (o.anciens_tarifs || []).length ? h('p', { class: 'petit' }, `Anciens tarifs : ${o.anciens_tarifs.map((a) => `${euros(a.montant)} jusqu’au ${jourCourt(a.jusqu_au)}`).join(' · ')}`) : null,
+        h('div', { class: 'rangee' }, h('button', { class: 'bouton plein', type: 'button', onclick: enregistrer }, 'Enregistrer'),
+          h('button', { class: 'relire', type: 'button', onclick: () => faire('/api/stack/modifier', { id: o.id, archive: !o.archive }, o.archive ? 'Outil remis dans ta stack.' : 'Outil archivé : il reste dans tes archives.').then(() => { etat.stackFiche = ''; pageOutils(); }) }, o.archive ? 'Sortir des archives' : 'Archiver (fin de souscription)'),
+          h('button', { class: 'relire', type: 'button', onclick: () => { if (window.confirm(`Retirer ${o.nom} de ta stack ? Ses factures restent, et il est gardé dans les archives de ton Brain.`)) { etat.stackFiche = ''; faire('/api/stack/retirer', { id: o.id }, `${o.nom} est retiré.`); } } }, 'Retirer de ma stack')),
+        h('h3', { class: 'wbn-sous' }, `Factures (${siennes.length})`),
+        siennes.length ? h('p', { class: 'petit' }, `${siennes.length} facture(s), ${euros(siennes.reduce((s, f) => s + (f.montant || 0), 0))} au total. Tout est dans l’onglet Factures.`) : h('p', { class: 'petit' }, 'Aucune facture pour cet outil. Va dans l’onglet Factures → « Chercher dans mes mails ».'));
+    };
+
+    // ----- Ajouter à ma stack -----
+    const ajout = async () => {
+      const mode = ['catalogue', 'autre', 'app'].includes(etat.stackAjout) ? etat.stackAjout : 'catalogue';
+      const modes = h('div', { class: 'stk-onglets' }, [['catalogue', 'Catalogue'], ['autre', 'Autre outil'], ['app', 'Mon app']].map(([id, nom]) => h('button', { class: 'stk-onglet', type: 'button', 'aria-selected': String(id === mode), onclick: () => { etat.stackAjout = id; pageOutils(); } }, nom)));
+      let contenu;
+      if (mode === 'catalogue') {
+        const zone = h('div', { class: 'stk-grille' }); const q = saisie('', { type: 'search', placeholder: 'Canva, emailing, tunnel de vente…', 'aria-label': 'Chercher dans le catalogue' });
+        const montrer = async () => {
+          const r = await appel(`/api/stack/catalogue?q=${encodeURIComponent(q.value)}`);
+          zone.replaceChildren(...(r.outils.length ? r.outils.map((c) => h('article', { class: 'stk-carte' }, h('div', { class: 'stk-titre' }, logoOutil({ nom: c.nom, couleur: c.couleur }), h('div', null, h('div', { class: 'stk-nom-court' }, c.nom), h('div', { class: 'petit' }, c.site))),
+            h('p', { class: 'petit' }, c.phrase),
+            c.dans_la_stack ? h('span', { class: 'etiquette ok' }, 'Dans ma stack') : h('button', { class: 'bouton', type: 'button', onclick: async (e) => { e.currentTarget.disabled = true; try { const o = await appel('/api/stack/ajouter', { catalogue: c.slug }); bulle(`${o.nom} est dans ta stack. Renseigne son tarif.`); etat.stackAjout = false; etat.stackFiche = o.id; await pageOutils(); } catch (err) { bulle(err.message, true); e.currentTarget.disabled = false; } } }, 'Ajouter')))
+            : [h('p', { class: 'vide' }, 'Rien dans le catalogue. Passe par « Autre outil ».')]));
+        };
+        let minuteur; q.addEventListener('input', () => { clearTimeout(minuteur); minuteur = setTimeout(montrer, 200); });
+        await montrer(); contenu = [q, zone];
+      } else {
+        const nom = saisie('', { maxlength: '80', placeholder: mode === 'app' ? 'Le nom de ton app' : 'Le nom de l’outil', 'aria-label': 'Nom' }); const site = saisie('', { placeholder: 'son-site.com', 'aria-label': 'Adresse web' });
+        contenu = [h('div', { class: 'stk-deux' }, champ('Nom', nom), champ('Adresse web', site)),
+          h('div', null, h('button', { class: 'bouton plein', type: 'button', onclick: async (e) => { e.currentTarget.disabled = true; try { const o = await appel('/api/stack/ajouter', { nom: nom.value, site: site.value, type: mode === 'app' ? 'app' : 'outil' }); bulle(`${o.nom} est dans ta stack.`); etat.stackAjout = false; etat.stackFiche = o.id; await pageOutils(); } catch (err) { bulle(err.message, true); e.currentTarget.disabled = false; } } }, mode === 'app' ? 'Ajouter mon app' : 'Ajouter l’outil'))];
+      }
+      return h('section', { class: 'carte pile' }, h('header', { class: 'etage' }, h('h2', null, 'Ajouter à ma stack'), h('button', { class: 'bouton', type: 'button', onclick: () => { etat.stackAjout = false; pageOutils(); } }, 'Retour à ma stack')), modes, ...contenu);
+    };
+
+    // ----- Ma stack -----
+    const carteOutil = (o) => {
+      let prix;
+      if (o.abonnement) prix = h('div', { class: 'stk-prix' }, h('span', { class: 'petit' }, 'Prochain prélèvement'), h('span', { class: 'stk-montant' }, euros(o.prochain ? o.prochain.montant : o.prix), h('small', null, ` ${o.formule === 'pack' ? `pour ${o.annees_pack || 2} ans` : SUFFIXES[o.formule] || ''}`)),
+        h('span', { class: 'petit' }, o.prochain ? `${jourCourt(o.prochain.date)} · ${o.prochain.jours === 0 ? 'aujourd’hui' : `dans ${o.prochain.jours} j`}` : 'date à renseigner'), h('span', { class: 'petit' }, `${euros(o.sur_12_mois)} sur 12 mois`),
+        o.promo && o.promo.jusqu_au > new Date().toLocaleDateString('sv-SE') ? h('span', { class: 'etiquette accent' }, `Promo jusqu’au ${jourCourt(o.promo.jusqu_au)} → ${euros(o.montant)}`) : null);
+      else if (o.a_vie) prix = h('div', { class: 'stk-prix' }, h('span', { class: 'etiquette ok' }, 'Payé à vie'), o.montant ? h('span', { class: 'petit' }, euros(o.montant)) : null);
+      else if (o.formule === 'gratuit') prix = h('div', { class: 'stk-prix' }, h('span', { class: 'etiquette' }, 'Gratuit'));
+      else if (o.type === 'app') prix = h('div', { class: 'stk-prix' }, h('span', { class: 'etiquette' }, 'Mon app'));
+      else if (o.statut && o.statut !== 'actif') prix = h('div', { class: 'stk-prix' }, h('span', { class: 'etiquette retard' }, o.statut === 'pause' ? 'En pause' : 'Résilié'));
+      else prix = h('div', { class: 'stk-prix' }, h('button', { class: 'relire', type: 'button', onclick: () => { etat.stackFiche = o.id; pageOutils(); } }, 'Renseigner le tarif'));
+      const a = h('article', { class: 'stk-carte' },
+        h('div', { class: 'stk-titre' }, logoOutil(o), h('div', { class: 'stk-qui' }, h('div', { class: 'stk-nom-court' }, o.nom), h('div', { class: 'petit' }, o.hote || '')),
+          h('button', { class: `stk-coeur${o.favori ? ' oui' : ''}`, type: 'button', 'aria-pressed': String(Boolean(o.favori)), 'aria-label': o.favori ? `Retirer ${o.nom} des favoris` : `Mettre ${o.nom} en favori`, onclick: () => faire('/api/stack/modifier', { id: o.id, favori: !o.favori }) }, o.favori ? '♥' : '♡')),
+        h('p', { class: 'petit stk-phrase' }, o.phrase || 'Ajoute une description d’une ligne'),
+        h('div', { class: 'rangee' }, h('span', { class: 'etiquette' }, o.categorie_nom), o.usage === 'rarement' && o.abonnement ? h('span', { class: 'etiquette retard' }, 'Peu utilisé') : null, o.domaine ? h('span', { class: 'etiquette' }, (L.domaines.find((x) => x.id === o.domaine) || { nom: '' }).nom) : null),
+        prix,
+        h('div', { class: 'rangee' }, h('button', { class: 'relire', type: 'button', onclick: () => { etat.stackFiche = o.id; pageOutils(); } }, 'Modifier'), o.site ? h('a', { class: 'relire', href: o.site, target: '_blank', rel: 'noopener noreferrer' }, 'Ouvrir') : null));
+      a.style.setProperty('--teinte', o.couleur); return a;
+    };
+    const maStack = () => {
+      const actifs = d.outils.filter((o) => !o.archive);
+      const FILTRES = [['tout', 'Tout', () => true], ['abonnements', 'Abonnements', (o) => o.abonnement], ['a-vie', 'Payés à vie', (o) => o.a_vie], ['gratuits', 'Gratuits', (o) => o.formule === 'gratuit'], ['apps', 'Mes apps', (o) => o.type === 'app'], ['favoris', 'Favoris', (o) => o.favori], ['peu', 'Peu ou plus utilisés', (o) => o.usage === 'rarement' || (o.statut && o.statut !== 'actif')]];
+      const zone = h('div', { class: 'pile' }); const q = saisie(etat.stackRecherche || '', { type: 'search', placeholder: 'Rechercher un outil ou une app…', 'aria-label': 'Rechercher un outil' });
+      const cat = choix(L.categories, etat.stackCategorie, 'Filtrer par usage', 'Tous les usages');
+      const pastilles = h('div', { class: 'stk-pastilles', role: 'group', 'aria-label': 'Filtrer' });
+      const section = (titre, liste, note) => (liste.length ? h('section', { class: 'pile serre' }, h('h3', { class: 'wbn-sous' }, `${titre} (${liste.length})${note ? ` · ${note}` : ''}`), h('div', { class: 'stk-grille' }, liste.map(carteOutil))) : null);
+      const dessiner = () => {
+        const f = FILTRES.find((x) => x[0] === etat.stackFiltre) || FILTRES[0]; const n = q.value.trim().toLowerCase();
+        const garde = (o) => f[2](o) && (!cat.value || o.categorie === cat.value) && (!n || `${o.nom} ${o.hote} ${o.phrase || ''} ${o.categorie_nom}`.toLowerCase().includes(n));
+        pastilles.replaceChildren(...FILTRES.map(([id, nom, test]) => h('button', { class: 'stk-pastille', type: 'button', 'aria-pressed': String(id === f[0]), onclick: () => { etat.stackFiltre = id; dessiner(); } }, `${nom} `, h('b', null, String(actifs.filter(test).length)))));
+        const l = actifs.filter(garde); const tri = (a, b) => (a.prochain ? a.prochain.date : '9999').localeCompare(b.prochain ? b.prochain.date : '9999') || b.mensuel - a.mensuel;
+        const autres = l.filter((o) => !o.abonnement && !o.a_vie && o.formule !== 'gratuit' && o.type !== 'app');
+        const blocs = [section('Abonnements', l.filter((o) => o.abonnement).sort(tri), `${euros(l.reduce((s, o) => s + o.mensuel, 0))} par mois`), section('Payés à vie', l.filter((o) => o.a_vie)), section('Gratuits', l.filter((o) => o.formule === 'gratuit' && o.type !== 'app')),
+          section('Tarif à renseigner ou en pause', autres, 'Gratuit, abonnement ou payé à vie ?'), section('Mes apps', l.filter((o) => o.type === 'app' && !o.abonnement && !o.a_vie)), section('Archives', f[0] === 'tout' && !n && !cat.value ? d.outils.filter((o) => o.archive) : [])].filter(Boolean);
+        zone.replaceChildren(...(blocs.length ? blocs : [h('div', { class: 'carte' }, h('p', { class: 'vide' }, actifs.length ? 'Aucun outil ne correspond.' : 'Compose ta stack technique : ajoute les outils que tu utilises, leur coût et leurs factures.'), actifs.length ? null : h('button', { class: 'bouton plein', type: 'button', onclick: () => { etat.stackAjout = 'catalogue'; pageOutils(); } }, 'Ajouter mes outils'))]));
+      };
+      q.addEventListener('input', () => { etat.stackRecherche = q.value; dessiner(); }); cat.addEventListener('change', () => { etat.stackCategorie = cat.value; dessiner(); }); dessiner();
+      return [h('div', { class: 'grille g-4' }, tuile(euros(t.mensuel), 'Coût par mois', `${euros(t.annuel)} par an`), tuile(t.prochain ? euros(t.prochain.montant) : '—', 'Prochain prélèvement', prochain), tuile(String(actifs.filter((o) => o.type !== 'app').length), 'Outils', `${t.abonnements} abonnement(s) · ${t.a_vie} à vie · ${t.gratuits} gratuit(s)`), tuile(String(t.apps), 'Mes apps', 'Les apps que tu as créées')),
+        h('div', { class: 'stk-barre' }, q, cat, h('button', { class: 'bouton plein', type: 'button', onclick: () => { etat.stackAjout = 'catalogue'; pageOutils(); } }, 'Ajouter')),
+        pastilles,
+        d.sans_logo ? h('div', { class: 'stk-bandeau' }, h('span', null, `${d.sans_logo} outil(s) sans logo.`), h('button', { class: 'bouton', type: 'button', onclick: (e) => { e.currentTarget.disabled = true; e.currentTarget.textContent = 'Recherche…'; faire('/api/stack/logos', {}).then((r) => { if (r) bulle(r.trouves ? `${r.trouves} logo(s) récupéré(s).` : 'Aucun logo trouvé : importe une image depuis la fiche de l’outil.', !r.trouves); }); } }, 'Récupérer les logos officiels')) : null,
+        zone];
+    };
+
+    // ----- Coûts & abonnements -----
+    const barre = (part, couleur) => { const b = h('span', { class: 'stk-jauge' }, h('i')); b.firstChild.style.width = `${Math.max(2, Math.round(part * 100))}%`; if (couleur) b.firstChild.style.background = couleur; return b; };
+    const couts = () => {
+      const p = d.previsionnel; const maxP = Math.max(1, ...p.lignes.map((l) => l.total)); const charge = p.lignes.reduce((a, b) => (b.total > a.total ? b : a), p.lignes[0]);
+      const ouvert = p.lignes.find((l) => l.periode === etat.stackMois) || null;
+      const colonnes = h('div', { class: 'stk-colonnes' }, p.lignes.map((l) => { const c = h('button', { class: `stk-colonne${ouvert && ouvert.periode === l.periode ? ' choisie' : ''}`, type: 'button', title: `${moisLong(l.periode)} : ${euros(l.total)}`, 'aria-label': `${moisLong(l.periode)} : ${euros(l.total)}`, onclick: () => { etat.stackMois = etat.stackMois === l.periode ? '' : l.periode; pageOutils(); } }, h('i'), h('span', null, moisCourt(l.periode))); c.firstChild.style.height = `${Math.max(3, Math.round((l.total / maxP) * 100))}%`; return c; }));
+      const maxC = Math.max(1, ...d.par_categorie.map((c) => c.montant)); const abos = d.outils.filter((o) => o.abonnement).sort((a, b) => b.mensuel - a.mensuel); const maxO = Math.max(1, ...abos.map((o) => o.mensuel));
+      const maxD = Math.max(1, ...d.depenses.map((x) => Math.max(x.reel, x.prevu)));
+      return [h('div', { class: 'grille g-4' }, tuile(euros(t.mensuel), 'Par mois'), tuile(euros(t.sur_12_mois), 'Par an', '12 prochains mois, promos comprises'), tuile(String(t.abonnements), 'Abonnements', t.paye_a_vie ? `${euros(t.paye_a_vie)} déjà payés à vie` : ''), tuile(t.prochain ? euros(t.prochain.montant) : '—', 'Prochain prélèvement', prochain)),
+        h('div', { class: 'grille g-2' },
+          h('section', { class: 'carte' }, h('h2', null, 'Par usage'), d.par_categorie.length ? h('ul', { class: 'liste' }, d.par_categorie.map((c) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, c.nom), barre(c.montant / maxC, c.couleur)), h('b', null, euros(c.montant))))) : h('p', { class: 'vide' }, 'Aucun abonnement payant pour le moment.')),
+          h('section', { class: 'carte' }, h('h2', null, 'Par outil'), abos.length ? h('ul', { class: 'liste' }, abos.slice(0, 10).map((o) => h('li', { class: 'ligne' }, logoOutil(o, 'mini'), h('div', { class: 'corps' }, h('div', { class: 'titre' }, o.nom), barre(o.mensuel / maxO, o.couleur)), h('b', null, `${euros(o.mensuel)} / mois`)))) : h('p', { class: 'vide' }, 'Renseigne le tarif de tes outils dans « Ma stack ».'))),
+        h('section', { class: 'carte pile' }, h('h2', null, 'Prévisionnel des prélèvements'), h('p', { class: 'petit' }, `${euros(p.total)} sur 12 mois. Mois le plus chargé : ${moisLong(charge.periode)} (${euros(charge.total)}). Clique sur un mois pour voir le détail.`), colonnes,
+          ouvert ? h('div', null, h('h3', { class: 'wbn-sous' }, `${moisLong(ouvert.periode)} · ${euros(ouvert.total)}`), ouvert.postes.length ? h('ul', { class: 'liste' }, ouvert.postes.map((x) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, x.outil), h('div', { class: 'detail' }, jourCourt(x.date))), h('b', null, euros(x.montant))))) : h('p', { class: 'vide' }, 'Aucun prélèvement ce mois-là.')) : null,
+          p.sans_date.length ? h('p', { class: 'petit' }, `Sans date de prélèvement, donc absents du prévisionnel : ${p.sans_date.map((x) => `${x.outil} (${euros(x.mensuel)} / mois)`).join(', ')}.`) : null),
+        h('section', { class: 'carte pile' }, h('h2', null, '12 derniers mois'), h('p', { class: 'petit' }, 'Ce que disent tes factures, à côté du coût prévu.'),
+          h('ul', { class: 'liste' }, d.depenses.map((x) => h('li', { class: 'ligne' }, h('div', { class: 'stk-mois' }, moisLong(x.periode)), h('div', { class: 'corps' }, barre(x.reel / maxD), h('div', { class: 'detail' }, `Prévu : ${euros(x.prevu)}`)), h('b', null, euros(x.reel)))))),
+        h('section', { class: 'carte' }, h('h2', null, 'Mes abonnements'), abos.length ? h('ul', { class: 'liste' }, abos.map((o) => h('li', { class: 'ligne' }, logoOutil(o, 'mini'), h('div', { class: 'corps' }, h('div', { class: 'titre' }, o.nom), h('div', { class: 'detail' }, [L.formules.find((x) => x.id === o.formule).nom, o.plan, o.prochain ? `prochain prélèvement le ${jourCourt(o.prochain.date)}` : 'date à renseigner', o.releve ? `relevé : ${o.releve}` : ''].filter(Boolean).join(' · '))),
+          h('b', null, `${euros(o.mensuel)} / mois`), h('button', { class: 'relire', type: 'button', onclick: () => { etat.stackVue = 'stack'; etat.stackFiche = o.id; pageOutils(); } }, 'Modifier')))) : h('p', { class: 'vide' }, 'Aucun abonnement.'))];
+    };
+
+    // ----- Factures -----
+    const factures = () => {
+      const tous = [{ id: '', nom: 'À attribuer' }, ...d.outils.map((o) => ({ id: o.id, nom: o.nom }))];
+      const trouvees = etat.stackTrouvees; let recherche = null;
+      if (trouvees) {
+        const lignes = trouvees.trouvees.map((x) => {
+          const coche = h('input', { type: 'checkbox', disabled: x.deja, 'aria-label': `Récupérer ${x.nom_fichier}` }); coche.checked = !x.deja && Boolean(x.outil);
+          const outil = h('select', { class: 'champ mini', 'aria-label': 'Outil' }, tous.map((o) => h('option', { value: o.id }, o.nom))); outil.value = x.outil || '';
+          const mois = saisie(x.periode, { type: 'month', class: 'champ mini', 'aria-label': 'Mois' }); const montant = saisie(x.montant || '', { class: 'champ mini stk-etroit', inputmode: 'decimal', placeholder: '€', 'aria-label': 'Montant TTC' });
+          return { x, coche, outil, mois, montant, el: h('li', { class: 'ligne haut' }, coche, h('div', { class: 'corps' }, h('div', { class: 'titre' }, x.nom_fichier, x.deja ? h('span', { class: 'etiquette ok' }, 'Déjà récupérée') : null), h('div', { class: 'detail' }, `${x.de.replace(/<[^>]*>/g, '').trim()} · ${x.objet} · ${jourCourt(x.date)} · ${x.compte}`),
+            x.deja ? null : h('div', { class: 'bas' }, outil, mois, montant))) };
+        });
+        const prendre = h('button', { class: 'bouton plein', type: 'button', onclick: async () => {
+          const c = lignes.filter((l) => l.coche.checked).map((l) => ({ compte: l.x.compte, message: l.x.message, piece: l.x.piece, nom_fichier: l.x.nom_fichier, outil: l.outil.value, periode: l.mois.value, montant: l.montant.value }));
+          if (!c.length) { bulle('Coche au moins une facture.', true); return; }
+          prendre.disabled = true; prendre.textContent = 'Récupération…';
+          try { const r = await appel('/api/stack/factures/recuperer', { choix: c }); bulle(`${r.rangees.length} facture(s) rangée(s) dans ton Brain${r.ecartees.length ? `, ${r.ecartees.length} écartée(s) : ${r.ecartees.map((e) => e.raison).join(' ; ')}` : ''}.`, !r.rangees.length); etat.stackTrouvees = null; await pageOutils(); } catch (e) { bulle(e.message, true); prendre.disabled = false; prendre.textContent = 'Récupérer les factures cochées'; }
+        } }, 'Récupérer les factures cochées');
+        recherche = h('section', { class: 'carte pile' }, h('header', { class: 'etage' }, h('h2', null, `Trouvé dans tes mails (${trouvees.trouvees.length})`), h('button', { class: 'relire', type: 'button', onclick: () => { etat.stackTrouvees = null; pageOutils(); } }, 'Fermer')),
+          h('p', { class: 'petit' }, trouvees.comptes.length ? `Boîtes regardées : ${trouvees.comptes.join(', ')}. Rien n’est téléchargé tant que tu n’as pas cliqué sur « Récupérer ». Le montant est une proposition : relis-le.` : 'Aucune boîte mail n’est reliée à Jarvis. Relie-la dans Mails.'),
+          trouvees.erreurs.map((e) => h('p', { class: 'etiquette retard' }, `${e.compte} : ${e.message}`)),
+          lignes.length ? h('ul', { class: 'liste' }, lignes.map((l) => l.el)) : h('p', { class: 'vide' }, 'Aucune pièce jointe qui ressemble à une facture sur les 12 derniers mois.'),
+          lignes.some((l) => !l.x.deja) ? h('div', null, prendre) : null);
+      }
+      const chercher = h('button', { class: 'bouton plein', type: 'button', onclick: async () => { chercher.disabled = true; chercher.textContent = 'Je regarde tes mails…'; try { etat.stackTrouvees = await appel('/api/stack/factures/chercher'); await pageOutils(); } catch (e) { bulle(e.message, true); chercher.disabled = false; chercher.textContent = 'Chercher dans mes mails'; } } }, 'Chercher dans mes mails');
+      const depot = h('input', { type: 'file', accept: 'application/pdf,image/png,image/jpeg,image/webp', multiple: true, hidden: true, 'aria-label': 'Déposer des factures' });
+      depot.addEventListener('change', async () => {
+        let faites = 0;
+        for (const f of [...depot.files].slice(0, 20)) {
+          const m = /(20\d{2})[-_. ]?(0[1-9]|1[0-2])/.exec(f.name); const periode = m ? `${m[1]}-${m[2]}` : new Date(f.lastModified || Date.now()).toLocaleDateString('sv-SE').slice(0, 7);
+          try { const r = await fetch(`/api/stack/factures/deposer?${new URLSearchParams({ nom: f.name, periode })}`, { method: 'POST', headers: { 'x-brain-code': code, 'content-type': 'application/octet-stream' }, body: f }); const j = await r.json(); if (!r.ok) throw new Error(j.erreur || 'Dépôt refusé.'); faites += 1; } catch (e) { bulle(`${f.name} : ${e.message}`, true); }
+        }
+        if (faites) bulle(`${faites} facture(s) déposée(s). Attribue-les à un outil.`); await pageOutils();
+      });
+      const annees = [...new Set(d.factures.map((f) => f.periode.slice(0, 4)))].sort().reverse();
+      const an = h('select', { class: 'champ mini', 'aria-label': 'Année' }, h('option', { value: '' }, 'Toutes les années'), annees.map((a) => h('option', { value: a }, a))); an.value = annees.includes(etat.stackAn) ? etat.stackAn : '';
+      const quel = h('select', { class: 'champ mini', 'aria-label': 'Outil' }, h('option', { value: '*' }, 'Tous les outils'), tous.map((o) => h('option', { value: o.id }, o.nom))); quel.value = etat.stackQuel === undefined ? '*' : etat.stackQuel;
+      const q = saisie(etat.stackFactureQ || '', { type: 'search', placeholder: 'Retrouver une facture : outil, fournisseur, mois, montant…', 'aria-label': 'Retrouver une facture' });
+      const zone = h('div');
+      const dessiner = () => {
+        const n = q.value.trim().toLowerCase();
+        const l = d.factures.filter((f) => (!an.value || f.periode.startsWith(an.value)) && (quel.value === '*' || f.outil === quel.value) && (!n || `${f.outil_nom} ${f.fournisseur} ${f.nom_fichier} ${f.periode} ${moisLong(f.periode)} ${f.montant}`.toLowerCase().includes(n)));
+        zone.replaceChildren(h('p', { class: 'petit' }, `${l.length} facture(s) · ${euros(l.reduce((s, f) => s + (f.montant || 0), 0))}`),
+          l.length ? h('ul', { class: 'liste' }, l.map((f) => {
+            if (etat.stackFacture === f.id) {
+              const outil = h('select', { class: 'champ mini', 'aria-label': 'Outil' }, tous.map((o) => h('option', { value: o.id }, o.nom))); outil.value = f.outil || '';
+              const mois = saisie(f.periode, { type: 'month', class: 'champ mini', 'aria-label': 'Mois' }); const montant = saisie(f.montant || '', { class: 'champ mini stk-etroit', inputmode: 'decimal', 'aria-label': 'Montant TTC' });
+              return h('li', { class: 'ligne haut' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, f.nom_fichier), h('div', { class: 'bas' }, outil, mois, montant,
+                h('button', { class: 'bouton', type: 'button', onclick: () => { etat.stackFacture = ''; faire('/api/stack/factures/modifier', { id: f.id, outil: outil.value, periode: mois.value, montant: montant.value }, 'Facture mise à jour.'); } }, 'Enregistrer'), h('button', { class: 'relire', type: 'button', onclick: () => { etat.stackFacture = ''; dessiner(); } }, 'Annuler'))));
+            }
+            const o = d.outils.find((x) => x.id === f.outil);
+            return h('li', { class: 'ligne' }, o ? logoOutil(o, 'mini') : logoOutil({ nom: f.outil_nom || '?', couleur: '#94a3b8' }, 'mini'),
+              h('div', { class: 'corps' }, h('div', { class: 'titre' }, o ? o.nom : (f.outil_nom || 'À attribuer'), !f.outil ? h('span', { class: 'etiquette retard' }, 'À attribuer') : null), h('div', { class: 'detail' }, [moisLong(f.periode), f.nom_fichier, f.source === 'mail' ? 'reçue par mail' : 'déposée'].filter(Boolean).join(' · '))),
+              h('b', null, f.montant ? euros(f.montant) : '—'),
+              h('span', { class: 'actions' }, f.a_un_fichier ? h('a', { class: 'relire', href: `/api/stack/facture?id=${encodeURIComponent(f.id)}&code=${code}`, target: '_blank', rel: 'noopener noreferrer' }, 'Ouvrir') : null,
+                h('button', { class: 'relire', type: 'button', onclick: () => { etat.stackFacture = f.id; dessiner(); } }, 'Modifier'),
+                h('button', { class: 'relire', type: 'button', onclick: () => { if (window.confirm(`Retirer ${f.nom_fichier} de la liste ? Le fichier est gardé dans les archives de ton Brain.`)) faire('/api/stack/factures/retirer', { id: f.id }, 'Facture retirée.'); } }, 'Retirer')));
+          })) : h('p', { class: 'vide' }, d.factures.length ? 'Aucune facture ne correspond.' : 'Aucune facture pour le moment. Clique sur « Chercher dans mes mails » : Jarvis retrouve celles que tu as reçues.'));
+      };
+      an.addEventListener('change', () => { etat.stackAn = an.value; dessiner(); }); quel.addEventListener('change', () => { etat.stackQuel = quel.value; dessiner(); }); q.addEventListener('input', () => { etat.stackFactureQ = q.value; dessiner(); }); dessiner();
+      return [h('div', { class: 'rangee' }, chercher, depot, h('button', { class: 'bouton', type: 'button', onclick: () => depot.click() }, 'Déposer des factures'), h('span', { class: 'petit' }, 'Les factures sont rangées dans ton Brain, par année.')), recherche,
+        h('section', { class: 'carte pile' }, h('h2', null, 'Mes factures'), h('div', { class: 'stk-barre' }, q, an, quel), zone)];
+    };
+
+    // ----- Audit -----
+    const NIVEAUX = { alerte: ['Alerte', 'danger'], surveiller: ['À surveiller', 'retard'], economie: ['Économie possible', 'accent'], 'a-faire': ['À faire', ''], info: ['À savoir', ''], bien: ['Bien', 'ok'] };
+    const auditVue = async () => {
+      const a = await appel('/api/stack/audit');
+      const ca = saisie(a.chiffre_affaires || '', { inputmode: 'decimal', placeholder: '0', 'aria-label': 'Ton chiffre d’affaires mensuel en euros' });
+      const jauge = h('div', { class: `stk-score${a.score >= 80 ? ' bon' : a.score >= 60 ? ' moyen' : ' bas'}` }, h('b', null, String(a.score)), h('span', null, '/ 100'));
+      return [h('div', { class: 'grille g-2' },
+        h('section', { class: 'carte pile' }, h('h2', null, 'Santé de ta stack technique'), jauge, h('p', { class: 'petit' }, 'Le score baisse avec les doublons payants, les outils payés mais peu utilisés, et une stack trop lourde pour ton chiffre d’affaires.')),
+        h('section', { class: 'carte pile' }, h('h2', null, 'Ton repère'), champ('Ton chiffre d’affaires mensuel (€)', ca), h('div', null, h('button', { class: 'bouton', type: 'button', onclick: () => faire('/api/stack/chiffre-affaires', { montant: ca.value }, 'Repère mis à jour.') }, 'Enregistrer')),
+          h('div', { class: 'paire' }, h('span', null, 'Stack / mois'), h('span', null, euros(a.mensuel))), h('div', { class: 'paire' }, h('span', null, 'Budget repère (10 %)'), h('span', null, a.chiffre_affaires ? euros(a.budget) : '—')), h('div', { class: 'paire' }, h('span', null, 'Marge'), h('span', null, a.chiffre_affaires ? euros(a.marge) : '—')),
+          a.economie_possible ? h('div', { class: 'paire' }, h('span', null, 'Économie possible'), h('span', null, `${euros(a.economie_possible)} / mois`)) : null)),
+        h('section', { class: 'carte' }, h('h2', null, 'Constats'), h('ul', { class: 'liste' }, a.constats.map((c) => h('li', { class: 'ligne haut' }, h('span', { class: `etiquette ${NIVEAUX[c.niveau][1]}` }, NIVEAUX[c.niveau][0]), h('div', { class: 'corps' }, h('div', { class: 'titre' }, c.titre), h('div', { class: 'detail' }, c.detail))))))];
+    };
+
+    // ----- Connexions : ce qui est branché à l'assistant, et les applis du registre -----
+    const connexions = async () => {
+      const [r, applis] = await Promise.all([appel('/api/registre'), appel('/api/applis')]);
+      const classe = (e) => (e === 'connecte' ? 'ok' : e === 'expire' ? 'danger' : '');
+      return [h('div', { class: 'grille g-2' },
         h('section', { class: 'carte' }, h('h2', null, 'Outils connectés'), r.outils.length ? h('ul', { class: 'liste' }, r.outils.map((o) => h('li', { class: 'ligne' },
           h('div', { class: 'corps' }, h('div', { class: 'titre' }, o.nom), h('div', { class: 'detail' }, o.sert_a || o['sert-a'] || '')), h('span', { class: `etiquette ${classe(o.etat)}` }, o.etat === 'connecte' ? 'Connecté' : o.etat === 'expire' ? 'Expiré' : 'À finir'))))
           : h('p', { class: 'vide' }, 'Aucun outil connecté. Dis à ton assistant : « connecte mes outils ».')),
         h('section', { class: 'carte' }, h('h2', null, 'Applis'), applis.length ? h('ul', { class: 'liste' }, applis.map((a) => h('li', { class: 'ligne' },
           h('div', { class: 'corps' }, h('div', { class: 'titre' }, a.titre), h('div', { class: 'detail' }, [a.plateforme, a.statut, a.cout_mensuel ? `${fr(a.cout_mensuel)} € / mois` : ''].filter(Boolean).join(' · '))),
           a.adresse ? h('a', { class: 'lien', href: a.adresse, target: '_blank', rel: 'noopener noreferrer' }, 'Ouvrir') : null)))
-          : h('p', { class: 'vide' }, 'Aucune appli enregistrée. Le registre des applis fait partie du pack ERP.'))));
+          : h('p', { class: 'vide' }, 'Aucune appli enregistrée. Le registre des applis fait partie du pack ERP.')))];
+    };
+
+    const ouverte = d.outils.find((o) => o.id === etat.stackFiche);
+    if (vue === 'stack' && ouverte) corps = [fiche(ouverte)];
+    else if (vue === 'stack' && etat.stackAjout) corps = [await ajout()];
+    else if (vue === 'stack') corps = maStack();
+    else if (vue === 'couts') corps = couts();
+    else if (vue === 'factures') corps = factures();
+    else if (vue === 'audit') corps = await auditVue();
+    else corps = await connexions();
+    scene().replaceChildren(...[entete('Mes outils', 'Ta stack technique : les outils que tu utilises et les apps que tu as créées, leur coût, tes factures et l’audit pour éviter les doublons.'), onglets, ...corps].filter(Boolean));
   }
 
   // ---------- Confiance : ses règles, et ce que l'assistant a fait dans ses applications ----------

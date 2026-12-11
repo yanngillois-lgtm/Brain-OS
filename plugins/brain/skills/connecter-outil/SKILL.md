@@ -42,3 +42,12 @@ Lis `05_registre/outils.md` et présente : chaque outil avec son état (✅ conn
 ## Le suivi
 
 Le pouls et le check signalent une session expirée (`brain outils regler "<Outil>" --etat expire` quand une commande échoue pour cette raison). Reconnexion : relance la commande de connexion, elle se reconnecte dans son navigateur.
+
+## La stack technique (onglets « Ma stack », « Coûts », « Factures », « Audit » de la page Outils)
+
+Connecter un outil à l'assistant et le suivre dans la stack sont deux choses : la stack dit ce que la personne utilise et ce que ça lui coûte.
+
+- `brain stack` : ses outils, leur coût par mois, le prochain prélèvement. `brain stack audit` : le score, les doublons payants, les outils payés pour rien.
+- `brain stack catalogue <mot>` puis `brain stack ajouter --catalogue <slug> --formule mensuel --montant 12 --prelevement 2026-12-15 --usage semaine` pour ajouter un outil connu ; `--nom … --site …` pour un autre. Un montant ou une date que tu ne connais pas se demande, il ne s'invente pas.
+- `brain stack factures` liste les factures repérées dans ses boîtes mail reliées, sans rien télécharger. Les ranger dans le Brain se fait par elle, dans l'onglet Factures (« Récupérer ») : jamais par toi.
+- Jamais de numéro de compte ni de carte dans une fiche d'outil : seulement l'intitulé du relevé.

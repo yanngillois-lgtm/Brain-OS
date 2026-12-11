@@ -29,6 +29,8 @@ import { lister as listerRelances, regler as reglerRelances, repondre as repondr
 import { archiverWebinaire, creerWebinaire, delierWebinaire, directWebinaire, effacerDonneesWebinaire, essaiMailWebinaire, etatWebinaires, inscritsWebinaire, lienWebinaire, modifierWebinaire, regieWebinaire, reglerWebinaire, relierWebinaire, retirerInscritWebinaire, verserInscrits } from '../lib/webinaires.mjs';
 import { ajouterContact, etatContacts, listerContacts, modifierContact, rendezVousDuContact, retirerContact, synchroniserContactsCockpits } from '../lib/contacts.mjs';
 import { poserLogo, reglerIdentite, retirerLogo } from '../lib/identites.mjs';
+import { CATEGORIES as CATEGORIES_STACK, ajouterOutil, audit as auditStack, chercherCatalogue, etatStack, lireStack, modifierOutil, poserLogoOutil, recupererLogos, reglerChiffreAffaires, retirerOutil } from '../lib/stack.mjs';
+import { chercherFactures, deposerFacture, fichierFacture, modifierFacture, recupererFactures, retirerFacture } from '../lib/stack-factures.mjs';
 import { ajouterCockpit, etatCockpits, listerCockpits, retirerCockpit, synchroniserAgendasCockpits, vueDirigeant } from '../lib/cockpits.mjs';
 import { clientConfigure, deconnecter as deconnecterGoogle, demarrerConnexion, enregistrerClient, listerComptes, reglerCompte } from '../lib/google.mjs';
 import { annulerEvenement, conflits, creerEvenement, modifierEvenement, creneaux, deplacerEvenement, etatAgendas, evenements, suivreCalendrier, synchroniserTousLesAgendas } from '../lib/agenda.mjs';
@@ -385,6 +387,15 @@ async function api(req, res, url) {
       if (!v) throw new ErreurBrain('Vue introuvable.');
       return repondre(res, 200, calculerVue(v));
     }
+    // La stack technique : outils, coûts, factures, audit.
+    if (chemin === '/api/stack') return repondre(res, 200, etatStack(brain));
+    if (chemin === '/api/stack/audit') return repondre(res, 200, auditStack(brain));
+    if (chemin === '/api/stack/catalogue') {
+      const miens = lireStack(brain).outils.filter((o) => !o.archive);
+      return repondre(res, 200, { outils: chercherCatalogue(url.searchParams.get('q') || '').map((c) => ({ ...c, couleur: (CATEGORIES_STACK.find((x) => x.id === c.categorie) || { couleur: '#94a3b8' }).couleur, dans_la_stack: miens.some((o) => o.catalogue === c.slug) })) });
+    }
+    if (chemin === '/api/stack/factures/chercher') return repondre(res, 200, await chercherFactures(brain));
+    if (chemin === '/api/stack/facture') { const f = fichierFacture(brain, url.searchParams.get('id') || ''); return envoyerFichier(req, res, f.chemin, f.type); }
     if (chemin === '/api/applis') return repondre(res, 200, lireApplis());
     if (chemin === '/api/maj') return repondre(res, 200, pageMaj());
     if (chemin === '/api/packs') return repondre(res, 200, listerPacks(brain));
@@ -480,6 +491,11 @@ async function api(req, res, url) {
     const m = await recevoirMedia(brain, p.get('entreprise') || '', req, { nom: String(p.get('nom') || 'media').slice(0, 160), ext: String(p.get('ext') || '').toLowerCase(), origine: p.get('origine') === 'enregistrement' ? 'enregistrement' : 'import', taille: Number(req.headers['content-length']) || 0, declinaison: /^dc-\d+$/.test(p.get('contenu') || '') ? p.get('contenu') : '' });
     return repondre(res, 200, m);
   }
+  // Une facture déposée à la main : un PDF ou une image, 10 Mo au plus.
+  if (chemin === '/api/stack/factures/deposer') {
+    const p = url.searchParams;
+    return repondre(res, 200, deposerFacture(brain, await lireCorps(req, 10 * 1024 * 1024), { nom: String(p.get('nom') || 'facture').slice(0, 200), outil: p.get('outil') || '', periode: p.get('periode') || undefined, montant: p.get('montant') || 0 }));
+  }
   const corps = await lireJsonCorps(req);
   if (chemin === '/api/demande') {
     const texte = String(corps.texte || '').trim();
@@ -517,6 +533,16 @@ async function api(req, res, url) {
   }
   // Les cockpits : chaque geste part d'un clic de la personne ; la clé est collée ici, jamais dans la conversation.
   if (chemin === '/api/dirigeant/actualiser') { await etatCockpits(brain, {}); return repondre(res, 200, { ...vueDirigeant(brain), cockpits: listerCockpits(brain) }); }
+  // La stack technique.
+  if (chemin === '/api/stack/ajouter') return repondre(res, 200, await ajouterOutil(brain, corps));
+  if (chemin === '/api/stack/modifier') return repondre(res, 200, modifierOutil(brain, String(corps.id || ''), corps));
+  if (chemin === '/api/stack/retirer') return repondre(res, 200, retirerOutil(brain, String(corps.id || '')));
+  if (chemin === '/api/stack/logo') return repondre(res, 200, poserLogoOutil(brain, String(corps.id || ''), String(corps.image || '')));
+  if (chemin === '/api/stack/logos') return repondre(res, 200, await recupererLogos(brain, String(corps.id || '')));
+  if (chemin === '/api/stack/chiffre-affaires') return repondre(res, 200, reglerChiffreAffaires(brain, corps.montant));
+  if (chemin === '/api/stack/factures/recuperer') return repondre(res, 200, await recupererFactures(brain, corps.choix));
+  if (chemin === '/api/stack/factures/modifier') return repondre(res, 200, modifierFacture(brain, String(corps.id || ''), corps));
+  if (chemin === '/api/stack/factures/retirer') return repondre(res, 200, retirerFacture(brain, String(corps.id || '')));
   // L'identité d'une entreprise (logo, couleur, sigle, phrase, site) : elle vit dans sa charte.
   if (chemin === '/api/entreprises/identite') { const c = {}; for (const k of ['couleur', 'sigle', 'phrase', 'site']) if (typeof corps[k] === 'string') c[k] = corps[k]; return repondre(res, 200, reglerIdentite(brain, String(corps.domaine || ''), c)); }
   if (chemin === '/api/entreprises/logo') return repondre(res, 200, poserLogo(brain, String(corps.domaine || ''), String(corps.image || '')));
@@ -688,7 +714,7 @@ const serveur = http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://127.0.0.1:${port}`);
     if (url.pathname.startsWith('/api/')) {
       if (req.headers.origin && !origines.has(req.headers.origin)) return refuser(res, 403, 'Origine refusée.');
-      const lecture = req.method === 'GET' && url.pathname === '/api/croissance/media' && memeCode(url.searchParams.get('code'));
+      const lecture = req.method === 'GET' && ['/api/croissance/media', '/api/stack/facture'].includes(url.pathname) && memeCode(url.searchParams.get('code'));
       if (!lecture && !memeCode(req.headers['x-brain-code'])) return refuser(res, 401, 'Code d\'accès manquant ou périmé. Rouvre le lien affiché au lancement de l\'interface.');
       return await api(req, res, url);
     }

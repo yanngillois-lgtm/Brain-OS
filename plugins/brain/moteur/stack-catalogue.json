@@ -1,0 +1,918 @@
+{
+ "outils": [
+  {
+   "nom": "ChatGPT",
+   "site": "chatgpt.com",
+   "phrase": "Assistant IA pour écrire, analyser et créer",
+   "categorie": "ia",
+   "fonctions": [
+    "chat_ia"
+   ]
+  },
+  {
+   "nom": "Claude",
+   "site": "claude.ai",
+   "phrase": "Assistant IA pour rédiger, coder et analyser des documents",
+   "categorie": "ia",
+   "fonctions": [
+    "chat_ia"
+   ]
+  },
+  {
+   "nom": "Gemini",
+   "site": "gemini.google.com",
+   "phrase": "Assistant IA de Google, relié à ses applications",
+   "categorie": "ia",
+   "fonctions": [
+    "chat_ia"
+   ]
+  },
+  {
+   "nom": "Le Chat",
+   "site": "chat.mistral.ai",
+   "phrase": "Assistant IA français de Mistral",
+   "categorie": "ia",
+   "fonctions": [
+    "chat_ia"
+   ]
+  },
+  {
+   "nom": "Perplexity",
+   "site": "perplexity.ai",
+   "phrase": "Recherche sur le web avec réponses IA sourcées",
+   "categorie": "ia",
+   "fonctions": [
+    "chat_ia"
+   ]
+  },
+  {
+   "nom": "Midjourney",
+   "site": "midjourney.com",
+   "phrase": "Images artistiques générées par IA",
+   "categorie": "ia",
+   "fonctions": [
+    "image_ia"
+   ]
+  },
+  {
+   "nom": "Leonardo",
+   "site": "leonardo.ai",
+   "phrase": "Images et visuels générés par IA",
+   "categorie": "ia",
+   "fonctions": [
+    "image_ia"
+   ]
+  },
+  {
+   "nom": "ElevenLabs",
+   "site": "elevenlabs.io",
+   "phrase": "Voix off et clonage de voix par IA",
+   "categorie": "ia",
+   "fonctions": [
+    "voix_ia"
+   ]
+  },
+  {
+   "nom": "HeyGen",
+   "site": "heygen.com",
+   "phrase": "Vidéos présentées par un avatar IA",
+   "categorie": "video",
+   "fonctions": [
+    "video_ia"
+   ]
+  },
+  {
+   "nom": "Runway",
+   "site": "runwayml.com",
+   "phrase": "Génération et retouche vidéo par IA",
+   "categorie": "video",
+   "fonctions": [
+    "video_ia"
+   ]
+  },
+  {
+   "nom": "Cursor",
+   "site": "cursor.com",
+   "phrase": "Éditeur de code assisté par IA",
+   "categorie": "ia",
+   "fonctions": [
+    "code"
+   ]
+  },
+  {
+   "nom": "Lovable",
+   "site": "lovable.dev",
+   "phrase": "Créer une app web en la décrivant",
+   "categorie": "site",
+   "fonctions": [
+    "code_ia"
+   ]
+  },
+  {
+   "nom": "Bolt",
+   "site": "bolt.new",
+   "phrase": "Créer une app web en la décrivant",
+   "categorie": "site",
+   "fonctions": [
+    "code_ia"
+   ]
+  },
+  {
+   "nom": "Base44",
+   "site": "base44.com",
+   "phrase": "Construire une application complète avec l’IA",
+   "categorie": "site",
+   "fonctions": [
+    "code_ia"
+   ]
+  },
+  {
+   "nom": "Replit",
+   "site": "replit.com",
+   "phrase": "Coder et mettre en ligne une app depuis le navigateur",
+   "categorie": "site",
+   "fonctions": [
+    "code_ia",
+    "hebergement"
+   ]
+  },
+  {
+   "nom": "Canva",
+   "site": "canva.com",
+   "phrase": "Visuels, présentations et vidéos courtes",
+   "categorie": "design",
+   "fonctions": [
+    "design"
+   ]
+  },
+  {
+   "nom": "Figma",
+   "site": "figma.com",
+   "phrase": "Maquettes et design d’interfaces",
+   "categorie": "design",
+   "fonctions": [
+    "design"
+   ]
+  },
+  {
+   "nom": "Adobe Express",
+   "site": "adobe.com/express",
+   "phrase": "Visuels et vidéos rapides",
+   "categorie": "design",
+   "fonctions": [
+    "design"
+   ]
+  },
+  {
+   "nom": "CapCut",
+   "site": "capcut.com",
+   "phrase": "Montage vidéo rapide pour les réseaux",
+   "categorie": "video",
+   "fonctions": [
+    "montage"
+   ]
+  },
+  {
+   "nom": "Descript",
+   "site": "descript.com",
+   "phrase": "Montage vidéo et audio en modifiant le texte",
+   "categorie": "video",
+   "fonctions": [
+    "montage",
+    "transcription"
+   ]
+  },
+  {
+   "nom": "YouTube Studio",
+   "site": "studio.youtube.com",
+   "phrase": "Gérer ta chaîne et tes vidéos YouTube",
+   "categorie": "video",
+   "fonctions": [
+    "analytics"
+   ]
+  },
+  {
+   "nom": "Systeme.io",
+   "site": "systeme.io",
+   "phrase": "Tunnels, emails, formations et paiements tout-en-un",
+   "categorie": "site",
+   "fonctions": [
+    "tunnel",
+    "emailing",
+    "formation",
+    "paiement"
+   ]
+  },
+  {
+   "nom": "Kajabi",
+   "site": "kajabi.com",
+   "phrase": "Formations, tunnels et emails tout-en-un",
+   "categorie": "site",
+   "fonctions": [
+    "tunnel",
+    "emailing",
+    "formation",
+    "paiement"
+   ]
+  },
+  {
+   "nom": "Learnybox",
+   "site": "learnybox.com",
+   "phrase": "Formations, tunnels et emails tout-en-un",
+   "categorie": "site",
+   "fonctions": [
+    "tunnel",
+    "emailing",
+    "formation",
+    "paiement"
+   ]
+  },
+  {
+   "nom": "Podia",
+   "site": "podia.com",
+   "phrase": "Formations et produits numériques",
+   "categorie": "site",
+   "fonctions": [
+    "formation",
+    "emailing",
+    "paiement"
+   ]
+  },
+  {
+   "nom": "WordPress",
+   "site": "wordpress.com",
+   "phrase": "Site et blog personnalisables",
+   "categorie": "site",
+   "fonctions": [
+    "site"
+   ]
+  },
+  {
+   "nom": "Webflow",
+   "site": "webflow.com",
+   "phrase": "Sites sur mesure sans coder",
+   "categorie": "site",
+   "fonctions": [
+    "site"
+   ]
+  },
+  {
+   "nom": "Wix",
+   "site": "wix.com",
+   "phrase": "Création de site par glisser-déposer",
+   "categorie": "site",
+   "fonctions": [
+    "site"
+   ]
+  },
+  {
+   "nom": "Framer",
+   "site": "framer.com",
+   "phrase": "Sites vitrines animés sans coder",
+   "categorie": "site",
+   "fonctions": [
+    "site"
+   ]
+  },
+  {
+   "nom": "Shopify",
+   "site": "shopify.com",
+   "phrase": "Boutique en ligne",
+   "categorie": "site",
+   "fonctions": [
+    "site",
+    "paiement"
+   ]
+  },
+  {
+   "nom": "Hostinger",
+   "site": "hostinger.com",
+   "phrase": "Hébergement web et noms de domaine",
+   "categorie": "infra",
+   "fonctions": [
+    "hebergement"
+   ]
+  },
+  {
+   "nom": "Vercel",
+   "site": "vercel.com",
+   "phrase": "Mise en ligne de sites et d’apps",
+   "categorie": "infra",
+   "fonctions": [
+    "hebergement"
+   ]
+  },
+  {
+   "nom": "Netlify",
+   "site": "netlify.com",
+   "phrase": "Mise en ligne de sites et d’apps",
+   "categorie": "infra",
+   "fonctions": [
+    "hebergement"
+   ]
+  },
+  {
+   "nom": "GitHub",
+   "site": "github.com",
+   "phrase": "Code de tes projets et historique des versions",
+   "categorie": "site",
+   "fonctions": [
+    "code"
+   ]
+  },
+  {
+   "nom": "Supabase",
+   "site": "supabase.com",
+   "phrase": "Base de données et connexion pour tes apps",
+   "categorie": "database",
+   "fonctions": [
+    "base_donnees"
+   ]
+  },
+  {
+   "nom": "Firebase",
+   "site": "firebase.google.com",
+   "phrase": "Base de données et services pour apps",
+   "categorie": "database",
+   "fonctions": [
+    "base_donnees"
+   ]
+  },
+  {
+   "nom": "Hetzner",
+   "site": "hetzner.com",
+   "phrase": "Serveurs VPS et cloud",
+   "categorie": "infra",
+   "fonctions": [
+    "serveur"
+   ]
+  },
+  {
+   "nom": "OVHcloud",
+   "site": "ovhcloud.com",
+   "phrase": "Serveurs VPS, cloud et noms de domaine",
+   "categorie": "infra",
+   "fonctions": [
+    "serveur",
+    "hebergement"
+   ]
+  },
+  {
+   "nom": "Docker",
+   "site": "docker.com",
+   "phrase": "Conteneurs pour faire tourner tes apps partout",
+   "categorie": "infra",
+   "fonctions": [
+    "serveur"
+   ]
+  },
+  {
+   "nom": "OpenAI API",
+   "site": "platform.openai.com",
+   "phrase": "Modèles GPT à brancher dans tes apps",
+   "categorie": "llm",
+   "fonctions": [
+    "llm_api"
+   ]
+  },
+  {
+   "nom": "Anthropic API",
+   "site": "console.anthropic.com",
+   "phrase": "Modèles Claude à brancher dans tes apps",
+   "categorie": "llm",
+   "fonctions": [
+    "llm_api"
+   ]
+  },
+  {
+   "nom": "Mistral AI",
+   "site": "console.mistral.ai",
+   "phrase": "Modèles d’IA français à brancher dans tes apps",
+   "categorie": "llm",
+   "fonctions": [
+    "llm_api"
+   ]
+  },
+  {
+   "nom": "Brevo",
+   "site": "brevo.com",
+   "phrase": "Emailing, SMS et automatisations marketing",
+   "categorie": "emailing",
+   "fonctions": [
+    "emailing"
+   ]
+  },
+  {
+   "nom": "Mailchimp",
+   "site": "mailchimp.com",
+   "phrase": "Emailing et newsletters",
+   "categorie": "emailing",
+   "fonctions": [
+    "emailing"
+   ]
+  },
+  {
+   "nom": "MailerLite",
+   "site": "mailerlite.com",
+   "phrase": "Emailing et newsletters",
+   "categorie": "emailing",
+   "fonctions": [
+    "emailing"
+   ]
+  },
+  {
+   "nom": "Kit",
+   "site": "kit.com",
+   "phrase": "Newsletters et séquences pour créateurs",
+   "categorie": "emailing",
+   "fonctions": [
+    "emailing"
+   ]
+  },
+  {
+   "nom": "Beehiiv",
+   "site": "beehiiv.com",
+   "phrase": "Newsletter avec monétisation",
+   "categorie": "emailing",
+   "fonctions": [
+    "emailing"
+   ]
+  },
+  {
+   "nom": "Zapier",
+   "site": "zapier.com",
+   "phrase": "Relier tes applications sans coder",
+   "categorie": "automatisation",
+   "fonctions": [
+    "automatisation"
+   ]
+  },
+  {
+   "nom": "Make",
+   "site": "make.com",
+   "phrase": "Scénarios d’automatisation visuels",
+   "categorie": "automatisation",
+   "fonctions": [
+    "automatisation"
+   ]
+  },
+  {
+   "nom": "n8n",
+   "site": "n8n.io",
+   "phrase": "Automatisations, hébergeables chez toi",
+   "categorie": "automatisation",
+   "fonctions": [
+    "automatisation"
+   ]
+  },
+  {
+   "nom": "Stripe",
+   "site": "dashboard.stripe.com",
+   "phrase": "Encaisser des paiements en ligne",
+   "categorie": "paiement",
+   "fonctions": [
+    "paiement"
+   ]
+  },
+  {
+   "nom": "PayPal",
+   "site": "paypal.com",
+   "phrase": "Paiements en ligne",
+   "categorie": "paiement",
+   "fonctions": [
+    "paiement"
+   ]
+  },
+  {
+   "nom": "Calendly",
+   "site": "calendly.com",
+   "phrase": "Prise de rendez-vous en ligne",
+   "categorie": "organisation",
+   "fonctions": [
+    "agenda"
+   ]
+  },
+  {
+   "nom": "Cal.com",
+   "site": "cal.com",
+   "phrase": "Prise de rendez-vous en ligne",
+   "categorie": "organisation",
+   "fonctions": [
+    "agenda"
+   ]
+  },
+  {
+   "nom": "Google Agenda",
+   "site": "calendar.google.com",
+   "phrase": "Agenda en ligne",
+   "categorie": "organisation",
+   "fonctions": []
+  },
+  {
+   "nom": "Notion",
+   "site": "notion.so",
+   "phrase": "Notes, wikis et gestion de projets",
+   "categorie": "organisation",
+   "fonctions": [
+    "docs",
+    "projet"
+   ]
+  },
+  {
+   "nom": "Obsidian",
+   "site": "obsidian.md",
+   "phrase": "Second cerveau en notes Markdown",
+   "categorie": "organisation",
+   "fonctions": [
+    "docs"
+   ]
+  },
+  {
+   "nom": "Google Docs",
+   "site": "docs.google.com/document",
+   "phrase": "Documents en ligne",
+   "categorie": "organisation",
+   "fonctions": [
+    "docs"
+   ]
+  },
+  {
+   "nom": "Google Sheets",
+   "site": "docs.google.com/spreadsheets",
+   "phrase": "Tableurs en ligne",
+   "categorie": "organisation",
+   "fonctions": [
+    "tableur"
+   ]
+  },
+  {
+   "nom": "Google Forms",
+   "site": "docs.google.com/forms",
+   "phrase": "Formulaires et questionnaires",
+   "categorie": "organisation",
+   "fonctions": [
+    "formulaire"
+   ]
+  },
+  {
+   "nom": "Airtable",
+   "site": "airtable.com",
+   "phrase": "Base de données facile, façon tableur",
+   "categorie": "organisation",
+   "fonctions": [
+    "tableur"
+   ]
+  },
+  {
+   "nom": "Trello",
+   "site": "trello.com",
+   "phrase": "Tâches en tableaux façon kanban",
+   "categorie": "organisation",
+   "fonctions": [
+    "projet"
+   ]
+  },
+  {
+   "nom": "Asana",
+   "site": "asana.com",
+   "phrase": "Gestion de projets et de tâches",
+   "categorie": "organisation",
+   "fonctions": [
+    "projet"
+   ]
+  },
+  {
+   "nom": "ClickUp",
+   "site": "clickup.com",
+   "phrase": "Projets, tâches et documents",
+   "categorie": "organisation",
+   "fonctions": [
+    "projet",
+    "docs"
+   ]
+  },
+  {
+   "nom": "Tally",
+   "site": "tally.so",
+   "phrase": "Formulaires simples et gratuits",
+   "categorie": "organisation",
+   "fonctions": [
+    "formulaire"
+   ]
+  },
+  {
+   "nom": "Typeform",
+   "site": "typeform.com",
+   "phrase": "Formulaires conversationnels",
+   "categorie": "organisation",
+   "fonctions": [
+    "formulaire"
+   ]
+  },
+  {
+   "nom": "Google Drive",
+   "site": "drive.google.com",
+   "phrase": "Stockage et partage de fichiers",
+   "categorie": "stockage",
+   "fonctions": [
+    "stockage"
+   ]
+  },
+  {
+   "nom": "Dropbox",
+   "site": "dropbox.com",
+   "phrase": "Stockage et partage de fichiers",
+   "categorie": "stockage",
+   "fonctions": [
+    "stockage"
+   ]
+  },
+  {
+   "nom": "Gmail",
+   "site": "mail.google.com",
+   "phrase": "Boîte mail",
+   "categorie": "communication",
+   "fonctions": [
+    "email"
+   ]
+  },
+  {
+   "nom": "Google Meet",
+   "site": "meet.google.com",
+   "phrase": "Visioconférences",
+   "categorie": "communication",
+   "fonctions": [
+    "visio"
+   ]
+  },
+  {
+   "nom": "Zoom",
+   "site": "zoom.us",
+   "phrase": "Visioconférences et webinaires",
+   "categorie": "communication",
+   "fonctions": [
+    "visio"
+   ]
+  },
+  {
+   "nom": "Slack",
+   "site": "app.slack.com",
+   "phrase": "Messagerie d’équipe par canaux",
+   "categorie": "communication",
+   "fonctions": [
+    "messagerie"
+   ]
+  },
+  {
+   "nom": "Discord",
+   "site": "discord.com",
+   "phrase": "Communauté et messagerie par salons",
+   "categorie": "communication",
+   "fonctions": [
+    "messagerie"
+   ]
+  },
+  {
+   "nom": "LinkedIn",
+   "site": "linkedin.com",
+   "phrase": "Réseau professionnel",
+   "categorie": "communication",
+   "fonctions": []
+  },
+  {
+   "nom": "Metricool",
+   "site": "metricool.com",
+   "phrase": "Planifier et analyser tes réseaux sociaux",
+   "categorie": "communication",
+   "fonctions": [
+    "reseaux"
+   ]
+  },
+  {
+   "nom": "Buffer",
+   "site": "buffer.com",
+   "phrase": "Planifier tes publications sur les réseaux",
+   "categorie": "communication",
+   "fonctions": [
+    "reseaux"
+   ]
+  },
+  {
+   "nom": "Linktree",
+   "site": "linktr.ee",
+   "phrase": "Page de liens pour ta bio",
+   "categorie": "communication",
+   "fonctions": [
+    "lien_bio"
+   ]
+  },
+  {
+   "nom": "HubSpot",
+   "site": "hubspot.com",
+   "phrase": "CRM et suivi de tes clients",
+   "categorie": "communication",
+   "fonctions": [
+    "crm"
+   ]
+  },
+  {
+   "nom": "Pennylane",
+   "site": "pennylane.com",
+   "phrase": "Facturation et comptabilité",
+   "categorie": "compta",
+   "fonctions": [
+    "compta"
+   ]
+  },
+  {
+   "nom": "Indy",
+   "site": "indy.fr",
+   "phrase": "Comptabilité des indépendants",
+   "categorie": "compta",
+   "fonctions": [
+    "compta"
+   ]
+  },
+  {
+   "nom": "Google Analytics",
+   "site": "analytics.google.com",
+   "phrase": "Statistiques de ton site",
+   "categorie": "autre",
+   "fonctions": [
+    "analytics"
+   ]
+  },
+  {
+   "nom": "Coolify",
+   "site": "coolify.io",
+   "phrase": "Héberger tes apps sur ton propre serveur, façon Vercel",
+   "categorie": "infra",
+   "fonctions": [
+    "hebergement",
+    "serveur"
+   ]
+  },
+  {
+   "nom": "Portainer",
+   "site": "portainer.io",
+   "phrase": "Gérer tes conteneurs Docker dans une interface",
+   "categorie": "infra",
+   "fonctions": [
+    "serveur"
+   ]
+  },
+  {
+   "nom": "Uptime Kuma",
+   "site": "uptime.kuma.pet",
+   "phrase": "Surveiller que tes sites restent en ligne",
+   "categorie": "infra",
+   "fonctions": [
+    "analytics"
+   ]
+  },
+  {
+   "nom": "Ollama",
+   "site": "ollama.com",
+   "phrase": "Faire tourner des modèles d’IA sur ta machine",
+   "categorie": "llm",
+   "fonctions": [
+    "llm_api"
+   ]
+  },
+  {
+   "nom": "Open WebUI",
+   "site": "openwebui.com",
+   "phrase": "Interface de chat IA à héberger chez toi",
+   "categorie": "ia",
+   "fonctions": [
+    "chat_ia"
+   ]
+  },
+  {
+   "nom": "Dify",
+   "site": "dify.ai",
+   "phrase": "Construire des agents et des apps d’IA",
+   "categorie": "agent",
+   "fonctions": [
+    "automatisation"
+   ]
+  },
+  {
+   "nom": "Flowise",
+   "site": "flowiseai.com",
+   "phrase": "Agents IA en glisser-déposer",
+   "categorie": "agent",
+   "fonctions": [
+    "automatisation"
+   ]
+  },
+  {
+   "nom": "Twenty",
+   "site": "twenty.com",
+   "phrase": "CRM moderne et open source",
+   "categorie": "communication",
+   "fonctions": [
+    "crm"
+   ]
+  },
+  {
+   "nom": "Listmonk",
+   "site": "listmonk.app",
+   "phrase": "Newsletters et emailing à héberger toi-même",
+   "categorie": "emailing",
+   "fonctions": [
+    "emailing"
+   ]
+  },
+  {
+   "nom": "Plausible",
+   "site": "plausible.io",
+   "phrase": "Statistiques de site sans cookies",
+   "categorie": "autre",
+   "fonctions": [
+    "analytics"
+   ]
+  }
+ ],
+ "alias": {
+  "chatgpt": [
+   "openai"
+  ],
+  "openai": [
+   "chatgpt"
+  ],
+  "claude": [
+   "anthropic"
+  ],
+  "anthropic": [
+   "claude"
+  ],
+  "gemini": [
+   "google"
+  ],
+  "google workspace": [
+   "google"
+  ],
+  "gmail": [
+   "google"
+  ],
+  "google drive": [
+   "google"
+  ],
+  "youtube studio": [
+   "youtube",
+   "google"
+  ],
+  "systeme.io": [
+   "systeme",
+   "systemeio"
+  ],
+  "notion": [
+   "notion labs"
+  ],
+  "zoom": [
+   "zoom video"
+  ],
+  "canva": [
+   "canva pty"
+  ],
+  "slack": [
+   "slack technologies"
+  ]
+ },
+ "fonctions": {
+  "chat_ia": "Assistant IA conversationnel",
+  "image_ia": "Génération d’images par IA",
+  "video_ia": "Vidéo par IA",
+  "voix_ia": "Voix off par IA",
+  "code_ia": "Création d’app par IA",
+  "site": "Création de site",
+  "tunnel": "Tunnel de vente",
+  "formation": "Hébergement de formation",
+  "emailing": "Emailing et newsletter",
+  "design": "Design graphique",
+  "montage": "Montage vidéo",
+  "visio": "Visioconférence",
+  "agenda": "Prise de rendez-vous",
+  "docs": "Notes et documents",
+  "projet": "Gestion de projet",
+  "tableur": "Tableur et base de données",
+  "base_donnees": "Base de données d’app",
+  "llm_api": "Modèle d’IA par API",
+  "serveur": "Serveur et conteneurs (VPS, Docker)",
+  "stockage": "Stockage de fichiers",
+  "automatisation": "Automatisation",
+  "paiement": "Paiement en ligne",
+  "formulaire": "Formulaires",
+  "messagerie": "Messagerie d’équipe",
+  "email": "Boîte mail",
+  "reseaux": "Publication sur les réseaux",
+  "crm": "CRM et suivi clients",
+  "compta": "Facturation et comptabilité",
+  "transcription": "Transcription",
+  "lien_bio": "Page de liens",
+  "analytics": "Statistiques",
+  "hebergement": "Hébergement et mise en ligne",
+  "code": "Code et versions"
+ }
+}

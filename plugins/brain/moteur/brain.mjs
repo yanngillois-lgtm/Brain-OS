@@ -39,6 +39,7 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   packs lister | installer <entreprise|erp|24h|studio|croissance|vie> | retirer <pack>
   apparence [voir] | regler --json '{"mode":"clair","palette":"ocean","noms":{"espaces":{"taches":"À faire"}}}' | remettre   (l'habillage de l'interface)
   webinaire [etat] | inscrits <webinaire> | contacts <webinaire> [--domaine … --presents]   (pack Webinaire : le serveur de webinaire relié)
+  stack [etat] | audit | catalogue <mot> | ajouter --nom … [--catalogue canva --site … --formule mensuel --montant 12 --prelevement 2026-12-15 --usage semaine] | modifier --id … | factures   (les outils et abonnements, leur coût, l'audit ; « factures » liste celles repérées dans les mails, sans rien télécharger)
   identite [<domaine>] [--couleur #7c5cff --sigle … --phrase … --site …]   (le logo, la couleur et la phrase de chaque entreprise ; le logo se pose dans la page Dirigeant)
   contacts [liste] [--q … --domaine …] | etat | synchroniser | ajouter --nom … --email … [--domaine …] | modifier --id … | retirer --id …   (la base de contacts générale)
   cockpits lister | ajouter --domaine … --url … --cle @fichier | cle <id> --cle @fichier | retirer <id>
@@ -308,6 +309,19 @@ async function principal() {
       if (sous === 'inscrits') return dire(await w.inscritsWebinaire(String(reste[0] || '')));
       if (sous === 'contacts') return dire(await w.verserInscrits(brain, String(reste[0] || ''), { domaine: typeof opt.domaine === 'string' ? opt.domaine : '', presentsSeulement: Boolean(opt.presents) }));
       return erreur('webinaire : etat | inscrits <webinaire> | contacts <webinaire> [--domaine …] [--presents]');
+    }
+    case 'stack': {
+      // La stack technique : les outils et abonnements, leur coût, l'audit, les factures repérées dans les mails.
+      const st = await import('./lib/stack.mjs');
+      const t = (v) => (typeof v === 'string' ? v : undefined);
+      if (!sous || sous === 'etat') { const e = st.etatStack(brain, { avecLogo: false }); return dire({ totaux: e.totaux, par_categorie: e.par_categorie, outils: e.outils.map((o) => ({ id: o.id, nom: o.nom, site: o.site, categorie: o.categorie_nom, formule: o.formule || '', montant: o.montant || 0, mensuel: o.mensuel, prochain: o.prochain, usage: o.usage || '', statut: o.statut, archive: Boolean(o.archive) })), factures: e.factures.length }); }
+      if (sous === 'audit') return dire(st.audit(brain));
+      if (sous === 'catalogue') return dire(st.chercherCatalogue(reste.join(' ')).map((c) => ({ slug: c.slug, nom: c.nom, site: c.site, categorie: c.categorie, phrase: c.phrase })));
+      const c = {}; for (const k of ['nom', 'site', 'phrase', 'categorie', 'formule', 'montant', 'prelevement', 'debut', 'usage', 'statut', 'plan', 'domaine', 'catalogue', 'type', 'notes']) if (t(opt[k]) !== undefined) c[k] = opt[k];
+      if (sous === 'ajouter') return dire({ ...(await st.ajouterOutil(brain, c)), logo: undefined });
+      if (sous === 'modifier') return dire({ ...st.modifierOutil(brain, t(opt.id) || '', c), logo: undefined });
+      if (sous === 'factures') { const f = await import('./lib/stack-factures.mjs'); return dire(await f.chercherFactures(brain)); }
+      erreur('Commandes : stack [etat] | audit | catalogue <mot> | ajouter --nom … | modifier --id … | factures');
     }
     case 'identite': {
       // L'identité d'une entreprise dans l'interface : couleur, sigle, phrase, site. Le logo se pose depuis la page Dirigeant.
