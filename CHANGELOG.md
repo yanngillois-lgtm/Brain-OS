@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 1.17.0 — 14 décembre 2026
+
+La page « Aujourd'hui » devient un cockpit : tout ce qui compte se lit d'un coup d'œil, et tu poses ta question sans changer de page.
+
+- **Une question, tout de suite** : la barre « Sur quoi on travaille aujourd'hui ? » envoie ce que tu écris à ton assistant, dans l'espace Parler. Le bouton micro y mène directement.
+- **Des raccourcis ronds** vers tes espaces du quotidien (agenda, mails, tâches, idées, contacts…), et « Plus » pour aller partout. Un espace masqué dans les réglages n'y figure pas.
+- **Six chiffres** : rendez-vous, mails à traiter, tâches ouvertes, idées à trier, budget IA du mois, dernière sauvegarde. Chacun ouvre son espace.
+- **Mes entreprises** : chaque entreprise du Brain avec sa phrase et ses projets ouverts.
+- **Prochain webinaire** : s'il y en a un à ton agenda dans les 90 jours, il s'affiche avec son décompte.
+- Le récap du matin, les rendez-vous, les tâches, les mails, les relances et les notifications restent en dessous, inchangés.
+
 ## 1.16.0 — 11 décembre 2026
 
 L'espace « Outils » devient ta stack technique : tes outils avec leur vrai logo, leur coût, tes factures retrouvées dans tes mails, et un audit.

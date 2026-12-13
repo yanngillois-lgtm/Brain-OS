@@ -179,7 +179,14 @@ function etatGeneral() {
     serveur: existe(path.join(brain, '00_systeme/outils/serveur.md')),
     voix: { ecoute_locale: v.ecoute, parole_locale: v.parole },
     journee: journee(),
+    entreprises: entreprisesAccueil(),
   };
+}
+
+// Les entreprises du Brain et leurs projets ouverts, pour l'accueil.
+function entreprisesAccueil() {
+  const projets = listerProjets(brain).filter((p) => !/^(archiv|termin|clos|abandon)/i.test(p.statut));
+  return listerDomaines(brain).filter((d) => d.type === 'entreprise').map((d) => ({ dossier: d.dossier, nom: d.nom, resume: d.resume, projets: projets.filter((p) => p.domaine === d.dossier).map((p) => p.nom) }));
 }
 
 // ---------- La journée : rendez-vous et mails, lus dans la copie locale (aucun appel réseau ici) ----------
@@ -191,8 +198,12 @@ function journee() {
   const aujourdhui = dateLocale();
   const rdv = evenements({ du: aujourdhui, au: jourPlus(aujourdhui, 1) });
   const c = resumeCourrier(brain);
+  // Le prochain webinaire inscrit à l'agenda dans les 90 jours, pour le décompte de l'accueil.
+  const maintenant = Date.now();
+  const w = evenements({ du: aujourdhui, au: jourPlus(aujourdhui, 90) }).filter((e) => e.type === 'webinaire' && new Date(e.fin).getTime() > maintenant).sort((x, y) => new Date(x.debut) - new Date(y.debut))[0];
   return {
     relie: true, client: true, synchro: synchro.etat,
+    prochain_webinaire: w ? { titre: w.titre, debut: w.debut } : null,
     rendez_vous: rdv, conflits: conflits(rdv).length,
     courrier: { a_traiter: c.a_traiter, non_lus: c.non_lus, suspects: c.suspects, importants: c.importants, mode: c.reglages.mode },
     comptes: comptes.map((x) => ({ email: x.email, statut: x.statut || 'ok', services: x.services })),

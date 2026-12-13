@@ -544,6 +544,7 @@ test('l\'interface : fermée sans code, fermée aux autres hôtes, et elle ne se
     const etat = await (await fetch(`${base}/api/etat`, { headers: { 'x-brain-code': code } })).json();
     assert.equal(etat.prenom, 'Léa');
     assert.ok(etat.budget && etat.compteurs);
+    assert.ok(Array.isArray(etat.entreprises) && etat.entreprises.every((x) => x.nom && Array.isArray(x.projets)), 'l\'accueil reçoit les entreprises et leurs projets ouverts');
     const refus = await fetch(`${base}/api/table?nom=../../00_systeme/brain`, { headers: { 'x-brain-code': code } });
     assert.equal(refus.status, 400, 'un nom de tableau ne sort pas du dossier des données');
     const ajout = await (await fetch(`${base}/api/table/ajouter`, { method: 'POST', headers: { 'x-brain-code': code, 'content-type': 'application/json' }, body: JSON.stringify({ table: 'idees', ligne: { titre: 'Idée venue de l\'interface', statut: 'nouvelle' } }) })).json();

@@ -1,5 +1,47 @@
 [
   {
+    "version": "1.17.0",
+    "date": "2026-12-14",
+    "resume": "La page « Aujourd'hui » devient ton cockpit : une question, tes raccourcis, tes chiffres et tes entreprises d'un coup d'œil.",
+    "elements": [
+      {
+        "id": "accueil-question",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Sur l'accueil, écris ta question dans « Sur quoi on travaille aujourd'hui ? » : elle part chez ton assistant.",
+        "actions": []
+      },
+      {
+        "id": "accueil-raccourcis",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Des raccourcis ronds ouvrent tes espaces du quotidien ; un espace masqué dans les réglages n'y figure pas.",
+        "actions": []
+      },
+      {
+        "id": "accueil-instruments",
+        "type": "amelioration",
+        "pack": "essentiel",
+        "titre": "Six chiffres en haut de page : rendez-vous, mails à traiter, tâches ouvertes, idées à trier, budget IA, dernière sauvegarde.",
+        "actions": []
+      },
+      {
+        "id": "accueil-entreprises",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Une carte « Mes entreprises » montre chaque entreprise et ses projets ouverts.",
+        "actions": []
+      },
+      {
+        "id": "accueil-webinaire",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Ton prochain webinaire inscrit à l'agenda s'affiche avec son décompte en jours.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.16.0",
     "date": "2026-12-11",
     "resume": "Outils devient ta stack technique : vrais logos, coûts, factures retrouvées dans tes mails, audit.",

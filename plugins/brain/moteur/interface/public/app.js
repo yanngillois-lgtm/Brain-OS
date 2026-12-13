@@ -118,7 +118,7 @@
   }
 
   // ---------- L'état ----------
-  const etat = { onglet: 'aujourdhui', agendaDu: '', vueMails: '', compteMails: '', rechercheMails: '', mailOuvert: null, packNeuf: '', general: null, session: '', fil: [], sousIdees: 'idees', vue: '', moisVue: null, registre: null };
+  const etat = { onglet: 'aujourdhui', agendaDu: '', vueMails: '', compteMails: '', rechercheMails: '', mailOuvert: null, packNeuf: '', general: null, session: '', fil: [], sousIdees: 'idees', vue: '', question: '', moisVue: null, registre: null };
   const ONGLETS = [
     ['aujourdhui', 'Aujourd\'hui', 'accueil'], ['agenda', 'Agenda', 'agenda'], ['contacts', 'Contacts', 'contacts'], ['webinaires', 'Webinaires', 'webinaire'], ['mails', 'Mails', 'mail'], ['dirigeant', 'Dirigeant', 'dirigeant'], ['parler', 'Parler', 'micro'], ['idees', 'Idées', 'idee'], ['taches', 'Tâches', 'tache'], ['croissance', 'Croissance', 'croissance'],
     ['vues', 'Vues', 'vues'], ['equipe', 'Équipe', 'equipe'], ['routines', 'Routines', 'routine'], ['outils', 'Outils', 'outil'], ['confiance', 'Confiance', 'bouclier'], ['packs', 'Packs', 'paquet'], ['h24', '24 h sur 24', 'serveur'], ['maj', 'Mises à jour', 'maj'], ['reglages', 'Réglages', 'reglage'],
@@ -446,14 +446,45 @@
             h('div', { class: 'objet' }, m.objet), h('div', { class: 'detail' }, m.analyse && m.analyse.resume ? m.analyse.resume : m.extrait),
             h('div', { class: 'bas' }, etiquettesMail(m), h('button', { class: 'relire', type: 'button', onclick: () => { etat.mailOuvert = { compte: m.compte, id: m.id }; aller('mails'); } }, 'Répondre'))))))
           : h('p', { class: 'vide' }, 'Rien d\'important en attente.'));
+    // La question du jour : ce que la personne écrit ici part chez l'assistant, dans l'espace Parler.
+    const masques = habillage().masques || [];
+    const champQ = h('input', { type: 'text', class: 'question-champ', placeholder: 'Sur quoi on travaille aujourd\'hui ?', 'aria-label': `Demander à ${g.assistant}`, enterkeyhint: 'send' });
+    const poserQuestion = () => { const t = champQ.value.trim(); if (t) etat.question = t; aller('parler'); };
+    champQ.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); poserQuestion(); } });
+    const question = h('div', { class: 'question', role: 'search' }, icone('loupe'), champQ,
+      h('button', { class: 'question-micro', type: 'button', title: `Parler à ${g.assistant}`, 'aria-label': `Parler à ${g.assistant}`, onclick: poserQuestion }, icone('micro')));
+    // Les raccourcis : un rond par espace utile au quotidien. Un espace masqué dans les réglages n'y figure pas.
+    const ronds = ['agenda', 'mails', 'taches', 'idees', 'contacts', 'webinaires', 'croissance', 'dirigeant', 'outils'].filter((id) => PAGES[id] && !masques.includes(id))
+      .map((id, i) => h('button', { class: `rond r${i % 6}`, type: 'button', onclick: () => aller(id) }, h('span', { class: 'rond-icone' }, icone((ONGLETS.find((o) => o[0] === id) || [])[2])), h('span', { class: 'rond-nom' }, nomEspace(id))));
+    ronds.push(h('button', { class: 'rond plus', type: 'button', onclick: ouvrirPalette }, h('span', { class: 'rond-icone' }, icone('loupe')), h('span', { class: 'rond-nom' }, 'Plus')));
+    // Le prochain webinaire inscrit à l'agenda, avec son décompte.
+    const w = j.prochain_webinaire;
+    const joursAvant = w ? Math.round((new Date(`${String(w.debut).slice(0, 10)}T12:00:00`) - new Date(`${g.date}T12:00:00`)) / 86400000) : 0;
+    const webinaire = w ? h('button', { class: 'prochain-webinaire', type: 'button', onclick: () => aller(PAGES.webinaires && !masques.includes('webinaires') ? 'webinaires' : 'agenda') },
+      h('span', { class: 'decompte' }, joursAvant <= 0 ? 'Aujourd\'hui' : `J-${joursAvant}`),
+      h('span', null, h('span', { class: 'surtitre' }, 'Prochain webinaire'), h('strong', null, w.titre), h('span', { class: 'petit' }, ` · ${new Date(w.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} à ${heureDe(w.debut)}`))) : null;
+    const b = g.budget; const c = g.compteurs;
+    const entreprises = g.entreprises || [];
+    const carteEntreprises = entreprises.length ? h('section', { class: 'carte' }, h('div', { class: 'tete' }, h('h2', null, entreprises.length > 1 ? 'Mes entreprises' : 'Mon entreprise'),
+      PAGES.dirigeant && !masques.includes('dirigeant') ? h('button', { class: 'relire', type: 'button', onclick: () => aller('dirigeant') }, 'Tout voir') : null),
+      h('div', { class: 'grille entreprises' }, entreprises.map((e) => h('article', { class: 'fiche' },
+        h('div', { class: 'titre' }, e.nom),
+        e.resume ? h('div', { class: 'detail' }, e.resume) : null,
+        e.projets.length ? h('div', { class: 'bas' }, e.projets.map((p) => h('span', { class: 'etiquette' }, p))) : h('div', { class: 'detail' }, 'Aucun projet ouvert.'))))) : null;
     poser(
-      h('header', { class: 'entete journee' },
-        h('div', null, h('p', { class: 'surtitre' }, new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })),
-          h('h1', null, `${salut}${prenom}, `, h('span', { class: 'degrade' }, 'voici ta journée.'))),
-        h('div', { class: 'compteurs' },
-          tuile(j.relie ? rdv.filter((e) => !e.journee).length : '–', 'rendez-vous', 'agenda'),
-          tuile(prioritaires.length, 'tâches prioritaires', 'taches', true),
-          tuile(j.relie ? j.courrier.a_traiter : '–', 'mails à traiter', 'mails'))),
+      h('header', { class: 'accueil' },
+        h('p', { class: 'surtitre' }, new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })),
+        h('h1', null, `${salut}${prenom}, `, h('span', { class: 'degrade' }, 'voici ta journée.')),
+        question,
+        webinaire),
+      h('nav', { class: 'ronds', 'aria-label': 'Raccourcis' }, ronds),
+      h('div', { class: 'compteurs instruments' },
+        tuile(j.relie ? rdv.filter((e) => !e.journee).length : '–', j.conflits ? `rendez-vous · ${j.conflits} chevauchement${j.conflits > 1 ? 's' : ''}` : 'rendez-vous', 'agenda'),
+        tuile(j.relie ? j.courrier.a_traiter : '–', 'mails à traiter', 'mails'),
+        tuile(c.taches, c.en_retard ? `tâches ouvertes · ${c.en_retard} en retard` : 'tâches ouvertes', 'taches', true),
+        tuile(c.idees, 'idées à trier', 'idees'),
+        tuile(b.plafond ? `${Math.round(b.pourcent || 0)} %` : `${fr(b.depense)} $`, 'budget IA du mois', 'confiance'),
+        tuile(g.sauvegarde.derniere ? ilYA(g.sauvegarde.derniere) : 'jamais', 'dernière sauvegarde', 'reglages')),
       h('section', { class: 'carte recap' }, h('div', { class: 'icone-ronde' }, icone('routine')),
         h('div', null, h('h2', null, 'Ton récap du matin', g.brief ? h('span', { class: 'petit' }, ` · préparé ${jourLisible(g.brief.date) === jourLisible(g.date) ? 'ce matin' : `le ${jourLisible(g.brief.date)}`}`) : null),
           recap ? prose(recap) : h('p', { class: 'vide' }, `Pas encore de récap. Il arrive chaque matin avec la routine « brief-du-matin », ou demande-le à ${g.assistant}.`),
@@ -461,6 +492,7 @@
             h('button', { class: 'relire', type: 'button', onclick: () => aller('parler') }, `Parler à ${g.assistant}`)))),
       h('div', { class: 'grille g-3 journee-colonnes' }, colonneRdv, colonneTaches, colonneMails),
       carteRelances(g) || h('div', { hidden: true }),
+      carteEntreprises,
       h('div', { class: 'grille g-2' },
         h('section', { class: 'carte' }, h('h2', null, 'Notifications'),
           g.notifications.length ? h('ul', { class: 'liste' }, g.notifications.slice(0, 6).map((n) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, n.titre), h('div', { class: 'detail' }, n.texte), h('div', { class: 'detail' }, `${jourLisible(n.date)} · ${n.heure}`)))))
@@ -1284,6 +1316,8 @@
       fil,
       h('div', { class: 'pile' }, h('div', { class: 'saisie' }, champ, envoyerB), h('label', { class: 'case' }, auto, 'Lire les réponses à voix haute'))));
     dessinerFil();
+    // Une question posée depuis l'accueil part toute seule.
+    if (etat.question) { const q = etat.question; etat.question = ''; envoyer(q); }
   }
 
   // ---------- Idées et contenus ----------
