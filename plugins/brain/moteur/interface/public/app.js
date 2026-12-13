@@ -30,6 +30,10 @@
     croissance: 'M4 20V10 M10 20V4 M16 20v-7 M22 20H2 M15 6l3-3 3 3 M18 3v7',
     panneau: 'M4 5h16v14H4z M9 5v14 M15 10l-2 2 2 2',
     ouvrir: 'M4 5h16v14H4z M9 5v14 M13 10l2 2-2 2',
+    dossier: 'M3 7h6l2 2h10v10H3z',
+    coeur: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
+    ecole: 'M3 9l9-5 9 5-9 5z M7 11.5V16c2.5 2 7.5 2 10 0v-4.5',
+    boussole: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M15 9l-2 4-4 2 2-4z',
     cloche: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z M10 21h4',
     loupe: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4',
     dirigeant: 'M3 21h18 M5 21V7l7-4 7 4v14 M9 21v-5h6v5 M9 10h.01 M15 10h.01 M12 10h.01',
@@ -123,13 +127,29 @@
   const ONGLETS = [
     ['aujourdhui', 'Aujourd\'hui', 'accueil'], ['agenda', 'Agenda', 'agenda'], ['contacts', 'Contacts', 'contacts'], ['webinaires', 'Webinaires', 'webinaire'], ['mails', 'Mails', 'mail'], ['dirigeant', 'Dirigeant', 'dirigeant'], ['parler', 'Parler', 'micro'], ['idees', 'Idées', 'idee'], ['taches', 'Tâches', 'tache'], ['croissance', 'Croissance', 'croissance'],
     ['vues', 'Vues', 'vues'], ['equipe', 'Équipe', 'equipe'], ['routines', 'Routines', 'routine'], ['outils', 'Outils', 'outil'], ['confiance', 'Confiance', 'bouclier'], ['packs', 'Packs', 'paquet'], ['h24', '24 h sur 24', 'serveur'], ['maj', 'Mises à jour', 'maj'], ['reglages', 'Réglages', 'reglage'],
+    ['projets', 'Projets', 'dossier'], ['life', 'Life', 'coeur'], ['skools', 'Skools', 'ecole'], ['coaching', 'Coaching', 'boussole'],
   ];
-  // Le menu est rangé par grands axes, que l'on replie ou déplie d'un clic. Le choix est gardé sur cet ordinateur.
+  // Deux entrées, comme un tableau croisé : le menu du haut choisit l'univers, le menu de gauche montre les espaces de cet univers.
+  // « Système » n'a pas d'onglet en haut : on y entre par le rond des réglages.
   const GROUPES = [
-    ['quotidien', 'Au quotidien', ['aujourdhui', 'agenda', 'contacts', 'webinaires', 'mails', 'dirigeant', 'parler', 'idees', 'taches', 'croissance', 'vues']],
-    ['assistant', 'Mon assistant', ['equipe', 'routines', 'outils', 'confiance']],
-    ['brain', 'Mon Brain', ['packs', 'h24', 'maj', 'reglages']],
+    ['dashboard', 'Dashboard', ['aujourdhui', 'parler', 'vues']],
+    ['life', 'Life', ['life']],
+    ['work', 'Work', ['taches', 'mails', 'equipe', 'routines']],
+    ['projects', 'Projects', ['projets']],
+    ['gestion', 'Gestion', ['dirigeant', 'outils', 'confiance']],
+    ['offers', 'Offers', ['webinaires']],
+    ['content', 'Content', ['croissance']],
+    ['clients', 'Clients', ['contacts']],
+    ['skools', 'Skools', ['skools']],
+    ['ideas', 'Ideas', ['idees']],
+    ['planning', 'Planning', ['agenda']],
+    ['coaching', 'Coaching', ['coaching']],
+    ['systeme', 'Système', ['packs', 'h24', 'maj', 'reglages']],
   ];
+  const ICONE_AXE = { dashboard: 'accueil', life: 'coeur', work: 'tache', projects: 'dossier', gestion: 'dirigeant', offers: 'webinaire', content: 'croissance', clients: 'contacts', skools: 'ecole', ideas: 'idee', planning: 'agenda', coaching: 'boussole' };
+  const axeDe = (id) => GROUPES.find((x) => x[2].includes(id));
+  // Le dernier espace ouvert dans chaque univers : y revenir par le menu du haut ramène au même endroit.
+  const dernierEspace = {};
   const replies = () => { const l = garde.lire('menu-replie', []); return Array.isArray(l) ? l : []; };
   const scene = () => document.getElementById('scene');
 
@@ -211,17 +231,21 @@
     dessinerHaut(comptes, masques);
   }
   // ---------- Le menu du haut : les espaces de tous les jours, et ce qui appelle (parler, messages de l'assistant, réglages) ----------
-  const HAUT = ['aujourdhui', 'agenda', 'mails', 'taches', 'idees', 'contacts', 'webinaires', 'croissance', 'dirigeant', 'outils'];
   let fermerPanneauHaut = null;
   function dessinerHaut(comptes, masques) {
     let haut = document.getElementById('haut');
     if (!haut) { haut = h('header', { class: 'haut', id: 'haut' }); document.getElementById('app').insertBefore(haut, scene()); }
     if (fermerPanneauHaut) fermerPanneauHaut();
     const g = etat.general;
+    const ici = (axeDe(etat.onglet) || [''])[0];
     const ancien = haut.querySelector('.haut-onglets'); const glisse = ancien ? ancien.scrollLeft : 0;
-    const onglets = h('nav', { class: 'haut-onglets', 'aria-label': 'Espaces principaux' }, HAUT.filter((id) => !masques.includes(id) || id === etat.onglet).map((id) => {
-      const o = ONGLETS.find((x) => x[0] === id);
-      return h('button', { class: 'haut-onglet', type: 'button', 'aria-current': etat.onglet === id ? 'page' : null, onclick: () => aller(id) }, icone(o[2]), h('span', null, nomEspace(id)), comptes[id] ? h('span', { class: 'compte' }, comptes[id]) : null);
+    const onglets = h('nav', { class: 'haut-onglets', 'aria-label': 'Univers' }, GROUPES.filter(([cle]) => ICONE_AXE[cle]).map(([cle, , tous]) => {
+      // Un univers dont tous les espaces sont masqués disparaît du menu, sauf si on est dedans.
+      const ids = tous.filter((id) => !masques.includes(id));
+      if (!ids.length && cle !== ici) return null;
+      const total = ids.reduce((n, id) => n + (Number(comptes[id]) || 0), 0);
+      const vers = ids.includes(dernierEspace[cle]) ? dernierEspace[cle] : (ids[0] || tous[0]);
+      return h('button', { class: 'haut-onglet', type: 'button', 'aria-current': cle === ici ? 'true' : null, onclick: () => aller(vers) }, icone(ICONE_AXE[cle]), h('span', null, nomAxe(cle)), total ? h('span', { class: 'compte' }, total) : null);
     }));
     // La cloche : les derniers messages de l'assistant, sans quitter la page.
     const notes = (g && g.notifications) || [];
@@ -241,10 +265,10 @@
       h('button', { class: 'haut-rond', type: 'button', title: 'Aller à…', 'aria-label': 'Aller à un espace', onclick: ouvrirPalette }, icone('loupe')),
       h('button', { class: 'haut-rond vif', type: 'button', title: `Parler à ${(g && g.assistant) || 'ton assistant'}`, 'aria-label': `Parler à ${(g && g.assistant) || 'ton assistant'}`, 'aria-current': etat.onglet === 'parler' ? 'page' : null, onclick: () => aller('parler') }, icone('micro')),
       cloche,
-      h('button', { class: 'haut-rond avatar', type: 'button', title: nomEspace('reglages'), 'aria-label': nomEspace('reglages'), 'aria-current': etat.onglet === 'reglages' ? 'page' : null, onclick: () => aller('reglages') }, prenom ? prenom[0].toUpperCase() : icone('reglage')),
+      h('button', { class: 'haut-rond avatar', type: 'button', title: nomEspace('reglages'), 'aria-label': nomEspace('reglages'), 'aria-current': ici === 'systeme' ? 'true' : null, onclick: () => aller('reglages') }, prenom ? prenom[0].toUpperCase() : icone('reglage'), comptes.maj ? h('span', { class: 'point' }) : null),
       panneau));
     onglets.scrollLeft = glisse;
-    const courant = onglets.querySelector('[aria-current="page"]'); if (courant && courant.scrollIntoView) courant.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const courant = onglets.querySelector('[aria-current]'); if (courant && courant.scrollIntoView) courant.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   // « Aller à… » : taper quelques lettres pour ouvrir un espace, sans chercher dans le menu.
   function ouvrirPalette() {
@@ -281,6 +305,7 @@
   let finArrivee;
   async function aller(id, sansHistorique) {
     etat.onglet = id;
+    if (axeDe(id)) dernierEspace[axeDe(id)[0]] = id;
     // L'adresse suit l'espace ouvert : les flèches « précédent » et « suivant » du navigateur marchent, et recharger la page y revient.
     try { if (!sansHistorique && location.hash.slice(1) !== id) history.pushState(null, '', `#${id}`); } catch { /* sans historique, tant pis */ }
     document.title = `${nomEspace(id)} · ${(etat.general && etat.general.assistant) || 'Assistant'}`;
@@ -1495,7 +1520,7 @@
             h('div', { class: 'tete' }, h('h2', null, e.nom), fiche.cockpit ? h('span', { class: 'etiquette accent', title: 'Cette entreprise a son cockpit relié' }, 'Cockpit relié') : null),
             fiche.configure
               ? h('div', null, h('p', null, h('strong', null, `${e.prevus} contenu${e.prevus > 1 ? 's' : ''} prévu${e.prevus > 1 ? 's' : ''}`), e.objectif ? ` sur ${e.objectif} cette semaine` : ' cette semaine'), jauge(e.prevus, e.objectif),
-                h('p', { class: 'petit' }, `${e.a_placer} à placer · ${e.a_valider} à valider${e.conflits ? ` · ${e.conflits} conflit${e.conflits > 1 ? 's' : ''}` : ''} · fiche de marque ${e.blason.remplies}/${e.blason.total}`))
+                h('p', { class: 'petit' }, `${e.a_placer} à placer · ${e.a_valider} à valider${e.conflits ? ` · ${e.conflits} conflit${e.conflits > 1 ? 's' : ''}` : ''} · fiche de marque ${e.marque.remplies}/${e.marque.total}`))
               : h('p', { class: 'petit' }, 'Pas encore réglée : choisis ses plateformes et son rythme pour commencer.'),
             h('div', { class: 'bas' }, h('button', { class: fiche.configure ? 'bouton' : 'bouton plein', type: 'button', onclick: () => { cr.entreprise = e.id; cr.vue = fiche.configure ? 'semaine' : 'reglages'; garde.ecrire('croissance-entreprise', e.id); recharger(); } }, fiche.configure ? 'Ouvrir' : 'Configurer')));
         })),
@@ -1507,7 +1532,7 @@
     if (jeton !== cr.jeton) return undefined;
     const ent = base.entreprises.find((e) => e.id === cr.entreprise);
     if (!d.reglages.configure && cr.vue === 'semaine') cr.vue = 'demarrer';
-    const onglets = h('div', { class: 'sous-onglets defile', role: 'group', 'aria-label': 'Parties' }, [['demarrer', 'Démarrer'], ['semaine', 'Semaine'], ['campagnes', 'Idées et campagnes'], ['studio', 'Studio'], ['publier', 'Publier'], ['concurrents', 'Concurrents'], ['publicite', 'Publicité'], ['marche', 'Ce qui marche'], ['marque', `Marque ${d.blason.remplies}/${d.blason.total}`], ['reglages', 'Réglages']]
+    const onglets = h('div', { class: 'sous-onglets defile', role: 'group', 'aria-label': 'Parties' }, [['demarrer', 'Démarrer'], ['semaine', 'Semaine'], ['campagnes', 'Idées et campagnes'], ['studio', 'Studio'], ['publier', 'Publier'], ['concurrents', 'Concurrents'], ['publicite', 'Publicité'], ['marche', 'Ce qui marche'], ['marque', `Marque ${d.marque.remplies}/${d.blason.total}`], ['reglages', 'Réglages']]
       .map(([id, nom]) => h('button', { type: 'button', 'aria-pressed': String(cr.vue === id), onclick: () => { cr.vue = id; cr.ouvert = ''; recharger(); } }, nom)));
     const tete = entete('Croissance', `${ent.nom}${ent.cockpit ? ' · cockpit relié' : ''}`, choix);
     const tous = [...d.semaine.jours.flatMap((j) => j.contenus), ...d.semaine.a_placer];
@@ -2169,12 +2194,12 @@
     }
 
     if (cr.vue === 'marque') {
-      const champs = base.rubriques.map((r) => [r, zoneTexte(d.blason[r.id], 3, r.aide)]);
+      const champs = base.rubriques.map((r) => [r, zoneTexte(d.marque[r.id], 3, r.aide)]);
       return poser(tete, onglets, h('section', { class: 'carte' }, h('h2', null, 'La fiche de marque'),
         h('p', { class: 'petit' }, 'Ton assistant la lit avant d\'écrire un contenu pour cette entreprise. Ce qui n\'y est pas, il ne l\'invente pas. Les couleurs et le logo restent dans la charte de l\'entreprise.'),
         h('div', { class: 'pile' }, champs.map(([r, c]) => h('label', { class: 'rubrique' }, h('span', null, r.nom), c))),
         h('div', { class: 'bas' }, h('button', { class: 'bouton plein', type: 'button', onclick: () => faire('/api/croissance/marque', { changement: Object.fromEntries(champs.map(([r, c]) => [r.id, c.value])) }, 'Fiche de marque enregistrée.') }, 'Enregistrer'),
-          d.blason.maj ? h('span', { class: 'petit' }, `Dernière modification ${jourLisible(d.blason.maj)}`) : null)));
+          d.marque.maj ? h('span', { class: 'petit' }, `Dernière modification ${jourLisible(d.marque.maj)}`) : null)));
     }
 
     // --- Réglages
@@ -2192,7 +2217,7 @@
       const plateformes = lignes.filter((l) => l.c.checked).map((l) => l.id);
       if (!plateformes.length) { bulle('Coche au moins une plateforme.', true); return; }
       const ok = await faire('/api/croissance/regler', { changement: { objectif: objectif.value, plateformes, rythme: Object.fromEntries(lignes.filter((l) => l.c.checked).map((l) => [l.id, Number(l.n.value) || 0])), source_organique: plateformes.includes(organique.value) ? organique.value : plateformes[0], source_publicite: pub.value, heure: heure.value || '18:00' } }, 'Réglages enregistrés.');
-      if (ok && !r.configure) { cr.vue = d.blason.remplies ? 'semaine' : 'marque'; recharger(); }
+      if (ok && !r.configure) { cr.vue = d.marque.remplies ? 'semaine' : 'marque'; recharger(); }
     };
     return poser(tete, onglets, h('div', { class: 'pile' },
       !r.configure ? h('section', { class: 'carte' }, h('h2', null, `Configurer ${ent.nom}`), h('p', null, 'Trois choix, et ta semaine de contenu est prête : ton objectif, tes plateformes, ton rythme. Tu pourras tout changer ensuite.')) : null,
@@ -3087,7 +3112,31 @@
             h('div', { class: 'paire' }, h('span', null, 'Raccourcis'), h('span', null, 'Ctrl + K : aller à… · Ctrl + B : réduire le menu'))))));
   }
 
-  const PAGES = { aujourdhui: pageAujourdhui, agenda: pageAgenda, contacts: pageContacts, webinaires: pageWebinaires, mails: pageMails, dirigeant: pageDirigeant, parler: pageParler, idees: pageIdees, taches: pageTaches, croissance: pageCroissance, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, confiance: pageConfiance, packs: pagePacks, h24: page24h, maj: pageMaj, reglages: pageReglages };
+  // ---------- Projets : les projets ouverts de chaque entreprise, lus dans le Brain ----------
+  async function pageProjets() {
+    const r = await appel('/api/registre');
+    if (!etat.general) await rafraichir();
+    const projets = r.projets || [];
+    const clos = (p) => /^(archiv|termin|clos|abandon)/i.test(p.statut);
+    const parDomaine = (r.domaines || []).map((d) => ({ d, liste: projets.filter((p) => p.domaine === d.dossier) })).filter((x) => x.liste.length);
+    poser(entete('Projets', `${projets.filter((p) => !clos(p)).length} en cours`),
+      parDomaine.length ? null : h('section', { class: 'carte' }, h('p', { class: 'vide' }, `Aucun projet pour l'instant. Demande à ${etat.general.assistant} : « crée un projet … ».`)),
+      ...parDomaine.map(({ d, liste }) => h('section', { class: 'carte' }, h('h2', null, d.nom),
+        h('ul', { class: 'liste' }, liste.map((p) => h('li', { class: `ligne${clos(p) ? ' passe' : ''}` }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, p.nom), h('div', { class: 'detail' }, p.chemin)),
+          p.echeance ? h('span', { class: `etiquette${!clos(p) && p.echeance < etat.general.date ? ' retard' : ''}` }, jourLisible(p.echeance)) : null,
+          h('span', { class: 'etiquette' }, p.statut)))))));
+  }
+  // ---------- Les univers pas encore construits : la page le dit simplement ----------
+  async function pageAVenir() {
+    if (!etat.general) await rafraichir();
+    const g = etat.general;
+    poser(entete(nomOrigine(etat.onglet), 'Bientôt'),
+      h('section', { class: 'carte' }, h('h2', null, 'Cet espace arrive'),
+        h('p', null, 'Il n\'est pas encore construit : il arrivera dans une prochaine version de Brain OS.'),
+        h('p', { class: 'petit' }, `En attendant, tu peux en parler à ${g.assistant}, ou retirer cet onglet du menu dans les réglages.`),
+        h('div', { class: 'bas' }, h('button', { class: 'bouton plein', type: 'button', onclick: () => aller('parler') }, `Parler à ${g.assistant}`), h('button', { class: 'bouton', type: 'button', onclick: () => aller('reglages') }, 'Ouvrir les réglages'))));
+  }
+  const PAGES = { projets: pageProjets, life: pageAVenir, skools: pageAVenir, coaching: pageAVenir, aujourdhui: pageAujourdhui, agenda: pageAgenda, contacts: pageContacts, webinaires: pageWebinaires, mails: pageMails, dirigeant: pageDirigeant, parler: pageParler, idees: pageIdees, taches: pageTaches, croissance: pageCroissance, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, confiance: pageConfiance, packs: pagePacks, h24: page24h, maj: pageMaj, reglages: pageReglages };
 
   // ---------- Départ ----------
   if (!code) porte();

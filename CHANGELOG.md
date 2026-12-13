@@ -1,5 +1,17 @@
 # Journal des versions
 
+## 1.19.0 — 14 décembre 2026
+
+Deux menus qui se croisent, comme un tableau à double entrée : l'univers se choisit en haut, ses espaces s'affichent à gauche.
+
+- **12 univers en haut** : Dashboard, Life, Work, Projects, Gestion, Offers, Content, Clients, Skools, Ideas, Planning, Coaching. Chacun a son propre menu de gauche (Work : Tâches, Mails, Équipe, Routines ; Gestion : Dirigeant, Outils, Confiance…). Revenir sur un univers rouvre le dernier espace que tu y avais ouvert.
+- **Système** (Packs, 24 h sur 24, Mises à jour, Réglages) s'ouvre par le rond à ton initiale, en haut à droite.
+- **Une page Projets** : les projets de chaque entreprise, avec leur statut et leur échéance.
+- **Life, Skools et Coaching** ont leur onglet et une page « bientôt » : ces espaces ne sont pas encore construits. Tu peux les masquer dans les réglages, où chaque univers se renomme aussi.
+- Les anciens axes « Au quotidien », « Mon assistant » et « Mon Brain » disparaissent : un nom que tu leur avais donné n'est pas repris.
+- **Réparé** : la page Croissance affichait « Un souci » depuis la 1.15.0.
+- Sur téléphone, la barre du bas montre toujours tous les espaces à la suite.
+
 ## 1.18.0 — 14 décembre 2026
 
 Un menu en haut de l'écran, en plus de celui de gauche.

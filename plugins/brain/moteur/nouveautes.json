@@ -1,5 +1,40 @@
 [
   {
+    "version": "1.19.0",
+    "date": "2026-12-14",
+    "resume": "Deux menus qui se croisent : en haut tu choisis l'univers, à gauche tu vois ses espaces. Et une page Projets.",
+    "elements": [
+      {
+        "id": "univers-menu",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Le menu du haut montre 12 univers (Dashboard, Life, Work, Projects, Gestion, Offers, Content, Clients, Skools, Ideas, Planning, Coaching) ; le menu de gauche montre les espaces de l'univers ouvert.",
+        "actions": []
+      },
+      {
+        "id": "univers-projets",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Une page Projets : les projets de chaque entreprise, avec leur statut et leur échéance.",
+        "actions": []
+      },
+      {
+        "id": "univers-a-venir",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Life, Skools et Coaching ont leur onglet, avec une page « bientôt » : tu peux les masquer dans les réglages.",
+        "actions": []
+      },
+      {
+        "id": "croissance-reparee",
+        "type": "amelioration",
+        "pack": "essentiel",
+        "titre": "La page Croissance s'ouvre de nouveau (elle affichait « Un souci » depuis la 1.15.0).",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.18.0",
     "date": "2026-12-14",
     "resume": "Un menu en haut de l'écran : tes espaces de tous les jours, la recherche, ton assistant et ses messages à portée de clic.",

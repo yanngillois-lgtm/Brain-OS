@@ -30,7 +30,7 @@ test('au départ : mode sombre, couleurs d\'origine, aucun nom changé, rien de 
   const a = ap.apparence(BRAIN);
   assert.equal(a.mode, 'sombre'); assert.equal(a.palette, 'origine'); assert.deepEqual(a.couleurs, {}); assert.deepEqual(a.masques, []);
   assert.deepEqual(a.noms, { assistant: '', sous_titre: '', espaces: {}, axes: {} });
-  assert.equal(a.palettes.length, 6); assert.equal(a.espaces.length, 19); assert.deepEqual(a.axes.map((x) => x.id), ['quotidien', 'assistant', 'brain']);
+  assert.equal(a.palettes.length, 6); assert.equal(a.espaces.length, 23); assert.deepEqual(a.axes.map((x) => x.id), ['dashboard', 'life', 'work', 'projects', 'gestion', 'offers', 'content', 'clients', 'skools', 'ideas', 'planning', 'coaching', 'systeme']);
   for (const p of a.palettes) for (const k of ['debut', 'milieu', 'fin']) assert.match(p[k], /^#[0-9a-f]{6}$/);
 });
 
@@ -59,11 +59,11 @@ test('les couleurs : un jeu tout prêt ou trois couleurs à soi, toujours écrit
 });
 
 test('les noms : l\'assistant, la ligne du dessous, chaque espace et chaque partie du menu', () => {
-  let a = ap.reglerApparence(BRAIN, { noms: { assistant: '  Nova  ', sous_titre: 'Mon   copilote', espaces: { taches: 'À faire', croissance: 'Mes contenus' }, axes: { quotidien: 'Ma journée' } } });
-  assert.deepEqual(a.noms, { assistant: 'Nova', sous_titre: 'Mon copilote', espaces: { taches: 'À faire', croissance: 'Mes contenus' }, axes: { quotidien: 'Ma journée' } });
+  let a = ap.reglerApparence(BRAIN, { noms: { assistant: '  Nova  ', sous_titre: 'Mon   copilote', espaces: { taches: 'À faire', croissance: 'Mes contenus' }, axes: { dashboard: 'Ma journée' } } });
+  assert.deepEqual(a.noms, { assistant: 'Nova', sous_titre: 'Mon copilote', espaces: { taches: 'À faire', croissance: 'Mes contenus' }, axes: { dashboard: 'Ma journée' } });
   // Un champ vide, ou le nom d'origine, revient à l'origine ; le reste ne bouge pas.
   a = ap.reglerApparence(BRAIN, { noms: { espaces: { taches: '', croissance: 'Croissance' } } });
-  assert.deepEqual(a.noms.espaces, {}); assert.equal(a.noms.assistant, 'Nova'); assert.equal(a.noms.axes.quotidien, 'Ma journée');
+  assert.deepEqual(a.noms.espaces, {}); assert.equal(a.noms.assistant, 'Nova'); assert.equal(a.noms.axes.dashboard, 'Ma journée');
   refuse(() => ap.reglerApparence(BRAIN, { noms: { espaces: { inconnu: 'X' } } }), /Je ne connais pas l'espace/);
   refuse(() => ap.reglerApparence(BRAIN, { noms: { axes: { inconnu: 'X' } } }), /Je ne connais pas l'axe/);
   refuse(() => ap.reglerApparence(BRAIN, { noms: { assistant: 'x'.repeat(29) } }), /28 caractères/);
