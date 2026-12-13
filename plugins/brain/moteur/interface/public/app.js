@@ -30,6 +30,7 @@
     croissance: 'M4 20V10 M10 20V4 M16 20v-7 M22 20H2 M15 6l3-3 3 3 M18 3v7',
     panneau: 'M4 5h16v14H4z M9 5v14 M15 10l-2 2 2 2',
     ouvrir: 'M4 5h16v14H4z M9 5v14 M13 10l2 2-2 2',
+    cloche: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z M10 21h4',
     loupe: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4',
     dirigeant: 'M3 21h18 M5 21V7l7-4 7 4v14 M9 21v-5h6v5 M9 10h.01 M15 10h.01 M12 10h.01',
   };
@@ -207,6 +208,43 @@
         h('div', { class: 'verrou' }, icone('verrou'), h('span', null, 'Visible depuis cet ordinateur seulement.')), g ? h('div', { class: 'version' }, `Version ${g.version}`) : null),
     );
     menu.scrollTop = hauteur;
+    dessinerHaut(comptes, masques);
+  }
+  // ---------- Le menu du haut : les espaces de tous les jours, et ce qui appelle (parler, messages de l'assistant, réglages) ----------
+  const HAUT = ['aujourdhui', 'agenda', 'mails', 'taches', 'idees', 'contacts', 'webinaires', 'croissance', 'dirigeant', 'outils'];
+  let fermerPanneauHaut = null;
+  function dessinerHaut(comptes, masques) {
+    let haut = document.getElementById('haut');
+    if (!haut) { haut = h('header', { class: 'haut', id: 'haut' }); document.getElementById('app').insertBefore(haut, scene()); }
+    if (fermerPanneauHaut) fermerPanneauHaut();
+    const g = etat.general;
+    const ancien = haut.querySelector('.haut-onglets'); const glisse = ancien ? ancien.scrollLeft : 0;
+    const onglets = h('nav', { class: 'haut-onglets', 'aria-label': 'Espaces principaux' }, HAUT.filter((id) => !masques.includes(id) || id === etat.onglet).map((id) => {
+      const o = ONGLETS.find((x) => x[0] === id);
+      return h('button', { class: 'haut-onglet', type: 'button', 'aria-current': etat.onglet === id ? 'page' : null, onclick: () => aller(id) }, icone(o[2]), h('span', null, nomEspace(id)), comptes[id] ? h('span', { class: 'compte' }, comptes[id]) : null);
+    }));
+    // La cloche : les derniers messages de l'assistant, sans quitter la page.
+    const notes = (g && g.notifications) || [];
+    const cloche = h('button', { class: 'haut-rond', type: 'button', title: 'Messages de ton assistant', 'aria-label': `Messages de ton assistant (${notes.length})`, 'aria-expanded': 'false' }, icone('cloche'), notes.length ? h('span', { class: 'point' }) : null);
+    const panneau = h('div', { class: 'haut-panneau', hidden: true }, h('h2', null, 'Messages de ton assistant'),
+      notes.length ? h('ul', { class: 'liste' }, notes.slice(0, 6).map((n) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, n.titre), h('div', { class: 'detail' }, n.texte), h('div', { class: 'detail' }, `${jourLisible(n.date)} · ${n.heure}`)))))
+        : h('p', { class: 'vide' }, 'Aucun message pour l\'instant.'));
+    const dehors = (e) => { if (e.type === 'keydown' ? e.key === 'Escape' : !panneau.contains(e.target) && !cloche.contains(e.target)) fermer(); };
+    const fermer = () => { panneau.hidden = true; cloche.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', dehors, true); document.removeEventListener('keydown', dehors, true); fermerPanneauHaut = null; };
+    cloche.addEventListener('click', () => {
+      if (!panneau.hidden) { fermer(); return; }
+      panneau.hidden = false; cloche.setAttribute('aria-expanded', 'true'); fermerPanneauHaut = fermer;
+      document.addEventListener('click', dehors, true); document.addEventListener('keydown', dehors, true);
+    });
+    const prenom = g && g.prenom && !/^à remplir$/i.test(g.prenom) ? g.prenom : '';
+    haut.replaceChildren(onglets, h('div', { class: 'haut-actions' },
+      h('button', { class: 'haut-rond', type: 'button', title: 'Aller à…', 'aria-label': 'Aller à un espace', onclick: ouvrirPalette }, icone('loupe')),
+      h('button', { class: 'haut-rond vif', type: 'button', title: `Parler à ${(g && g.assistant) || 'ton assistant'}`, 'aria-label': `Parler à ${(g && g.assistant) || 'ton assistant'}`, 'aria-current': etat.onglet === 'parler' ? 'page' : null, onclick: () => aller('parler') }, icone('micro')),
+      cloche,
+      h('button', { class: 'haut-rond avatar', type: 'button', title: nomEspace('reglages'), 'aria-label': nomEspace('reglages'), 'aria-current': etat.onglet === 'reglages' ? 'page' : null, onclick: () => aller('reglages') }, prenom ? prenom[0].toUpperCase() : icone('reglage')),
+      panneau));
+    onglets.scrollLeft = glisse;
+    const courant = onglets.querySelector('[aria-current="page"]'); if (courant && courant.scrollIntoView) courant.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   // « Aller à… » : taper quelques lettres pour ouvrir un espace, sans chercher dans le menu.
   function ouvrirPalette() {

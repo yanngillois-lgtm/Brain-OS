@@ -754,3 +754,30 @@ kbd { font: inherit; font-size: 10.5px; font-weight: 700; padding: 1px 6px; bord
 @media (max-width: 1180px) { .compteurs.instruments { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 920px) { .compteurs.instruments { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rond { width: 82px; } .rond-icone { width: 52px; height: 52px; } .question-champ { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .rond-icone, .question-micro { transition: none; } .rond:hover .rond-icone, .question-micro:hover { transform: none; } }
+
+/* ---------- Le menu du haut ---------- */
+.app { grid-template-rows: auto 1fr; }
+.barre { grid-row: 1 / span 2; }
+.haut { grid-column: 2; position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 14px; min-width: 0; padding: 8px clamp(18px, 4vw, 48px); border-bottom: 1px solid var(--trait); background: var(--barre-pleine); backdrop-filter: blur(14px); }
+.scene { grid-column: 2; }
+.haut-onglets { display: flex; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.haut-onglets::-webkit-scrollbar { display: none; }
+.haut-onglet { position: relative; flex: none; display: grid; justify-items: center; gap: 4px; min-width: 76px; padding: 7px 10px; border: 0; border-radius: 12px; background: transparent; color: var(--doux); font: inherit; font-size: 11.5px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.haut-onglet svg { width: 20px; height: 20px; }
+.haut-onglet:hover { background: var(--carte); color: var(--texte); }
+.haut-onglet[aria-current="page"] { background: var(--carte-haut); color: var(--texte); box-shadow: inset 0 0 0 1px var(--trait); }
+.haut-onglet[aria-current="page"] svg { color: var(--milieu); }
+.haut-onglet .compte { position: absolute; top: 3px; left: calc(50% + 8px); min-width: 17px; padding: 0 5px; border-radius: 99px; background: var(--degrade); color: #fff; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; }
+.haut-actions { position: relative; flex: none; display: flex; align-items: center; gap: 8px; }
+.haut-rond { position: relative; width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid var(--trait); border-radius: 50%; background: var(--carte); color: var(--doux); font: inherit; font-weight: 800; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.haut-rond svg { width: 18px; height: 18px; }
+.haut-rond:hover { background: var(--carte-haut); color: var(--texte); }
+.haut-rond.vif { border: 0; background: var(--degrade); color: #fff; }
+.haut-rond.vif:hover { filter: brightness(1.08); }
+.haut-rond.avatar { color: var(--texte); }
+.haut-rond[aria-current="page"] { box-shadow: 0 0 0 2px color-mix(in srgb, var(--milieu) 60%, transparent); }
+.haut-rond .point { position: absolute; top: 7px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--milieu); box-shadow: 0 0 0 2px var(--fond, #0b0b12); }
+.haut-panneau { position: absolute; top: calc(100% + 12px); right: 0; width: min(380px, 86vw); max-height: 70vh; overflow-y: auto; padding: 16px; border: 1px solid var(--trait); border-radius: 16px; background: var(--barre-pleine); backdrop-filter: blur(18px); box-shadow: 0 22px 60px rgba(0, 0, 0, 0.35); }
+.haut-panneau h2 { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--doux); margin-bottom: 10px; }
+/* Sur téléphone, la barre du bas fait déjà ce travail. */
+@media (max-width: 920px) { .haut { display: none; } .scene { grid-column: 1; } }

@@ -1,5 +1,26 @@
 [
   {
+    "version": "1.18.0",
+    "date": "2026-12-14",
+    "resume": "Un menu en haut de l'écran : tes espaces de tous les jours, la recherche, ton assistant et ses messages à portée de clic.",
+    "elements": [
+      {
+        "id": "menu-haut-onglets",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "En haut de l'écran, tes espaces de tous les jours (agenda, mails, tâches, idées…) avec leur compteur. Il reste visible quand tu fais défiler la page.",
+        "actions": []
+      },
+      {
+        "id": "menu-haut-actions",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "À droite du menu : « Aller à… », parler à ton assistant, la cloche avec ses derniers messages, et tes réglages.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.17.0",
     "date": "2026-12-14",
     "resume": "La page « Aujourd'hui » devient ton cockpit : une question, tes raccourcis, tes chiffres et tes entreprises d'un coup d'œil.",

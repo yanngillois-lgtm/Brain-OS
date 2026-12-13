@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 1.18.0 — 14 décembre 2026
+
+Un menu en haut de l'écran, en plus de celui de gauche.
+
+- **Tes espaces de tous les jours en haut** : Aujourd'hui, Agenda, Mails, Tâches, Idées, Contacts, Webinaires, Croissance, Dirigeant, Outils, avec leur compteur. Le menu reste visible quand tu fais défiler la page. Un espace masqué dans les réglages n'y figure pas, et un espace renommé y porte son nouveau nom.
+- **À droite** : « Aller à… », le micro pour parler à ton assistant, la cloche qui ouvre ses derniers messages sans quitter la page, et le rond à ton initiale pour les réglages.
+- Sur téléphone, rien ne change : la barre du bas fait déjà ce travail.
+
 ## 1.17.0 — 14 décembre 2026
 
 La page « Aujourd'hui » devient un cockpit : tout ce qui compte se lit d'un coup d'œil, et tu poses ta question sans changer de page.
