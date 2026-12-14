@@ -1,5 +1,17 @@
 # Journal des versions
 
+## 1.20.0 — 14 décembre 2026
+
+Le socle des idées (premier lot d'IDEAS ENGINE). L'interface ne change pas encore : c'est le moteur qui apprend.
+
+- **12 catégories d'idées**, chacune avec ses sous-catégories et ses champs propres : projets, business, produit et fonctionnalités, contenus, offres, marketing, automatisation et IA, améliorations, connaissances, opportunités, vie personnelle, apprentissage. Elles se renomment, se masquent et se complètent dans `00_systeme/idees.json`.
+- **Nouvelles commandes** `brain idees tableau | categories | ajouter | lister | lire | modifier | rattacher | sous-idee`. Chaque idée est vérifiée avant d'être écrite : une catégorie, un statut, une entreprise ou un projet qui n'existe pas est refusé avec une phrase claire.
+- **Sous-idées** : une idée trop large se découpe, sur quatre niveaux au plus ; une sous-idée suit l'entreprise et le projet de son parent.
+- **Les idées de contenu** restent dans la banque de contenus (que Croissance utilise) et se rattachent toujours à une entreprise.
+- **Aucune migration** : les idées d'avant s'ouvrent telles quelles, dans « à trier ». Les anciennes commandes `brain donnees … idees` marchent toujours.
+- **Écriture sûre de tous les tableaux** : un fichier est écrit d'un seul coup (entier ou inchangé), et un seul programme écrit à la fois. Avant, deux écritures en même temps pouvaient faire perdre une ligne.
+- Un journal des idées : `04_espace-de-travail/idees-evenements.jsonl`.
+
 ## 1.19.0 — 14 décembre 2026
 
 Deux menus qui se croisent, comme un tableau à double entrée : l'univers se choisit en haut, ses espaces s'affichent à gauche.

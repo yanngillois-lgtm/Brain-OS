@@ -4,7 +4,7 @@ Croissance est la partie de Brain OS qui t'aide à publier régulièrement pour 
 
 ## Ce qu'il te faut
 
-- Brain OS installé (voir `INSTALLATION.md`), en version 1.19.0 ou plus récente.
+- Brain OS installé (voir `INSTALLATION.md`), en version 1.20.0 ou plus récente.
 - Le pack « Croissance » : dans l'interface, **Mon Brain → Packs → Croissance**.
 - Pour la vidéo : `ffmpeg`. La page **Croissance → Démarrer** te dit s'il manque et donne la commande.
 - Rien d'autre n'est obligatoire. Tout le reste se branche quand tu en as besoin.

@@ -233,6 +233,8 @@ export function protegerGit(brain) {
   const f = path.join(brain, '.gitignore');
   const actuel = existe(f) ? lire(f) : '';
   const lignes = actuel.split(/\r?\n/);
+  // Un fichier provisoire resté là après un plantage n'a rien à faire sur GitHub.
+  if (existe(f) && !lignes.includes('*.provisoire')) { ecrire(f, actuel.replace(/\n*$/, '\n') + '\n# Fichiers provisoires d\'une écriture interrompue\n*.provisoire\n', { ecraser: true }); return protegerGit(brain); }
   const manquantes = CHEMINS_SENSIBLES.map((p) => '/' + p).filter((p) => !lignes.includes(p));
   if (manquantes.length) {
     ecrire(f, actuel.replace(/\n*$/, '\n') + '\n# Parties sensibles : jamais en clair sur GitHub (elles partent chiffrées dans sauvegardes/sensibles.coffre)\n' + manquantes.join('\n') + '\n', { ecraser: true });

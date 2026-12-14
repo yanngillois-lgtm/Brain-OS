@@ -20,6 +20,8 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   registre | index
   check [--rapide] [--rapport]
   donnees ajouter|lister|modifier|retirer|tables <tableau> …
+  idees [tableau] | categories | ajouter <json|@fichier|-> | lister [--categorie … --domaine … --statut … --parent … --q … --actives] | lire <id>
+  idees modifier <id> <json> | rattacher <id> --domaine … [--projet …] | sous-idee <id-parent> <json>   (catégories, sous-idées, entreprise ; les contenus restent dans « contenus »)
   journal session [--titre "…"] | journal dernieres
   outils regler <nom> --etat connecte|expire|a-finir [--skill …] [--cli …] [--sert-a "…"] [--exemples "a|b|c"] | outils lister
   budget | valeur [--periode 2026-11]
@@ -165,6 +167,21 @@ async function principal() {
       if (sous === 'modifier') return dire(d.modifier(brain, table, reste[1], lireValeur(reste[2] ?? opt.donnees)));
       if (sous === 'retirer') return dire(d.retirer(brain, table, reste[1]));
       erreur('Commandes : donnees ajouter|lister|modifier|retirer <tableau> … | donnees tables');
+      break;
+    }
+    case 'idees': {
+      const i = await import('./lib/idees/coeur.mjs');
+      const t = (v) => (typeof v === 'string' ? v : undefined);
+      const json = (v) => { const brut = lireValeur(v); if (brut === undefined) erreur('Il manque les données, en JSON, dans un fichier avec @chemin, ou sur l\'entrée avec -.'); try { return JSON.parse(brut); } catch (e) { return erreur(`Ce n'est pas du JSON valide : ${e.message}`); } };
+      if (!sous || sous === 'tableau') return dire(i.tableauDeBord(brain));
+      if (sous === 'categories') return dire((await import('./lib/idees/categories.mjs')).listerCategories(brain, { toutes: Boolean(opt.toutes) }));
+      if (sous === 'ajouter') return dire(i.ajouterIdees(brain, json(reste[0] ?? opt.donnees), { origine: t(opt.origine) }));
+      if (sous === 'lister') return dire(i.listerIdees(brain, { categorie: t(opt.categorie), domaine: t(opt.domaine), projet: t(opt.projet), statut: t(opt.statut), parent: t(opt.parent), q: t(opt.q), actives: Boolean(opt.actives), racines: Boolean(opt.racines) }));
+      if (sous === 'lire') return dire(i.lireIdee(brain, String(reste[0] || '')));
+      if (sous === 'modifier') return dire(i.modifierIdee(brain, String(reste[0] || ''), json(reste[1] ?? opt.donnees)));
+      if (sous === 'rattacher') return dire(i.modifierIdee(brain, String(reste[0] || ''), { ...(t(opt.domaine) ? { domaine: opt.domaine } : {}), ...(t(opt.projet) ? { projet: opt.projet } : {}), a_confirmer: null }));
+      if (sous === 'sous-idee') { const x = json(reste[1] ?? opt.donnees); return dire(i.ajouterIdees(brain, (Array.isArray(x) ? x : [x]).map((y) => ({ ...y, parent: String(reste[0] || '') })))); }
+      erreur('Commandes : idees tableau | categories | ajouter | lister | lire <id> | modifier <id> | rattacher <id> --domaine … | sous-idee <id-parent>');
       break;
     }
     case 'journal': {

@@ -1,5 +1,33 @@
 [
   {
+    "version": "1.20.0",
+    "date": "2026-12-14",
+    "resume": "Le socle des idées : 12 catégories, des sous-idées, chaque idée rattachée à son entreprise. Et des tableaux qui ne se perdent plus quand deux programmes écrivent en même temps.",
+    "elements": [
+      {
+        "id": "idees-categories",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Les idées se rangent dans 12 catégories (projets, business, produit, contenus, offres, marketing, automatisation…), chacune avec ses sous-catégories et ses champs. Tes idées actuelles ne changent pas : elles attendent dans « à trier ».",
+        "actions": []
+      },
+      {
+        "id": "idees-sous-idees",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Une idée trop large se découpe en sous-idées, sur quatre niveaux au plus. Une idée de contenu se rattache toujours à une entreprise.",
+        "actions": []
+      },
+      {
+        "id": "ecriture-sure",
+        "type": "amelioration",
+        "pack": "essentiel",
+        "titre": "Tous les tableaux (idées, tâches, contenus…) s'écrivent maintenant d'un seul coup et un programme à la fois : plus de ligne perdue ni de fichier abîmé.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.19.0",
     "date": "2026-12-14",
     "resume": "Deux menus qui se croisent : en haut tu choisis l'univers, à gauche tu vois ses espaces. Et une page Projets.",

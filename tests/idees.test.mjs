@@ -1,0 +1,181 @@
+// Tests du socle des idées : catégories, validation, sous-idées, rattachement, et l'écriture sûre des tableaux.
+// Lancer : node --test tests/
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn, spawnSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const MOTEUR = path.join(RACINE, 'plugins/brain/moteur/brain.mjs');
+const LIB = path.join(RACINE, 'plugins/brain/moteur/lib');
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'brain-os-idees-'));
+const BRAIN = path.join(TMP, 'Mon Brain');
+const ENV = { ...process.env, BRAIN_OS_PRIVE: path.join(TMP, 'prive'), BRAIN_OS_AUTOMATIQUE: '' };
+const charger = (f) => import(pathToFileURL(path.join(LIB, f)).href);
+
+function brain(args, { entree, env = {} } = {}) {
+  const r = spawnSync(process.execPath, [MOTEUR, ...args], { cwd: fs.existsSync(BRAIN) ? BRAIN : TMP, encoding: 'utf8', input: entree, env: { ...ENV, ...env } });
+  let json = null;
+  try { json = JSON.parse(r.stdout); } catch { /* texte */ }
+  return { code: r.status, sortie: r.stdout, erreur: r.stderr, json };
+}
+const ajouter = (x, o) => brain(['idees', 'ajouter', '-'], { entree: JSON.stringify(x), ...o });
+const table = (nom) => (fs.existsSync(path.join(BRAIN, '02_partage/donnees', `${nom}.jsonl`)) ? fs.readFileSync(path.join(BRAIN, '02_partage/donnees', `${nom}.jsonl`), 'utf8') : '').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+const ENTREPRISE = 'entreprise-jardins-de-lea';
+
+test('un Brain d\'avant : ses idées sans catégorie s\'ouvrent telles quelles, dans « à trier »', () => {
+  const profil = path.join(TMP, 'profil.json');
+  fs.writeFileSync(profil, JSON.stringify({ prenom: 'Léa', assistant: 'Jarvis', activite: 'Paysagiste', domaines: [{ nom: 'Jardins de Léa', resume: 'Créer des jardins', projets: [{ nom: 'Site web' }] }] }));
+  assert.equal(brain(['installer', BRAIN, '--profil', `@${profil}`]).code, 0);
+  // Des lignes écrites par l'ancienne commande, dont un statut et un type hors des listes.
+  brain(['donnees', 'ajouter', 'idees', '-'], { entree: JSON.stringify([{ titre: 'Vendre des plans de jardin', type: 'produit', statut: 'nouvelle' }, { titre: 'Un réel sur la taille', type: 'contenu', statut: 'a-trier' }]) });
+  brain(['donnees', 'ajouter', 'contenus', '-'], { entree: JSON.stringify({ titre: 'Avant / après terrasse', statut: 'idee' }) });
+  const avant = fs.readFileSync(path.join(BRAIN, '02_partage/donnees/idees.jsonl'), 'utf8');
+  const t = brain(['idees', 'tableau']).json;
+  assert.equal(t.a_trier, 2);
+  assert.equal(t.categories.find((c) => c.id === 'contenu').en_cours, 1);
+  assert.equal(t.categories.length, 12);
+  assert.equal(fs.readFileSync(path.join(BRAIN, '02_partage/donnees/idees.jsonl'), 'utf8'), avant, 'lire ne réécrit rien');
+  // Une ancienne idée de contenu, sans entreprise, garde le droit de changer de statut.
+  assert.equal(brain(['idees', 'modifier', 'c-0001', '{"statut":"en-production"}']).code, 0);
+});
+
+test('ranger une idée : catégorie, sous-catégorie, entreprise, champs propres', () => {
+  const r = ajouter({ titre: 'Application de devis pour paysagistes', categorie: 'projet', sous_categorie: 'Nouvelle application', domaine: ENTREPRISE, projet: 'site-web', priorite: 'haute', champs: { objectif: 'Un devis en 5 minutes' }, etiquettes: ['Devis', 'devis', 'Été'] });
+  assert.equal(r.code, 0, r.erreur);
+  const l = r.json.ajoutees[0];
+  assert.equal(l.id, 'i-0003');
+  assert.equal(l.sous_categorie, 'nouvelle-application');
+  assert.equal(l.statut, 'nouvelle');
+  assert.deepEqual(l.etiquettes, ['devis', 'ete']);
+  assert.deepEqual(l.champs, { objectif: 'Un devis en 5 minutes' });
+  assert.equal(brain(['idees', 'lister', '--categorie', 'projet']).json.length, 1);
+  assert.equal(brain(['idees', 'lister', '--q', 'DEVIS paysagiste']).json.length, 1);
+  assert.equal(brain(['idees', 'lister', '--domaine', ENTREPRISE]).json.length, 1);
+  assert.ok(fs.readFileSync(path.join(BRAIN, '04_espace-de-travail/idees-evenements.jsonl'), 'utf8').includes('"ajout"'));
+});
+
+test('une idée invalide est refusée avec une phrase claire, et rien n\'est écrit', () => {
+  const avant = table('idees').length;
+  const cas = [
+    [{ categorie: 'projet' }, /manque le titre/],
+    [{ titre: 'X', categorie: 'licorne' }, /Catégorie inconnue/],
+    [{ titre: 'X', categorie: 'projet', sous_categorie: 'reels' }, /n'est pas une sous-catégorie/],
+    [{ titre: 'X', statut: 'publie' }, /Statut inconnu/],
+    [{ titre: 'X', priorite: 'urgente' }, /Priorité inconnue/],
+    [{ titre: 'X', domaine: 'entreprise-fantome' }, /Aucune entreprise/],
+    [{ titre: 'X', domaine: ENTREPRISE, projet: 'fantome' }, /Aucun projet/],
+    [{ titre: 'X', categorie: 'projet', champs: { hook: 'non' } }, /n'a pas de champ/],
+    [{ titre: 'X', couleur: 'bleu' }, /Champ inconnu/],
+    [{ titre: 'X', parent: 'i-9999' }, /Aucune idée i-9999/],
+    [[{ titre: 'Bonne idée' }, { titre: 'Y', categorie: 'licorne' }], /Catégorie inconnue/],
+  ];
+  for (const [x, motif] of cas) { const r = ajouter(x); assert.notEqual(r.code, 0, JSON.stringify(x)); assert.match(r.erreur + r.sortie, motif); }
+  assert.equal(table('idees').length, avant, 'un lot refusé n\'écrit aucune de ses idées');
+});
+
+test('une idée de contenu va dans la banque de contenus, et demande une entreprise', () => {
+  assert.match(ajouter({ titre: 'Réel : 3 erreurs de taille', categorie: 'contenu' }).erreur, /toujours à une entreprise/);
+  const r = ajouter({ titre: 'Réel : 3 erreurs de taille', categorie: 'contenu', sous_categorie: 'Reels', domaine: ENTREPRISE, format: 'reel', champs: { hook: 'Tu tailles trop tôt' } });
+  assert.equal(r.code, 0, r.erreur);
+  assert.equal(r.json.ajoutees[0].id, 'c-0002');
+  assert.equal(r.json.ajoutees[0].statut, 'idee');
+  const ligne = table('contenus').find((l) => l.id === 'c-0002');
+  assert.equal(ligne.domaine, ENTREPRISE);
+  assert.equal(ligne.categorie, 'contenu');
+  assert.match(brain(['idees', 'modifier', 'c-0002', '{"categorie":"projet"}']).erreur, /ne se transforme pas encore/);
+  assert.match(brain(['idees', 'modifier', 'c-0002', '{"statut":"gardee"}']).erreur, /Statut inconnu/);
+});
+
+test('les sous-idées : un arbre, sans boucle, quatre niveaux au plus', () => {
+  const r = brain(['idees', 'sous-idee', 'i-0003', '-'], { entree: JSON.stringify([{ titre: 'Modèle de devis', categorie: 'produit' }, { titre: 'Catalogue de plantes' }]) });
+  assert.equal(r.code, 0, r.erreur);
+  assert.deepEqual(r.json.ajoutees.map((l) => l.parent), ['i-0003', 'i-0003']);
+  const fiche = brain(['idees', 'lire', 'i-0003']).json;
+  assert.deepEqual(fiche.sous_idees.map((l) => l.id), ['i-0004', 'i-0005']);
+  assert.equal(fiche.categorie.id, 'projet');
+  assert.deepEqual(brain(['idees', 'lire', 'i-0004']).json.ancetres, [{ id: 'i-0003', titre: 'Application de devis pour paysagistes' }]);
+  assert.match(brain(['idees', 'modifier', 'i-0003', '{"parent":"i-0004"}']).erreur, /propres sous-idées/);
+  assert.match(brain(['idees', 'modifier', 'i-0003', '{"parent":"i-0003"}']).erreur, /propres sous-idées/);
+  let parent = 'i-0004';
+  for (let n = 0; n < 2; n++) { const x = brain(['idees', 'sous-idee', parent, `{"titre":"Niveau ${n + 3}"}`]); assert.equal(x.code, 0, x.erreur); parent = x.json.ajoutees[0].id; }
+  assert.match(brain(['idees', 'sous-idee', parent, '{"titre":"Trop profond"}']).erreur, /Pas plus de 4 niveaux/);
+  assert.equal(brain(['idees', 'lister', '--racines']).json.some((l) => l.parent), false);
+});
+
+test('modifier : trier, rattacher, retirer un champ, changer de catégorie', () => {
+  let r = brain(['idees', 'modifier', 'i-0001', JSON.stringify({ categorie: 'business', sous_categorie: 'nouvelle-source-de-revenus', champs: { client_cible: 'Particuliers' } })]);
+  assert.equal(r.code, 0, r.erreur);
+  assert.equal(r.json.categorie, 'business');
+  r = brain(['idees', 'modifier', 'i-0001', '{"champs":{"marche":"Bretagne"}}']);
+  assert.deepEqual(r.json.champs, { client_cible: 'Particuliers', marche: 'Bretagne' }, 'les champs s\'ajoutent');
+  r = brain(['idees', 'modifier', 'i-0001', '{"champs":{"marche":null}}']);
+  assert.deepEqual(r.json.champs, { client_cible: 'Particuliers' });
+  r = brain(['idees', 'modifier', 'i-0001', '{"categorie":"offre"}']);
+  assert.equal(r.json.sous_categorie, undefined, 'la sous-catégorie de l\'ancienne catégorie part');
+  assert.equal(r.json.champs, undefined, 'ses champs aussi');
+  r = brain(['idees', 'rattacher', 'i-0001', '--domaine', ENTREPRISE, '--projet', 'site-web']);
+  assert.equal(r.json.domaine, ENTREPRISE);
+  assert.equal(r.json.projet, 'site-web');
+  r = brain(['idees', 'modifier', 'i-0001', '{"liens":[{"vers":"i-0003","genre":"complete"}],"statut":"gardee"}']);
+  assert.equal(r.code, 0, r.erreur);
+  assert.match(brain(['idees', 'modifier', 'i-0001', '{"liens":[{"vers":"i-0001","genre":"complete"}]}']).erreur, /Lien impossible/);
+  assert.match(brain(['idees', 'modifier', 'i-9999', '{"statut":"gardee"}']).erreur, /Aucune idée i-9999/);
+  assert.equal(brain(['idees', 'tableau']).json.a_trier, table('idees').filter((l) => !l.categorie && !['realisee', 'abandonnee'].includes(l.statut)).length);
+});
+
+test('une idée qui revient n\'est pas recopiée : son signal monte', () => {
+  const r = ajouter({ titre: 'application de DEVIS pour paysagistes' });
+  assert.equal(r.json.ajoutees.length, 0);
+  assert.equal(r.json.doublons[0].signal, 2);
+});
+
+test('les catégories se règlent dans 00_systeme/idees.json : ajouter, renommer, masquer', () => {
+  fs.writeFileSync(path.join(BRAIN, '00_systeme/idees.json'), JSON.stringify({ categories: { projet: { nom: 'Chantiers', sous: ['Jardin témoin'], champs: ['Surface'] }, perso: { masquee: true }, 'Recettes du jardin': { sous: ['Confitures'] } } }));
+  const c = brain(['idees', 'categories']).json;
+  assert.equal(c.find((x) => x.id === 'projet').nom, 'Chantiers');
+  assert.ok(!c.some((x) => x.id === 'perso'));
+  assert.equal(c.length, 12);
+  assert.equal(brain(['idees', 'categories', '--toutes']).json.length, 13);
+  assert.equal(ajouter({ titre: 'Confiture de rhubarbe', categorie: 'recettes-du-jardin', sous_categorie: 'confitures' }).code, 0);
+  assert.equal(ajouter({ titre: 'Jardin de démonstration', categorie: 'projet', sous_categorie: 'jardin-temoin', champs: { surface: '200 m²' } }).code, 0);
+});
+
+test('sans la personne, pas plus de 20 idées à la fois', () => {
+  const lot = Array.from({ length: 21 }, (_, n) => ({ titre: `Idée de routine ${n}` }));
+  assert.match(ajouter(lot, { env: { BRAIN_OS_AUTOMATIQUE: '1' } }).erreur, /Pas plus de 20/);
+});
+
+test('écriture sûre : douze programmes écrivent en même temps, aucune ligne n\'est perdue', async () => {
+  const avant = table('taches').length;
+  const lancer = (n) => new Promise((ok) => {
+    const e = spawn(process.execPath, [MOTEUR, 'donnees', 'ajouter', 'taches', JSON.stringify({ titre: `Tâche simultanée ${n}` })], { cwd: BRAIN, env: ENV, stdio: 'ignore' });
+    e.on('close', ok);
+  });
+  const codes = await Promise.all(Array.from({ length: 12 }, (_, n) => lancer(n)));
+  assert.deepEqual(codes, Array(12).fill(0));
+  const apres = table('taches');
+  assert.equal(apres.length, avant + 12);
+  assert.equal(new Set(apres.map((l) => l.id)).size, apres.length, 'pas deux fois le même numéro');
+  assert.deepEqual(fs.readdirSync(path.join(BRAIN, '02_partage/donnees')).filter((f) => /verrou|provisoire/.test(f)), [], 'ni verrou ni fichier provisoire ne restent');
+});
+
+test('écriture sûre : un verrou oublié après un plantage ne bloque pas, un verrou tenu fait patienter puis prévient', async () => {
+  const { avecVerrou, ecrireEntier } = await charger('base.mjs');
+  const f = path.join(TMP, 'essai.jsonl');
+  ecrireEntier(f, 'un\n');
+  fs.mkdirSync(`${f}.verrou`);
+  const vieux = new Date(Date.now() - 60 * 1000);
+  fs.utimesSync(`${f}.verrou`, vieux, vieux);
+  assert.equal(avecVerrou(f, () => 'passé'), 'passé');
+  assert.ok(!fs.existsSync(`${f}.verrou`));
+  fs.mkdirSync(`${f}.verrou`);
+  assert.throws(() => avecVerrou(f, () => 'jamais'), /en cours d'écriture/);
+  fs.rmSync(`${f}.verrou`, { recursive: true });
+  assert.throws(() => avecVerrou(f, () => { throw new Error('raté'); }), /raté/);
+  assert.ok(!fs.existsSync(`${f}.verrou`), 'le verrou est rendu même si l\'action échoue');
+  assert.equal(fs.readFileSync(f, 'utf8'), 'un\n');
+});

@@ -2,7 +2,7 @@
 // Un tableau = un fichier 02_partage/donnees/<nom>.jsonl, une ligne JSON par élément : lisible, sans dépendance, ami de git.
 import fs from 'node:fs';
 import path from 'node:path';
-import { config, dateLocale, heureLocale, ecrire, ecrireJson, erreur, existe, lire, lireJson, slug, modele, remplir } from './base.mjs';
+import { avecVerrou, config, dateLocale, heureLocale, ecrire, ecrireEntier, ecrireJson, erreur, existe, lire, lireJson, slug, modele, remplir } from './base.mjs';
 import { regenererRegistre } from './registre.mjs';
 import { TABLES_DU_COCKPIT, cockpitDuDomaine } from './cockpits.mjs';
 
@@ -21,7 +21,7 @@ export function lireTable(brain, table) {
   return lire(f).split(/\r?\n/).filter((l) => l.trim()).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
 }
 function ecrireTable(brain, table, lignes) {
-  ecrire(fichier(brain, table), lignes.map((l) => JSON.stringify(l)).join('\n') + (lignes.length ? '\n' : ''), { ecraser: true });
+  ecrireEntier(fichier(brain, table), lignes.map((l) => JSON.stringify(l)).join('\n') + (lignes.length ? '\n' : ''));
 }
 function normaliser(s) { return slug(String(s || '')).replace(/-/g, ' '); }
 function prochainId(table, lignes) {
@@ -44,6 +44,7 @@ export function ajouter(brain, table, json) {
       if (c) erreur(`« ${c.nom} » a son cockpit : ses ${slug(table)} se tiennent là-bas, pas dans le Brain (une seule source). Demande « l'état de ${c.nom} » pour les voir.`);
     }
   }
+  return avecVerrou(fichier(brain, table), () => {
   const lignes = lireTable(brain, table);
   const id = prochainId(table, lignes);
   const cle = SANS_DOUBLON[slug(table)];
@@ -71,6 +72,7 @@ export function ajouter(brain, table, json) {
   const relie = slug(table) === 'taches' ? ajoutees.map((l) => l.domaine && cockpitDuDomaine(brain, l.domaine)).find(Boolean) : null;
   return { table: slug(table), ajoutees, doublons, total: lignes.length,
     ...(relie ? { rappel: `« ${relie.nom} » a son cockpit : une tâche d'exécution de l'entreprise va plutôt là-bas (cockpits tache ${relie.id}). Ici restent tes décisions et ce qui touche plusieurs domaines.` } : {}) };
+  });
 }
 
 export function lister(brain, table, filtres = []) {
@@ -91,15 +93,20 @@ export function lister(brain, table, filtres = []) {
 
 export function modifier(brain, table, id, json) {
   const changement = analyser(json);
-  const lignes = lireTable(brain, table);
-  const l = lignes.find((x) => x.id === id);
-  if (!l) erreur(`Aucune ligne ${id} dans le tableau ${table}.`);
-  Object.assign(l, changement, { id: l.id, maj: dateLocale() });
-  ecrireTable(brain, table, lignes);
-  return l;
+  return avecVerrou(fichier(brain, table), () => {
+    const lignes = lireTable(brain, table);
+    const l = lignes.find((x) => x.id === id);
+    if (!l) erreur(`Aucune ligne ${id} dans le tableau ${table}.`);
+    Object.assign(l, changement, { id: l.id, maj: dateLocale() });
+    // Une valeur mise à null retire le champ.
+    for (const k of Object.keys(l)) if (l[k] === null) delete l[k];
+    ecrireTable(brain, table, lignes);
+    return l;
+  });
 }
 
 export function retirer(brain, table, id) {
+  return avecVerrou(fichier(brain, table), () => {
   const lignes = lireTable(brain, table);
   const l = lignes.find((x) => x.id === id);
   if (!l) erreur(`Aucune ligne ${id} dans le tableau ${table}.`);
@@ -108,6 +115,7 @@ export function retirer(brain, table, id) {
   const corbeille = path.join(brain, DOSSIER, `${slug(table)}.corbeille.jsonl`);
   fs.appendFileSync(corbeille, JSON.stringify({ ...l, retire: dateLocale() }) + '\n');
   return { retire: l };
+  });
 }
 
 export function tables(brain) {

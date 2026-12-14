@@ -73,6 +73,43 @@ export function ecrire(f, contenu, { ecraser = false } = {}) {
   fs.writeFileSync(f, contenu, 'utf8');
   return true;
 }
+// --- Écrire sans rien perdre -----------------------------------------------------------------
+// Plusieurs programmes écrivent le même fichier (l'interface, une routine, le téléphone, une session).
+// `avecVerrou` fait passer une écriture à la fois ; `ecrireEntier` pose le fichier d'un coup : il est
+// entier ou il n'a pas changé, même si l'ordinateur s'éteint au milieu.
+const VERROU_PERIME = 30 * 1000;
+const VERROU_ATTENTE = 5 * 1000;
+function patienter(ms) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); }
+export function avecVerrou(f, action) {
+  const verrou = `${f}.verrou`;
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  const debut = Date.now();
+  for (;;) {
+    try { fs.mkdirSync(verrou); break; } catch (e) {
+      if (e.code !== 'EEXIST' && e.code !== 'EPERM') throw e;
+      // Un verrou resté là après un plantage : on le retire au bout de 30 secondes.
+      let age = 0;
+      try { age = Date.now() - fs.statSync(verrou).mtimeMs; } catch { continue; }
+      if (age > VERROU_PERIME) { try { fs.rmSync(verrou, { recursive: true, force: true }); } catch { /* un autre vient de le retirer */ } continue; }
+      if (Date.now() - debut > VERROU_ATTENTE) erreur(`Le fichier ${path.basename(f)} est en cours d'écriture par un autre programme. Réessaie dans quelques secondes.`);
+      patienter(25);
+    }
+  }
+  try { return action(); } finally { try { fs.rmSync(verrou, { recursive: true, force: true }); } catch { /* déjà retiré */ } }
+}
+export function ecrireEntier(f, contenu) {
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  const provisoire = `${f}.${process.pid}.provisoire`;
+  fs.writeFileSync(provisoire, contenu, 'utf8');
+  // Sous Windows, un antivirus ou une sauvegarde peut tenir le fichier une fraction de seconde : on réessaie.
+  for (let essai = 0; ; essai++) {
+    try { fs.renameSync(provisoire, f); return; } catch (e) {
+      if (essai >= 20 || !['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) { try { fs.rmSync(provisoire, { force: true }); } catch { /* rien */ } throw e; }
+      patienter(25);
+    }
+  }
+}
+
 export function lireJson(f, defaut = null) {
   try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return defaut; }
 }
