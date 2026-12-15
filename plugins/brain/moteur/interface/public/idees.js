@@ -1,0 +1,206 @@
+/* Brain OS — l'univers Ideas : la boîte « à trier », un tableau par catégorie, et la fiche d'une idée.
+   Ce fichier se charge avant app.js, qui lui passe ses outils (h, appel, bulle…) au démarrage. */
+(function () {
+  'use strict';
+  window.BrainModules = window.BrainModules || [];
+  window.BrainModules.push(function (ui) {
+    const { h, appel, bulle, entete, scene, etat, rafraichir, colonnes } = ui;
+    const TOUTES = 'toutes'; const A_TRIER = 'a-trier';
+    etat.ideesCategorie = etat.ideesCategorie || TOUTES;
+    etat.ideesVue = etat.ideesVue || 'tableau';
+    etat.ideesDomaine = etat.ideesDomaine || '';
+    etat.ideeOuverte = etat.ideeOuverte || null;
+
+    const FINIS = ['realisee', 'abandonnee', 'publie'];
+    const NOM_STATUT = { nouvelle: 'Nouvelle', gardee: 'Gardée', planifiee: 'Planifiée', realisee: 'Réalisée', 'en-sommeil': 'En sommeil', abandonnee: 'Abandonnée', 'a-trier': 'À trier', idee: 'Idée', 'en-production': 'En production', pret: 'Prêt', publie: 'Publié' };
+    const tableDe = (l) => (String(l.id).startsWith('c-') ? 'contenus' : 'idees');
+    const court = (t, n) => { const s = String(t || ''); return s.length > n ? `${s.slice(0, n - 1)}…` : s; };
+    const option = (valeur, nom, choisi) => { const o = h('option', { value: valeur }, nom); if (choisi) o.selected = true; return o; };
+    const liste = (classe, valeur, choix, label) => { const s = h('select', { class: classe, 'aria-label': label }, choix.map(([v, n]) => option(v, n, v === valeur))); s.value = valeur; return s; };
+    async function changer(id, changement, message) {
+      try { await appel('/api/v1/idees/modifier', { id, changement }); bulle(message || 'C\'est noté.'); await rafraichir(); await page(); } catch (e) { bulle(e.message, true); }
+    }
+    const ouvrir = (id) => { etat.ideeOuverte = id; page(); };
+
+    // ---------- La liste : boîte, toutes, ou une catégorie ----------
+    function puces(d) {
+      const t = d.tableau;
+      const entrees = [[TOUTES, 'Toutes', t.total], [A_TRIER, 'À trier', t.a_trier], ...t.categories.map((c) => [c.id, c.nom, c.en_cours])];
+      return h('div', { class: 'idees-categories', role: 'group', 'aria-label': 'Catégories' }, entrees.map(([id, nom, n]) => h('button', { type: 'button', class: 'puce', 'aria-pressed': String(etat.ideesCategorie === id), onclick: () => { etat.ideesCategorie = id; etat.ideeOuverte = null; rafraichir().then(page); } }, nom, n ? h('span', { class: 'compte' }, n) : null)));
+    }
+    function capture(d, categorie) {
+      const champ = h('input', { class: 'champ', type: 'text', maxlength: '300', placeholder: categorie ? `Une idée pour « ${categorie.nom} » ?` : 'Une idée ? Écris-la, tu la rangeras ensuite.', 'aria-label': 'Nouvelle idée' });
+      // Une idée de contenu se rattache toujours à une entreprise : on la demande ici.
+      const entreprise = categorie && categorie.entreprise_obligatoire ? liste('champ', etat.ideesDomaine || (d.domaines[0] && d.domaines[0].id) || '', d.domaines.map((x) => [x.id, x.nom]), 'Entreprise') : null;
+      const f = h('form', { class: 'formulaire' }, champ, entreprise, h('button', { class: 'bouton plein', type: 'submit' }, 'Ajouter'));
+      f.addEventListener('submit', async (e) => {
+        e.preventDefault(); const titre = champ.value.trim(); if (!titre) return;
+        const idee = { titre, ...(categorie ? { categorie: categorie.id } : {}), ...(entreprise ? { domaine: entreprise.value } : etat.ideesDomaine ? { domaine: etat.ideesDomaine } : {}) };
+        try {
+          const r = await appel('/api/v1/idees/ajouter', { idee });
+          bulle(r.doublons.length ? 'Cette idée existait déjà : son signal monte.' : categorie ? 'Idée rangée.' : 'Idée notée, à trier.');
+          champ.value = ''; await rafraichir(); await page();
+        } catch (err) { bulle(err.message, true); }
+      });
+      return f;
+    }
+    function etiquettes(l, d) {
+      const domaine = d.domaines.find((x) => x.id === l.domaine);
+      return [
+        l.priorite === 'haute' ? h('span', { class: 'etiquette haute' }, 'Priorité') : null,
+        (l.signal || 1) > 1 ? h('span', { class: 'etiquette' }, `Revenue ${l.signal} fois`) : null,
+        domaine ? h('span', { class: 'etiquette' }, domaine.nom) : null,
+        l.projet ? h('span', { class: 'etiquette' }, l.projet) : null,
+        l.a_confirmer ? h('span', { class: 'etiquette' }, 'À rattacher') : null,
+      ];
+    }
+    const nomSous = (categorie, id) => { const s = categorie && categorie.sous.find((x) => x.id === id); return s ? s.nom : (id || ''); };
+    const titreCliquable = (l) => h('button', { type: 'button', class: 'lien-idee', onclick: () => ouvrir(l.id) }, l.titre || '(sans titre)');
+
+    // La boîte : chaque idée se range d'un geste dans sa catégorie.
+    function boite(d, lignes) {
+      const rangeables = d.tableau.categories.filter((c) => !c.entreprise_obligatoire);
+      return h('div', { class: 'grille g-3' }, lignes.map((l) => {
+        const s = liste('champ mini', '', [['', 'Ranger dans…'], ...rangeables.map((c) => [c.id, c.nom])], 'Ranger dans une catégorie');
+        s.addEventListener('change', () => { if (s.value) changer(l.id, { categorie: s.value }, 'Idée rangée.'); });
+        return h('article', { class: 'fiche' }, h('div', { class: 'titre' }, titreCliquable(l)), l.prochain_pas ? h('div', { class: 'champs' }, l.prochain_pas) : null, h('div', { class: 'bas' }, etiquettes(l, d)), s);
+      }));
+    }
+    // Le tableau : ses colonnes dépendent de la catégorie (ses trois premiers champs propres).
+    function tableau(d, lignes, categorie) {
+      const propres = categorie ? categorie.champs.slice(0, 3) : [];
+      const tout = !categorie;
+      const nomCategorie = (id) => { const c = d.tableau.categories.find((x) => x.id === id); return c ? c.nom : 'À trier'; };
+      const titres = ['Idée', tout ? 'Catégorie' : 'Sorte', 'Étape', 'Priorité', 'Entreprise', ...propres.map((c) => c.nom), 'Sous-idées'];
+      const parId = new Map(d.idees.map((x) => [x.id, x]));
+      return h('div', { class: 'tableau-zone' }, h('table', { class: 'tableau idees-tableau' },
+        h('thead', null, h('tr', null, titres.map((t) => h('th', { scope: 'col' }, t)))),
+        h('tbody', null, lignes.map((l) => {
+          const statuts = d.statuts[tableDe(l)].filter((x) => x !== 'a-trier' || l.statut === 'a-trier');
+          const etape = liste('champ mini', l.statut || statuts[0], statuts.map((x) => [x, NOM_STATUT[x] || x]), 'Étape');
+          etape.addEventListener('change', () => changer(l.id, { statut: etape.value }));
+          const priorite = liste('champ mini', l.priorite || '', [['', '—'], ...d.priorites.map((x) => [x, x])], 'Priorité');
+          priorite.addEventListener('change', () => changer(l.id, { priorite: priorite.value || null }));
+          const parent = l.parent && parId.get(l.parent);
+          const domaine = d.domaines.find((x) => x.id === l.domaine);
+          const cat = d.tableau.categories.find((x) => x.id === l.categorie);
+          return h('tr', null,
+            h('td', null, titreCliquable(l), parent ? h('div', { class: 'petit' }, `↳ ${court(parent.titre, 60)}`) : null, (l.signal || 1) > 1 ? h('span', { class: 'etiquette' }, `×${l.signal}`) : null),
+            h('td', null, tout ? nomCategorie(l.categorie) : nomSous(cat, l.sous_categorie)),
+            h('td', null, etape), h('td', null, priorite),
+            h('td', null, domaine ? domaine.nom : '', l.projet ? h('div', { class: 'petit' }, l.projet) : null),
+            propres.map((c) => h('td', null, court((l.champs && l.champs[c.id]) || '', 90))),
+            h('td', null, d.idees.filter((x) => x.parent === l.id).length || ''));
+        }))));
+    }
+    // Le kanban : une colonne par étape, les cartes se glissent d'une étape à l'autre.
+    function kanban(d, lignes, table) {
+      const etapes = d.statuts[table].filter((x) => x !== 'a-trier' && x !== 'abandonnee');
+      return colonnes(etapes.map((s) => [NOM_STATUT[s] || s, lignes.filter((l) => (l.statut || etapes[0]) === s || (s === etapes[0] && l.statut === 'a-trier')), s]),
+        (l) => h('article', { class: 'fiche' }, h('div', { class: 'titre' }, titreCliquable(l)), h('div', { class: 'bas' }, etiquettes(l, d))),
+        { accepte: () => true, deposer: (l, cle) => changer(l.id, { statut: cle }, `Passée dans « ${NOM_STATUT[cle] || cle} ».`) });
+    }
+
+    async function pageListe() {
+      const id = etat.ideesCategorie;
+      const d = await appel('/api/v1/idees');
+      let categorie = d.tableau.categories.find((c) => c.id === id) || null;
+      if (!categorie && id !== TOUTES && id !== A_TRIER) { etat.ideesCategorie = TOUTES; }
+      const choix = etat.ideesCategorie;
+      let lignes = d.idees.filter((l) => (choix === TOUTES ? true : l.categorie === choix) && (!etat.ideesDomaine || l.domaine === etat.ideesDomaine));
+      const finies = lignes.filter((l) => FINIS.includes(l.statut)).length;
+      const kanbanPossible = choix !== A_TRIER && choix !== TOUTES;
+      const enKanban = kanbanPossible && etat.ideesVue === 'kanban';
+      if (!enKanban) lignes = lignes.filter((l) => !FINIS.includes(l.statut));
+      else lignes = lignes.filter((l) => l.statut !== 'abandonnee');
+      lignes.sort((a, b) => (b.signal || 1) - (a.signal || 1) || String(b.cree || '').localeCompare(String(a.cree || '')) || String(b.id).localeCompare(String(a.id)));
+      const titre = choix === TOUTES ? 'Toutes tes idées' : choix === A_TRIER ? 'À trier' : categorie.nom;
+      const sous = choix === A_TRIER ? `${lignes.length} idée${lignes.length > 1 ? 's' : ''} à ranger dans une catégorie` : `${lignes.length} en cours${finies ? ` · ${finies} terminée${finies > 1 ? 's' : ''} ou abandonnée${finies > 1 ? 's' : ''}` : ''}${categorie && categorie.resume ? ` · ${categorie.resume}` : ''}`;
+      const entreprise = liste('champ mini', etat.ideesDomaine, [['', 'Toutes les entreprises'], ...d.domaines.map((x) => [x.id, x.nom])], 'Entreprise');
+      entreprise.addEventListener('change', () => { etat.ideesDomaine = entreprise.value; page(); });
+      const bascule = kanbanPossible ? h('div', { class: 'sous-onglets', role: 'group', 'aria-label': 'Affichage' }, [['tableau', 'Tableau'], ['kanban', 'Étapes']].map(([v, nom]) => h('button', { type: 'button', 'aria-pressed': String(etat.ideesVue === v), onclick: () => { etat.ideesVue = v; page(); } }, nom))) : null;
+      const vide = h('div', { class: 'carte' }, h('p', { class: 'vide' }, choix === A_TRIER ? 'Rien à trier : toutes tes idées ont leur catégorie.' : 'Rien ici pour l\'instant. Écris ta première idée ci-dessus.'));
+      scene().replaceChildren(
+        entete(titre, sous, h('div', { class: 'idees-outils' }, d.domaines.length > 1 ? entreprise : null, bascule)),
+        h('div', { class: 'pile' }, puces(d), capture(d, categorie),
+          !lignes.length ? vide : choix === A_TRIER ? boite(d, lignes) : enKanban ? kanban(d, lignes, categorie.id === 'contenu' ? 'contenus' : 'idees') : tableau(d, lignes, categorie)));
+    }
+
+    // ---------- La fiche d'une idée ----------
+    async function pageFiche(id) {
+      const [f, d] = await Promise.all([appel(`/api/v1/idees/fiche?id=${encodeURIComponent(id)}`), appel('/api/v1/idees')]);
+      const l = f.idee; const table = tableDe(l); const contenu = table === 'contenus';
+      const categories = d.tableau.categories.filter((c) => (contenu ? c.id === 'contenu' : !c.entreprise_obligatoire));
+      const ligneChamp = (nom, champ) => h('label', { class: 'ligne-champ' }, h('span', null, nom), champ);
+      const texte = (valeur, max) => h('input', { class: 'champ', type: 'text', maxlength: String(max || 300), value: valeur || '' });
+      const titre = texte(l.titre, 300);
+      const resume = h('textarea', { class: 'champ', rows: '3', maxlength: '4000' }); resume.value = l.resume || '';
+      const prochain = texte(l.prochain_pas, 300);
+      const categorie = liste('champ', l.categorie === A_TRIER ? '' : l.categorie, [...(contenu ? [] : [['', 'À trier']]), ...categories.map((c) => [c.id, c.nom])], 'Catégorie');
+      const statuts = d.statuts[table].filter((x) => x !== 'a-trier' || l.statut === 'a-trier');
+      const statut = liste('champ', l.statut || statuts[0], statuts.map((x) => [x, NOM_STATUT[x] || x]), 'Étape');
+      const priorite = liste('champ', l.priorite || '', [['', '—'], ...d.priorites.map((x) => [x, x])], 'Priorité');
+      const domaine = liste('champ', l.domaine || '', [...(contenu && l.domaine ? [] : [['', 'Aucune']]), ...d.domaines.map((x) => [x.id, x.nom])], 'Entreprise');
+      const zoneSous = h('div'); const zoneProjet = h('div'); const zoneChamps = h('div', { class: 'grille-champs' });
+      let sous; let projet; let propres = {};
+      const dessinerDependants = () => {
+        const c = d.tableau.categories.find((x) => x.id === categorie.value);
+        sous = liste('champ', c && c.id === l.categorie ? (l.sous_categorie || '') : '', [['', '—'], ...((c && c.sous) || []).map((x) => [x.id, x.nom])], 'Sorte');
+        zoneSous.replaceChildren(c && c.sous.length ? ligneChamp('Sorte', sous) : '');
+        propres = {};
+        zoneChamps.replaceChildren(...((c && c.champs) || []).map((x) => { const i = texte(c.id === l.categorie && l.champs ? l.champs[x.id] : '', 1000); propres[x.id] = i; return ligneChamp(x.nom, i); }));
+        const projets = d.projets.filter((p) => !domaine.value || p.domaine === domaine.value);
+        projet = liste('champ', projets.some((p) => p.id === l.projet) ? l.projet : '', [['', 'Aucun'], ...projets.map((p) => [p.id, p.nom])], 'Projet');
+        zoneProjet.replaceChildren(projets.length ? ligneChamp('Projet', projet) : '');
+      };
+      dessinerDependants();
+      categorie.addEventListener('change', dessinerDependants);
+      domaine.addEventListener('change', dessinerDependants);
+      const fermer = () => { etat.ideeOuverte = null; page(); };
+      const enregistrer = async () => {
+        // On n'envoie que ce qui a changé.
+        const c = {};
+        const voir = (cle, neuf, ancien) => { if ((neuf || '') !== (ancien || '')) c[cle] = neuf || null; };
+        voir('titre', titre.value.trim(), l.titre); voir('resume', resume.value.trim(), l.resume); voir('prochain_pas', prochain.value.trim(), l.prochain_pas);
+        voir('categorie', categorie.value, l.categorie === A_TRIER ? '' : l.categorie);
+        voir('sous_categorie', sous.value, categorie.value === l.categorie ? l.sous_categorie : '');
+        voir('statut', statut.value, l.statut); voir('priorite', priorite.value, l.priorite);
+        voir('domaine', domaine.value, l.domaine); voir('projet', projet.value, l.projet);
+        const champs = {}; const anciens = (categorie.value === l.categorie && l.champs) || {};
+        for (const [cle, i] of Object.entries(propres)) if (i.value.trim() !== (anciens[cle] || '')) champs[cle] = i.value.trim() || null;
+        if (Object.keys(champs).length) c.champs = champs;
+        if ('titre' in c && !c.titre) { bulle('Le titre ne peut pas être vide.', true); return; }
+        if (!Object.keys(c).length) { bulle('Rien n\'a changé.'); return; }
+        try { await appel('/api/v1/idees/modifier', { id: l.id, changement: c }); bulle('Enregistré.'); await rafraichir(); await page(); } catch (e) { bulle(e.message, true); }
+      };
+      const nouvelle = h('input', { class: 'champ', type: 'text', maxlength: '300', placeholder: 'Une sous-idée…', 'aria-label': 'Nouvelle sous-idée' });
+      const formSous = h('form', { class: 'formulaire' }, nouvelle, h('button', { class: 'bouton', type: 'submit' }, 'Ajouter'));
+      formSous.addEventListener('submit', async (e) => {
+        e.preventDefault(); const t = nouvelle.value.trim(); if (!t) return;
+        try { await appel('/api/v1/idees/sous-idee', { parent: l.id, idee: { titre: t } }); bulle('Sous-idée ajoutée.'); await rafraichir(); await page(); } catch (err) { bulle(err.message, true); }
+      });
+      const fil = h('nav', { class: 'fil-idee', 'aria-label': 'Où est cette idée' }, h('button', { type: 'button', class: 'lien-idee', onclick: fermer }, '← Retour'),
+        f.ancetres.map((a) => [h('span', { class: 'petit' }, '›'), h('button', { type: 'button', class: 'lien-idee', onclick: () => ouvrir(a.id) }, court(a.titre, 40))]));
+      scene().replaceChildren(
+        entete(court(l.titre, 80), `${l.id} · créée le ${ui.jourLisible(l.cree)}${(l.signal || 1) > 1 ? ` · revenue ${l.signal} fois` : ''}${l.phrase_origine ? ` · « ${court(l.phrase_origine, 120)} »` : ''}`, h('button', { class: 'bouton plein', type: 'button', onclick: enregistrer }, 'Enregistrer')),
+        h('div', { class: 'pile' }, fil,
+          h('section', { class: 'carte fiche-idee' }, h('h2', null, 'L\'idée'), ligneChamp('Titre', titre), ligneChamp('En quelques mots', resume), ligneChamp('Prochain pas', prochain)),
+          h('section', { class: 'carte fiche-idee' }, h('h2', null, 'Son rangement'), h('div', { class: 'grille-champs' }, ligneChamp('Catégorie', categorie), zoneSous, ligneChamp('Étape', statut), ligneChamp('Priorité', priorite), ligneChamp('Entreprise', domaine), zoneProjet)),
+          h('section', { class: 'carte fiche-idee' }, h('h2', null, 'Ce qui est propre à cette catégorie'), zoneChamps, h('p', { class: 'petit' }, 'Ces cases changent avec la catégorie. Laisse vide ce que tu ne sais pas encore.')),
+          h('section', { class: 'carte fiche-idee' }, h('h2', null, `Sous-idées${f.sous_idees.length ? ` (${f.sous_idees.length})` : ''}`),
+            f.sous_idees.length ? h('ul', { class: 'liste-sous-idees' }, f.sous_idees.map((s) => h('li', null, titreCliquable(s), h('span', { class: 'etiquette' }, NOM_STATUT[s.statut] || s.statut || '')))) : h('p', { class: 'vide' }, 'Cette idée est trop large ? Découpe-la en sous-idées.'),
+            formSous)));
+    }
+
+    async function page() {
+      if (etat.ideeOuverte) { try { await pageFiche(etat.ideeOuverte); return; } catch (e) { etat.ideeOuverte = null; bulle(e.message, true); } }
+      await pageListe();
+    }
+    /** Les entrées du menu de gauche, sous « Idées » : la boîte, puis chaque catégorie. */
+    function sousMenu(resume) {
+      if (!resume) return [];
+      return [[TOUTES, 'Toutes', resume.total], [A_TRIER, 'À trier', resume.a_trier], ...resume.categories.map((c) => [c.id, c.nom, c.en_cours])];
+    }
+    return { pages: { idees: page }, sousMenus: { idees: { entrees: sousMenu, courant: () => (etat.ideeOuverte ? null : etat.ideesCategorie), choisir: (id) => { etat.ideesCategorie = id; etat.ideeOuverte = null; } } } };
+  });
+})();

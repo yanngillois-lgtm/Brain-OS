@@ -1,5 +1,18 @@
 # Journal des versions
 
+## 1.21.0 — 15 décembre 2026
+
+L'univers Ideas dans l'interface (deuxième lot d'IDEAS ENGINE).
+
+- **Un tableau par catégorie.** Dans Ideas, le menu de gauche liste « Toutes », « À trier », puis chaque catégorie avec son nombre d'idées en cours. Le tableau d'une catégorie a ses propres colonnes (Projets : vision, problème, objectif ; Business : problème du marché, client cible, marché…).
+- **Une vue par étapes** pour chaque catégorie : les cartes se glissent d'une étape à l'autre. Les contenus ont leurs étapes à eux (idée, en production, prêt, publié).
+- **La boîte « À trier »** : chaque idée se range d'un geste dans sa catégorie.
+- **La fiche d'une idée** : titre, quelques mots, prochain pas, catégorie, sorte, étape, priorité, entreprise, projet, les cases propres à la catégorie, et les sous-idées (avec un fil pour remonter à l'idée parente).
+- **Filtre par entreprise**, et saisie d'une idée directement dans la catégorie ouverte. Une idée de contenu demande son entreprise.
+- Sur téléphone, les catégories s'affichent en pastilles au-dessus de la liste.
+- Nouvelles routes locales `/api/v1/idees`. La page des idées vit dans son propre fichier (`idees.js`).
+- **Pas encore** : transformer une idée « à trier » en idée de contenu (il faut la recréer dans Contenus), les pièces jointes, la recherche.
+
 ## 1.20.0 — 14 décembre 2026
 
 Le socle des idées (premier lot d'IDEAS ENGINE). L'interface ne change pas encore : c'est le moteur qui apprend.

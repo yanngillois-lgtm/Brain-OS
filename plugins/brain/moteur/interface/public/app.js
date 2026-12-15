@@ -150,6 +150,7 @@
   const axeDe = (id) => GROUPES.find((x) => x[2].includes(id));
   // Le dernier espace ouvert dans chaque univers : y revenir par le menu du haut ramène au même endroit.
   const dernierEspace = {};
+  const SOUS_MENUS = {};
   const replies = () => { const l = garde.lire('menu-replie', []); return Array.isArray(l) ? l : []; };
   const scene = () => document.getElementById('scene');
 
@@ -203,6 +204,12 @@
     const ancien = barre.querySelector('.menu'); const hauteur = ancien ? ancien.scrollTop : 0;
     const fermes = replies();
     const bouton = ([id, , ic]) => { const nom = nomEspace(id); return h('button', { class: 'onglet', type: 'button', title: reduit ? nom : null, 'aria-current': etat.onglet === id ? 'page' : null, onclick: () => aller(id) }, icone(ic), h('span', { class: 'nom-onglet' }, nom), comptes[id] ? h('span', { class: `compte${id === 'maj' ? ' vif' : ''}` }, comptes[id]) : null); };
+    // Sous l'espace ouvert, ses entrées propres (pour les idées : la boîte, puis chaque catégorie).
+    const sousMenu = (id) => {
+      const m = SOUS_MENUS[id];
+      if (!m || etat.onglet !== id || reduit) return [];
+      return m.entrees(g && g[id]).map(([cle, nom, n]) => h('button', { class: 'onglet sous', type: 'button', 'aria-current': m.courant() === cle ? 'true' : null, onclick: () => { m.choisir(cle); aller(id); } }, h('span', { class: 'nom-onglet' }, nom), n ? h('span', { class: 'compte' }, n) : null));
+    };
     const menu = h('nav', { class: 'menu', 'aria-label': 'Espaces' }, GROUPES.map(([cle, , tous]) => {
       // Un espace masqué disparaît du menu, sauf si on est dedans ; il reste joignable par « Aller à… ».
       const ids = tous.filter((id) => !masques.includes(id) || id === etat.onglet);
@@ -215,7 +222,7 @@
         tete.setAttribute('aria-expanded', String(!ferme));
         garde.ecrire('menu-replie', ferme ? [...new Set([...replies(), cle])] : replies().filter((x) => x !== cle));
       } }, h('span', null, nomAxe(cle)), signe !== null ? h('span', { class: `signe${signe}`, title: 'Du nouveau dans cette partie' }) : null, icone('chevron'));
-      groupe.append(tete, h('div', { class: 'groupe-liste', id: `axe-${cle}` }, h('div', null, ids.map((id) => bouton(ONGLETS.find((o) => o[0] === id))))));
+      groupe.append(tete, h('div', { class: 'groupe-liste', id: `axe-${cle}` }, h('div', null, ids.flatMap((id) => [bouton(ONGLETS.find((o) => o[0] === id)), ...sousMenu(id)]))));
       return groupe;
     }));
     const touche = /Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘' : 'Ctrl';
@@ -1396,32 +1403,7 @@
     f.addEventListener('submit', async (e) => { e.preventDefault(); const t = champ.value.trim(); if (!t) return; try { await surAjout(t); champ.value = ''; } catch (err) { bulle(err.message, true); } });
     return f;
   }
-  async function pageIdees() {
-    const table = etat.sousIdees;
-    const lignes = await appel(`/api/table?nom=${table}`);
-    const statuts = table === 'idees' ? ['nouvelle', 'gardee', 'planifiee', 'realisee', 'en-sommeil', 'abandonnee'] : ['idee', 'en-production', 'pret', 'publie', 'abandonnee'];
-    const actives = lignes.filter((l) => !['realisee', 'abandonnee', 'publie'].includes(l.statut)).sort((a, b) => (b.signal || 1) - (a.signal || 1) || String(b.cree || '').localeCompare(String(a.cree || '')));
-    const bascule = h('div', { class: 'sous-onglets', role: 'group', 'aria-label': 'Type' }, [['idees', 'Idées'], ['contenus', 'Contenus']].map(([id, nom]) => h('button', { type: 'button', 'aria-pressed': String(table === id), onclick: () => { etat.sousIdees = id; pageIdees(); } }, nom)));
-    scene().replaceChildren(
-      entete(table === 'idees' ? 'Tes idées' : 'Ta banque de contenus', `${actives.length} en cours · ${lignes.length} en tout`, bascule),
-      h('div', { class: 'pile' },
-        formulaireAjout(table === 'idees' ? 'Une idée ? Écris-la, ton assistant la rangera.' : 'Une idée de contenu ?', async (t) => {
-          const r = await appel('/api/table/ajouter', { table, ligne: table === 'idees' ? { titre: t, statut: 'nouvelle', a_confirmer: true, source: 'interface' } : { titre: t, statut: 'idee', source: 'moi' } });
-          bulle(r.doublons && r.doublons.length ? 'Cette idée existait déjà : son signal monte.' : 'Idée rangée.'); await rafraichir(); await pageIdees();
-        }),
-        actives.length ? h('div', { class: 'grille g-3' }, actives.map((l) => h('article', { class: 'fiche' },
-          h('div', { class: 'titre' }, l.titre || '(sans titre)'),
-          l.accroche || l.prochain_pas ? h('div', { class: 'champs' }, l.accroche || l.prochain_pas) : null,
-          h('div', { class: 'bas' },
-            l.priorite === 'haute' ? h('span', { class: 'etiquette haute' }, 'Priorité') : null,
-            (l.signal || 1) > 1 ? h('span', { class: 'etiquette' }, `Revenue ${l.signal} fois`) : null,
-            l.format ? h('span', { class: 'etiquette' }, l.format) : null,
-            l.projet ? h('span', { class: 'etiquette' }, l.projet) : null,
-            l.date_prevue ? h('span', { class: 'etiquette' }, jourLisible(l.date_prevue)) : null,
-            l.a_confirmer ? h('span', { class: 'etiquette' }, 'À rattacher') : null),
-          selectStatut(table, l, statuts, pageIdees))))
-          : h('div', { class: 'carte' }, h('p', { class: 'vide' }, 'Rien ici pour l\'instant. Dis « j\'ai une idée » à ton assistant, ou écris-la ci-dessus.'))));
-  }
+  // La page des idées vit dans idees.js (l'univers Ideas).
 
   // ---------- Tâches ----------
   const ordrePriorite = (t) => ({ haute: 0, moyenne: 1, basse: 2 })[t.priorite] ?? 1;
@@ -3136,7 +3118,12 @@
         h('p', { class: 'petit' }, `En attendant, tu peux en parler à ${g.assistant}, ou retirer cet onglet du menu dans les réglages.`),
         h('div', { class: 'bas' }, h('button', { class: 'bouton plein', type: 'button', onclick: () => aller('parler') }, `Parler à ${g.assistant}`), h('button', { class: 'bouton', type: 'button', onclick: () => aller('reglages') }, 'Ouvrir les réglages'))));
   }
-  const PAGES = { projets: pageProjets, life: pageAVenir, skools: pageAVenir, coaching: pageAVenir, aujourdhui: pageAujourdhui, agenda: pageAgenda, contacts: pageContacts, webinaires: pageWebinaires, mails: pageMails, dirigeant: pageDirigeant, parler: pageParler, idees: pageIdees, taches: pageTaches, croissance: pageCroissance, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, confiance: pageConfiance, packs: pagePacks, h24: page24h, maj: pageMaj, reglages: pageReglages };
+  const PAGES = { projets: pageProjets, life: pageAVenir, skools: pageAVenir, coaching: pageAVenir, aujourdhui: pageAujourdhui, agenda: pageAgenda, contacts: pageContacts, webinaires: pageWebinaires, mails: pageMails, dirigeant: pageDirigeant, parler: pageParler, taches: pageTaches, croissance: pageCroissance, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, confiance: pageConfiance, packs: pagePacks, h24: page24h, maj: pageMaj, reglages: pageReglages };
+  // Les modules chargés avant ce fichier (idees.js) apportent leurs pages et le sous-menu de leur espace.
+  for (const module of window.BrainModules || []) {
+    const m = module({ h, appel, bulle, entete, scene, etat, aller, rafraichir, colonnes, jourLisible, icone });
+    Object.assign(PAGES, m.pages || {}); Object.assign(SOUS_MENUS, m.sousMenus || {});
+  }
 
   // ---------- Départ ----------
   if (!code) porte();

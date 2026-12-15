@@ -1,5 +1,33 @@
 [
   {
+    "version": "1.21.0",
+    "date": "2026-12-15",
+    "resume": "L'univers Ideas : un tableau par catégorie, la boîte « à trier », et une fiche pour chaque idée.",
+    "elements": [
+      {
+        "id": "ideas-tableaux",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Dans Ideas, le menu de gauche montre « À trier » puis chaque catégorie. Chaque catégorie a son propre tableau, avec ses colonnes à elle, et une vue par étapes où les cartes se glissent.",
+        "actions": []
+      },
+      {
+        "id": "ideas-fiche",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Un clic sur une idée ouvre sa fiche : catégorie, étape, priorité, entreprise, projet, les cases propres à sa catégorie, et ses sous-idées.",
+        "actions": []
+      },
+      {
+        "id": "ideas-boite",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "La boîte « À trier » : chaque idée se range d'un geste dans sa catégorie. Une idée de contenu demande son entreprise dès la saisie.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.20.0",
     "date": "2026-12-14",
     "resume": "Le socle des idées : 12 catégories, des sous-idées, chaque idée rattachée à son entreprise. Et des tableaux qui ne se perdent plus quand deux programmes écrivent en même temps.",

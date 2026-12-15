@@ -179,3 +179,36 @@ test('écriture sûre : un verrou oublié après un plantage ne bloque pas, un v
   assert.ok(!fs.existsSync(`${f}.verrou`), 'le verrou est rendu même si l\'action échoue');
   assert.equal(fs.readFileSync(f, 'utf8'), 'un\n');
 });
+
+// ---------- Les routes de l'interface (/api/v1/idees) ----------
+test('interface : les routes des idées lisent, ajoutent, modifient, et refusent ce qui est mal formé', async () => {
+  const r = await import(pathToFileURL(path.join(RACINE, 'plugins/brain/moteur/interface/routes/idees.mjs')).href);
+  const liste = r.lireIdees(BRAIN, '/api/v1/idees', new URLSearchParams());
+  assert.ok(liste.idees.length >= 5);
+  assert.ok(liste.domaines.some((d) => d.id === ENTREPRISE));
+  assert.deepEqual(Object.keys(liste.statuts), ['idees', 'contenus']);
+  assert.equal(r.lireIdees(BRAIN, '/api/v1/idees', new URLSearchParams('categorie=contenu')).idees.every((l) => l.categorie === 'contenu'), true);
+  assert.equal(r.lireIdees(BRAIN, '/api/v1/idees/fiche', new URLSearchParams('id=i-0003')).idee.id, 'i-0003');
+  assert.throws(() => r.lireIdees(BRAIN, '/api/v1/idees/fiche', new URLSearchParams('id=../../etc')), /Idée inconnue/);
+  assert.equal(r.lireIdees(BRAIN, '/api/v1/idees/ailleurs', new URLSearchParams()), undefined);
+  const a = r.ecrireIdees(BRAIN, '/api/v1/idees/ajouter', { idee: { titre: 'Venue de l\'interface', categorie: 'offre' } });
+  assert.equal(a.ajoutees[0].origine, 'interface');
+  const id = a.ajoutees[0].id;
+  assert.equal(r.ecrireIdees(BRAIN, '/api/v1/idees/modifier', { id, changement: { statut: 'gardee' } }).statut, 'gardee');
+  assert.equal(r.ecrireIdees(BRAIN, '/api/v1/idees/sous-idee', { parent: id, idee: { titre: 'Sa sous-idée' } }).ajoutees[0].parent, id);
+  assert.throws(() => r.ecrireIdees(BRAIN, '/api/v1/idees/modifier', { id: 'x', changement: {} }), /Demande invalide/);
+  assert.throws(() => r.ecrireIdees(BRAIN, '/api/v1/idees/ajouter', { idee: 'texte' }), /Demande invalide/);
+  assert.throws(() => r.ecrireIdees(BRAIN, '/api/v1/idees/modifier', { id, changement: { statut: 'inventé' } }), /Statut inconnu/);
+  const resume = r.resumeIdees(BRAIN);
+  assert.ok(resume.total >= resume.a_trier + resume.categories.reduce((s, c) => s + c.en_cours, 0), 'une catégorie masquée compte dans le total, pas dans la liste');
+  assert.ok(resume.categories.find((c) => c.id === 'offre').en_cours >= 1);
+});
+
+test('interface : la page des idées est servie, chargée avant app.js, et branchée', () => {
+  const pub = (f) => fs.readFileSync(path.join(RACINE, 'plugins/brain/moteur/interface/public', f), 'utf8');
+  const html = pub('index.html');
+  assert.ok(html.indexOf('/idees.js') > 0 && html.indexOf('/idees.js') < html.indexOf('/app.js'));
+  assert.match(fs.readFileSync(path.join(RACINE, 'plugins/brain/moteur/interface/serveur.mjs'), 'utf8'), /'\/idees\.js'/);
+  assert.match(pub('app.js'), /window\.BrainModules/);
+  assert.doesNotMatch(pub('idees.js'), /innerHTML/, 'jamais de innerHTML dans l\'interface');
+});

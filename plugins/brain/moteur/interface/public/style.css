@@ -793,3 +793,27 @@ kbd { font: inherit; font-size: 10.5px; font-weight: 700; padding: 1px 6px; bord
   .menu .groupe.ici .groupe-titre { pointer-events: none; }
   .menu .groupe.ici .groupe-titre > svg, .menu .groupe.ici .groupe-titre .signe { display: none; }
 }
+
+/* ---------- L'univers Ideas : sous-menu des catégories, tableau par catégorie, fiche d'une idée ---------- */
+.onglet.sous { padding: 6px 12px 6px 43px; min-height: 0; font-size: 13.5px; }
+.onglet.sous[aria-current="true"] { background: var(--carte-haut); color: var(--texte); box-shadow: inset 0 0 0 1px var(--trait); }
+.idees-categories { display: flex; gap: 8px; flex-wrap: wrap; }
+.puce { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--trait); background: var(--carte); color: var(--doux); padding: 6px 13px; border-radius: 99px; font-weight: 600; font-size: 13px; cursor: pointer; }
+.puce:hover { color: var(--texte); background: var(--survol); }
+.puce[aria-pressed="true"] { background: var(--carte-haut); color: var(--texte); border-color: var(--milieu); }
+.puce .compte { font-size: 11.5px; color: var(--doux); }
+.idees-outils { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.lien-idee { border: 0; background: none; padding: 0; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.lien-idee:hover { text-decoration: underline; }
+.idees-tableau td { min-width: 110px; }
+.idees-tableau td:first-child { min-width: 240px; }
+.fil-idee { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; color: var(--doux); }
+.fiche-idee { display: grid; gap: 12px; }
+.ligne-champ { display: grid; gap: 5px; font-size: 12.5px; color: var(--doux); font-weight: 600; }
+.ligne-champ .champ { width: 100%; font-weight: 400; }
+.grille-champs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.grille-champs:empty { display: none; }
+.liste-sous-idees { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.liste-sous-idees li { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 9px 12px; border: 1px solid var(--trait); border-radius: 12px; }
+@media (min-width: 921px) { .app:not(.etroit) .idees-categories { display: none; } }
+@media (max-width: 920px) { .onglet.sous { display: none; } .grille-champs { grid-template-columns: 1fr; } }

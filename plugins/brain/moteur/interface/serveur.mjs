@@ -19,6 +19,7 @@ import {
   ErreurBrain, comparerVersions, config, dateLocale, dossierPrive, enTete, etat, existe, heureLocale, lire, lireArgs, lireJson, slug, trouverBrain, versionMoteur,
 } from '../lib/base.mjs';
 import { ajouter, budget, lister, modifier, tables } from '../lib/donnees.mjs';
+import { RACINE_IDEES, ecrireIdees, lireIdees, resumeIdees } from './routes/idees.mjs';
 import { listerAgents, listerCasquettes, listerDomaines, listerOutils, listerProjets } from '../lib/registre.mjs';
 import { lancerClaudeAsync, listerRoutines } from '../lib/routines.mjs';
 import { associer, enregistrerJeton, envoyerTelegram, telegramConfigure, telegramExiste } from '../lib/telegram.mjs';
@@ -62,7 +63,7 @@ import { MODELES as MODELES_MINIATURE, creerMiniature, variantes as variantesMin
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ICI, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
-const FICHIERS = new Set(['/index.html', '/style.css', '/app.js', '/icone.svg', '/polices/plus-jakarta-sans.woff2']);
+const FICHIERS = new Set(['/index.html', '/style.css', '/idees.js', '/app.js', '/icone.svg', '/polices/plus-jakarta-sans.woff2']);
 const COULEUR = /^#[0-9a-fA-F]{6}$/;
 
 const { opt } = lireArgs(process.argv.slice(2));
@@ -162,6 +163,7 @@ function etatGeneral() {
   return {
     version: versionMoteur(), lancement: LANCEMENT, assistant: hab.noms.assistant || c.assistant || 'Jarvis', prenom: c.prenom || '', date: aujourdhui,
     theme: { couleurs: hab.couleurs }, apparence: hab, budget: budget(brain), notifications: notifications(), brief: brief(),
+    idees: resumeIdees(brain),
     compteurs: {
       idees: lister(brain, 'idees', ['statut=nouvelle']).length,
       taches: taches.length,
@@ -379,6 +381,7 @@ async function api(req, res, url) {
   const chemin = url.pathname;
   if (req.method === 'GET') {
     if (chemin === '/api/etat') return repondre(res, 200, etatGeneral());
+    if (chemin.startsWith(RACINE_IDEES)) { const r = lireIdees(brain, chemin, url.searchParams); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
     if (chemin === '/api/tables') return repondre(res, 200, tables(brain));
     if (chemin === '/api/table') {
       const nom = url.searchParams.get('nom') || '';
@@ -508,6 +511,7 @@ async function api(req, res, url) {
     return repondre(res, 200, deposerFacture(brain, await lireCorps(req, 10 * 1024 * 1024), { nom: String(p.get('nom') || 'facture').slice(0, 200), outil: p.get('outil') || '', periode: p.get('periode') || undefined, montant: p.get('montant') || 0 }));
   }
   const corps = await lireJsonCorps(req);
+  if (chemin.startsWith(RACINE_IDEES)) { const r = ecrireIdees(brain, chemin, corps); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
   if (chemin === '/api/demande') {
     const texte = String(corps.texte || '').trim();
     if (!texte) throw new ErreurBrain('Le message est vide.');
