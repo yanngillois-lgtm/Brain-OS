@@ -415,7 +415,7 @@ async function api(req, res, url) {
     if (chemin === '/api/packs') return repondre(res, 200, listerPacks(brain));
     // La vue dirigeant : le dernier relevé de chaque cockpit, sans appel réseau ; jamais une clé.
     // La base de contacts générale : les contacts des cockpits (copie locale) et les contacts directs du Brain.
-    if (chemin === '/api/contacts') return repondre(res, 200, { contacts: listerContacts(brain, { q: url.searchParams.get('q') || '', domaine: url.searchParams.get('domaine') || '', source: url.searchParams.get('source') || '' }), etat: etatContacts(brain) });
+    if (chemin === '/api/contacts') return repondre(res, 200, { contacts: listerContacts(brain, { q: url.searchParams.get('q') || '', domaine: url.searchParams.get('domaine') || '', source: url.searchParams.get('source') || '', accord: url.searchParams.get('accord') || '' }), etat: etatContacts(brain) });
     if (chemin === '/api/contacts/rendez-vous') return repondre(res, 200, { rendez_vous: rendezVousDuContact(url.searchParams.get('email') || '', evenements({})).slice(0, 50) });
     // Les webinaires : Jarvis pilote le serveur de webinaire de la personne ; rien n'en est gardé dans le Brain.
     if (chemin === '/api/webinaires') return repondre(res, 200, await etatWebinaires());

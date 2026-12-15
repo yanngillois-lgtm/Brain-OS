@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 1.24.0 — 15 décembre 2026
+
+Les contacts des cockpits se tiennent à jour tout seuls, et ton Brain sait qui accepte tes emails.
+
+- **Une routine sans IA**, `contacts-des-cockpits` : chaque heure, de 7 h à 21 h, elle refait la copie des contacts de chaque cockpit relié, même quand l'interface est fermée. Elle ne coûte rien et n'écrit rien dans le cockpit. Elle se règle ou se met en pause comme les autres (page Routines).
+- **Ce qui a changé** : nouveaux contacts, contacts retirés, personnes qui ne reçoivent plus tes emails ou les acceptent de nouveau. La routine te prévient seulement s'il y a du nouveau, avec des nombres et jamais un nom ; la page Contacts garde le dernier changement de chaque cockpit. La toute première copie ne prévient pas.
+- **L'accord email** : chaque contact d'un cockpit porte ce que le cockpit en dit (accepte tes emails, désabonné, a signalé un email, adresse en erreur, sans accord). Il se lit entreprise par entreprise et ne passe jamais d'une entreprise à l'autre. Un cockpit qui ne le donne pas : rien n'est déduit. Filtre dans la page, et `brain contacts liste --accord oui|non`.
+- **Un souci ne passe plus inaperçu** : quand un cockpit refuse, ne répond pas, ou répond dans un format que le Brain ne sait pas lire, la page Contacts l'écrit avec la date du dernier essai. La copie d'avant reste en place.
+- Le Brain lit aussi les noms de champs français d'un cockpit (`nom`, `prenom`, `entreprise`, `statut`, `inscrit_le`) et une liste de contacts envoyée sans enveloppe.
+
 ## 1.23.0 — 15 décembre 2026
 
 Le découpage d'une idée en sous-idées (cinquième lot d'IDEAS ENGINE ; le quatrième, entreprises et projets, était couvert par les versions 1.20.0 à 1.22.0).

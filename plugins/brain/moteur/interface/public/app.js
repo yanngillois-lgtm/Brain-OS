@@ -592,8 +592,8 @@
 
   // ---------- Contacts : la base générale, toutes entreprises confondues ----------
   async function pageContacts() {
-    const f = etat.contactsFiltre || (etat.contactsFiltre = { q: '', domaine: '' });
-    const d = await appel(`/api/contacts?q=${encodeURIComponent(f.q)}&domaine=${encodeURIComponent(f.domaine)}`);
+    const f = etat.contactsFiltre || (etat.contactsFiltre = { q: '', domaine: '', accord: '' });
+    const d = await appel(`/api/contacts?q=${encodeURIComponent(f.q)}&domaine=${encodeURIComponent(f.domaine)}&accord=${encodeURIComponent(f.accord || '')}`);
     const e = d.etat; const relancer = () => pageContacts().catch((x) => bulle(x.message, true));
     const choixDomaine = (valeur, vide) => h('select', { class: 'champ', 'aria-label': 'Entreprise' }, h('option', { value: '' }, vide), e.domaines.map((x) => h('option', { value: x.dossier, selected: x.dossier === valeur || null }, x.nom)));
     // Chercher et filtrer
@@ -602,6 +602,20 @@
     cherche.addEventListener('input', () => { clearTimeout(minuteur); minuteur = setTimeout(() => { f.q = cherche.value; pageContacts().then(() => { const c = document.querySelector('.contacts-cherche input'); if (c) { c.focus(); c.setSelectionRange(c.value.length, c.value.length); } }).catch((x) => bulle(x.message, true)); }, 350); });
     const filtre = choixDomaine(f.domaine, 'Toutes les entreprises'); filtre.append(h('option', { value: 'sans', selected: f.domaine === 'sans' || null }, 'Sans entreprise'));
     filtre.addEventListener('change', () => { f.domaine = filtre.value; relancer(); });
+    // L'accord email vient des cockpits : le filtre n'apparaît que si au moins un cockpit le donne.
+    const accordsConnus = e.cockpits.some((k) => k.accords_connus);
+    const filtreAccord = accordsConnus ? h('select', { class: 'champ', 'aria-label': 'Accord email' },
+      [['', 'Avec ou sans accord email'], ['oui', 'Acceptent mes emails'], ['non', 'Ne les reçoivent pas']].map(([v, t]) => h('option', { value: v, selected: v === (f.accord || '') || null }, t))) : null;
+    if (filtreAccord) filtreAccord.addEventListener('change', () => { f.accord = filtreAccord.value; relancer(); });
+    // Pourquoi une entreprise ne peut pas (ou plus) écrire à ce contact, avec les mots du cockpit.
+    const REFUS = { desabonne: 'Désabonné', plainte: 'A signalé un email', rebond: 'Adresse en erreur', aucun: 'Sans accord email' };
+    const pastillesAccord = (c) => {
+      const plusieurs = new Set(c.liens.filter((l) => l.source === 'cockpit').map((l) => l.entreprise)).size > 1;
+      return c.liens.filter((l) => l.peut_recevoir === true || l.peut_recevoir === false).map((l) => {
+        const texte = l.peut_recevoir ? 'Accepte tes emails' : (REFUS[l.accord] || 'Ne reçoit pas tes emails');
+        return h('span', { class: `etiquette ${l.peut_recevoir ? 'ok' : 'retard'}` }, plusieurs && l.entreprise ? `${texte} · ${l.entreprise}` : texte);
+      });
+    };
     // Une fiche
     const ligne = (c) => {
       const zone = h('div', { class: 'brouillon', hidden: true });
@@ -636,7 +650,7 @@
       return h('li', { class: 'ligne rdv-ligne contact' },
         h('div', { class: 'avatar' }, initiales(c.nom)),
         h('div', { class: 'corps' },
-          h('div', { class: 'titre' }, c.nom, entreprises.map((n) => h('span', { class: 'etiquette accent' }, n)), c.liens.some((l) => l.source === 'direct') ? h('span', { class: 'etiquette' }, 'Ajouté ici') : null),
+          h('div', { class: 'titre' }, c.nom, entreprises.map((n) => h('span', { class: 'etiquette accent' }, n)), c.liens.some((l) => l.source === 'direct') ? h('span', { class: 'etiquette' }, 'Ajouté ici') : null, pastillesAccord(c)),
           h('div', { class: 'detail' }, [c.email, c.telephone, c.societe, ...c.etiquettes].filter(Boolean).join(' · ') || 'Aucune coordonnée'),
           c.note ? h('div', { class: 'detail note' }, c.note) : null),
         h('div', { class: 'actions' },
@@ -648,7 +662,7 @@
     };
     const MONTRES = 200;
     const liste = h('section', { class: 'carte' }, h('h2', null, `Contacts · ${d.contacts.length}`),
-      h('div', { class: 'formulaire contacts-cherche' }, cherche, filtre),
+      h('div', { class: 'formulaire contacts-cherche' }, cherche, filtre, filtreAccord),
       d.contacts.length ? h('ul', { class: 'liste' }, d.contacts.slice(0, MONTRES).map(ligne)) : h('p', { class: 'vide' }, e.total ? 'Aucun contact ne correspond.' : 'Aucun contact pour l\'instant. Importe ceux de tes cockpits, ou ajoute-en un à droite.'),
       d.contacts.length > MONTRES ? h('p', { class: 'petit' }, `Les ${MONTRES} premiers sont affichés : affine ta recherche pour voir les autres.`) : null);
     // Nouveau contact
@@ -665,13 +679,16 @@
     };
     const sources = h('section', { class: 'carte' }, h('h2', null, 'D\'où ils viennent'),
       e.cockpits.length ? h('ul', { class: 'liste' }, e.cockpits.map((k) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, k.nom),
-        h('div', { class: 'detail' }, k.releve_le ? `${k.contacts} contact${k.contacts > 1 ? 's' : ''} · importés le ${new Date(k.releve_le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} à ${heureDe(k.releve_le)}` : 'Pas encore importés')))))
+        h('div', { class: 'detail' }, k.releve_le ? `${k.contacts} contact${k.contacts > 1 ? 's' : ''} · mis à jour le ${new Date(k.releve_le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} à ${heureDe(k.releve_le)}` : 'Pas encore importés'),
+        k.dernier_changement && k.dernier_changement.phrase ? h('div', { class: 'detail' }, `Dernier changement, le ${new Date(k.dernier_changement.le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} : ${k.dernier_changement.phrase}.`) : null,
+        k.releve_le && !k.accords_connus && k.contacts ? h('div', { class: 'detail' }, 'Ce cockpit ne dit pas qui accepte de recevoir tes emails.') : null,
+        k.erreur ? h('div', { class: 'detail note' }, `Dernier essai, le ${new Date(k.erreur.le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} à ${heureDe(k.erreur.le)} : ${k.erreur.message}`) : null))))
         : h('p', { class: 'vide' }, 'Aucun cockpit relié. Relie le cockpit d\'une entreprise dans la page Dirigeant.'),
       e.cockpits.length ? h('div', { class: 'bas' }, h('button', { class: 'bouton', type: 'button', onclick: importer }, 'Importer depuis mes cockpits')) : null,
-      h('p', { class: 'petit' }, 'Les contacts d\'un cockpit sont une copie gardée sur cet ordinateur : ils se modifient dans le cockpit de leur entreprise, qui fait foi.'));
+      h('p', { class: 'petit' }, 'Les contacts d\'un cockpit sont une copie gardée sur cet ordinateur : ils se modifient dans le cockpit de leur entreprise, qui fait foi. La copie se met à jour toute seule quand cette page est ouverte, et toutes les heures avec la routine « contacts-des-cockpits » (page Routines).'));
     const chiffres = h('section', { class: 'carte' }, h('h2', null, 'Par entreprise'),
       e.entreprises.length ? h('ul', { class: 'liste' }, e.entreprises.map((x) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, x.nom)), h('span', { class: 'etiquette' }, String(x.contacts))))) : h('p', { class: 'vide' }, 'Rien à compter pour l\'instant.'));
-    poser(entete('Contacts', `${e.total} contact${e.total > 1 ? 's' : ''}, dont ${e.avec_mail} avec une adresse mail.`),
+    poser(entete('Contacts', `${e.total} contact${e.total > 1 ? 's' : ''}, dont ${e.avec_mail} avec une adresse mail.${accordsConnus ? ` ${e.peuvent_recevoir} ${e.peuvent_recevoir > 1 ? 'acceptent' : 'accepte'} tes emails${e.ne_recoivent_pas ? `, ${e.ne_recoivent_pas} ne les ${e.ne_recoivent_pas > 1 ? 'reçoivent' : 'reçoit'} pas` : ''}.` : ''}`),
       h('div', { class: 'grille g-2' }, h('div', { class: 'pile' }, liste), h('div', { class: 'pile' }, nouveau, sources, chiffres)));
   }
 

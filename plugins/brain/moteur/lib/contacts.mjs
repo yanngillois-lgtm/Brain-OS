@@ -1,9 +1,10 @@
 // Brain OS — la base de contacts générale : tous les contacts de toutes les entreprises, dans une seule vue.
 //
 // Deux sources, jamais mélangées sur le disque :
-// - les contacts des cockpits (action « bridge.contacts » du contrat cockpit-bridge/1, droit « lire ») : une COPIE en
+// - les contacts des cockpits (action « bridge.contacts » du contrat cockpit-bridge/1) : une COPIE en
 //   lecture seule, gardée dans le dossier privé de cet ordinateur comme l'agenda. Le cockpit fait foi : on ne les
-//   modifie pas ici, et rien n'est renvoyé au cockpit ;
+//   modifie pas ici, et rien n'est renvoyé au cockpit. La copie garde aussi l'accord email de chaque contact
+//   (« peut recevoir » ou non), tel que le cockpit le donne : le Brain ne le décide jamais lui-même ;
 // - les contacts directs, ajoutés à la main : ils vivent dans le Brain, tableau « contacts ».
 // Chaque contact est rattaché à son entreprise. Une même adresse mail présente dans plusieurs entreprises donne une
 // seule fiche, qui liste ses entreprises.
@@ -31,20 +32,47 @@ function nomDomaine(brain) {
 
 // ---------- Les contacts des cockpits ----------
 
+const ACCORDS = ['abonne', 'desabonne', 'plainte', 'rebond', 'aucun'];
 function normaliserCockpit(c, lien) {
-  const nom = texte(c.name || [c.first_name, c.last_name].filter(Boolean).join(' ') || c.full_name, 160);
+  // Les noms de champs du contrat, et leurs équivalents français qu'un cockpit peut envoyer à la place.
+  const nom = texte(c.name || [c.first_name || c.prenom, c.last_name].filter(Boolean).join(' ') || c.full_name || c.nom, 160);
   const email = mailPropre(c.email);
   const telephone = texte(c.phone || c.telephone, 40);
   if (!nom && !email && !telephone) return null;
+  const accord = ACCORDS.includes(c.accord) ? c.accord : '';
   return {
     id: `cockpit:${lien.id}:${texte(c.id, 120)}`, source: 'cockpit', cockpit: lien.id, domaine: lien.domaine,
-    nom: nom || email || telephone, email, telephone, societe: texte(c.company || c.organisation || c.organization, 160),
-    statut: texte(c.status || c.stage || c.type, 40), etiquettes: (Array.isArray(c.tags) ? c.tags : []).slice(0, 12).map((t) => texte(t, 40)).filter(Boolean),
-    cree: texte(c.created_at, 40), maj: texte(c.updated_at, 40),
+    nom: nom || email || telephone, email, telephone, societe: texte(c.company || c.organisation || c.organization || c.entreprise, 160),
+    statut: texte(c.status || c.stage || c.type || c.statut, 40), etiquettes: (Array.isArray(c.tags) ? c.tags : []).slice(0, 12).map((t) => texte(t, 40)).filter(Boolean),
+    // L'accord email vient du cockpit. null = le cockpit ne le dit pas : on n'en déduit rien.
+    accord, peut_recevoir: c.peut_recevoir === true ? true : c.peut_recevoir === false ? false : null,
+    cree: texte(c.created_at || c.inscrit_le, 40), maj: texte(c.updated_at, 40),
   };
 }
 
-/** Recopie sur cet ordinateur les contacts de chaque cockpit relié. Lecture seule : rien n'est écrit dans le cockpit. */
+const ZERO = () => ({ nouveaux: 0, partis: 0, ne_recoivent_plus: 0, recoivent_de_nouveau: 0 });
+const total = (c) => c.nouveaux + c.partis + c.ne_recoivent_plus + c.recoivent_de_nouveau;
+/** Ce qui a changé entre deux copies d'un même cockpit. Un accord inconnu avant ne compte pas comme un changement. */
+export function comparerCopies(avant, apres) {
+  const c = ZERO();
+  const hier = new Map((avant || []).map((x) => [x.id, x]));
+  const ids = new Set();
+  for (const x of apres) {
+    ids.add(x.id);
+    const a = hier.get(x.id);
+    if (!a) { c.nouveaux += 1; continue; }
+    if (a.peut_recevoir === true && x.peut_recevoir === false) c.ne_recoivent_plus += 1;
+    if (a.peut_recevoir === false && x.peut_recevoir === true) c.recoivent_de_nouveau += 1;
+  }
+  for (const id of hier.keys()) if (!ids.has(id)) c.partis += 1;
+  return c;
+}
+
+/**
+ * Recopie sur cet ordinateur les contacts de chaque cockpit relié. Lecture seule : rien n'est écrit dans le cockpit.
+ * Chaque passage note ce qui a changé depuis la copie d'avant ; ce qui n'a pas encore été signalé s'additionne dans
+ * « a_signaler », que la routine vide en prévenant (voir signalerChangementsContacts).
+ */
 export async function synchroniserContactsCockpits(brain) {
   const faits = []; const erreurs = [];
   for (const lien of cockpitsRelies(brain)) {
@@ -57,18 +85,68 @@ export async function synchroniserContactsCockpits(brain) {
           : r.statut === 'droit-manquant' ? 'La clé de ce cockpit n\'a pas le droit de lire les contacts.' : r.message;
         break;
       }
-      const bloc = (r.corps && r.corps.contacts) || {};
-      for (const c of (Array.isArray(bloc.items) ? bloc.items : []).slice(0, PAR_PAGE)) { const n = c && typeof c === 'object' ? normaliserCockpit(c, lien) : null; if (n) contacts.push(n); }
+      // Le contrat : { contacts: { items, next_cursor } }. Une simple liste est lue aussi, en une page.
+      const brut = r.corps && r.corps.contacts;
+      const bloc = Array.isArray(brut) ? { items: brut } : (brut && typeof brut === 'object' ? brut : null);
+      if (!bloc || !Array.isArray(bloc.items)) {
+        // Une réponse « réussie » mais illisible ne doit pas passer pour « aucun contact ».
+        probleme = 'Ce cockpit a répondu, mais pas dans le format attendu pour les contacts. Mets à jour le cockpit ou Brain OS.';
+        break;
+      }
+      for (const c of bloc.items.slice(0, PAR_PAGE)) { const n = c && typeof c === 'object' ? normaliserCockpit(c, lien) : null; if (n) contacts.push(n); }
       curseur = typeof bloc.next_cursor === 'string' ? bloc.next_cursor.slice(0, 300) : '';
       if (!curseur) break;
     }
-    // Un échec garde la copie d'avant : on ne vide jamais une base parce qu'un site n'a pas répondu.
-    if (probleme) { erreurs.push({ cockpit: lien.id, erreur: probleme }); continue; }
+    const avant = lireJson(fichierContacts(lien.id), null);
     fs.mkdirSync(dossier(), { recursive: true, mode: 0o700 });
-    ecrireJson(fichierContacts(lien.id), { releve_le: new Date().toISOString(), cockpit: lien.id, nom: lien.nom, domaine: lien.domaine, contacts });
-    faits.push({ cockpit: lien.id, contacts: contacts.length });
+    // Un échec garde la copie d'avant : on ne vide jamais une base parce qu'un site n'a pas répondu. On note seulement le souci.
+    if (probleme) {
+      erreurs.push({ cockpit: lien.id, erreur: probleme });
+      ecrireJson(fichierContacts(lien.id), { releve_le: '', cockpit: lien.id, nom: lien.nom, domaine: lien.domaine, contacts: [], ...(avant || {}), erreur: { le: new Date().toISOString(), message: texte(probleme, 300) } });
+      continue;
+    }
+    const maintenant = new Date().toISOString();
+    // La toute première copie n'est pas un « changement » : on ne prévient pas pour chaque contact déjà là.
+    const premiere = !avant || !avant.releve_le;
+    const changements = premiere ? ZERO() : comparerCopies(avant.contacts, contacts);
+    const attente = { ...ZERO(), ...((avant && avant.a_signaler) || {}) };
+    for (const k of Object.keys(changements)) attente[k] = (Number(attente[k]) || 0) + changements[k];
+    if (total(changements) && !attente.depuis) attente.depuis = maintenant;
+    ecrireJson(fichierContacts(lien.id), {
+      releve_le: maintenant, cockpit: lien.id, nom: lien.nom, domaine: lien.domaine, contacts,
+      a_signaler: attente,
+      dernier_changement: total(changements) ? { le: maintenant, ...changements } : ((avant && avant.dernier_changement) || null),
+    });
+    faits.push({ cockpit: lien.id, contacts: contacts.length, premiere, changements });
   }
   return { faits, erreurs };
+}
+
+const pluriel = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`;
+/** La phrase qui dit ce qu'un passage a changé. Des nombres seulement : jamais un nom ni une adresse. */
+export function phraseChangements(c) {
+  const p = [];
+  if (c.nouveaux) p.push(pluriel(c.nouveaux, 'nouveau contact', 'nouveaux contacts'));
+  if (c.partis) p.push(pluriel(c.partis, 'contact retiré', 'contacts retirés'));
+  if (c.ne_recoivent_plus) p.push(pluriel(c.ne_recoivent_plus, 'ne reçoit plus tes emails', 'ne reçoivent plus tes emails'));
+  if (c.recoivent_de_nouveau) p.push(pluriel(c.recoivent_de_nouveau, 'accepte de nouveau tes emails', 'acceptent de nouveau tes emails'));
+  return p.join(', ');
+}
+/**
+ * Pour la routine : ce qui a changé dans les contacts des cockpits depuis le dernier message, puis remise à zéro.
+ * Rend « RIEN » s'il n'y a rien à dire. Aucun nom de contact dans le message (il peut partir sur le téléphone).
+ */
+export function signalerChangementsContacts(brain) {
+  const lignes = [];
+  for (const lien of cockpitsRelies(brain)) {
+    const d = lireJson(fichierContacts(lien.id), null);
+    if (!d || !d.a_signaler) continue;
+    const c = { ...ZERO(), ...d.a_signaler };
+    if (!total(c)) continue;
+    lignes.push(`${lien.nom} : ${phraseChangements(c)}.`);
+    ecrireJson(fichierContacts(lien.id), { ...d, a_signaler: ZERO() });
+  }
+  return lignes.length ? `Contacts mis à jour. ${lignes.join(' ')}` : 'RIEN';
 }
 
 function contactsCockpits(brain) {
@@ -130,14 +208,18 @@ export function retirerContact(brain, id) { ligneDirecte(brain, id); return { re
 
 // ---------- La vue générale ----------
 
-/** Tous les contacts, réunis par adresse mail, chacun avec ses entreprises. Filtres : q (texte), domaine, source. */
-export function listerContacts(brain, { q = '', domaine = '', source = '' } = {}) {
+/**
+ * Tous les contacts, réunis par adresse mail, chacun avec ses entreprises. Filtres : q (texte), domaine, source,
+ * accord (« oui » : au moins une entreprise peut lui écrire ; « non » : une entreprise ne le peut plus ou pas).
+ * L'accord email se lit entreprise par entreprise, dans « liens » : il ne se transmet pas d'une entreprise à l'autre.
+ */
+export function listerContacts(brain, { q = '', domaine = '', source = '', accord = '' } = {}) {
   const nomDe = nomDomaine(brain);
   const directs = lireTable(brain, TABLE).map((l) => ({ id: l.id, source: 'direct', cockpit: '', domaine: l.domaine || '', nom: texte(l.nom, 160), email: mailPropre(l.email), telephone: texte(l.telephone, 40), societe: texte(l.societe, 160), statut: '', etiquettes: [], note: texte(l.note, 1000), cree: l.cree || '', maj: l.maj || '' }));
   const fiches = new Map();
   for (const c of [...directs, ...contactsCockpits(brain)]) {
     const cle = c.email || c.id;
-    const lien = { id: c.id, source: c.source, cockpit: c.cockpit || '', domaine: c.domaine || '', entreprise: nomDe(c.domaine) || '', statut: c.statut || '' };
+    const lien = { id: c.id, source: c.source, cockpit: c.cockpit || '', domaine: c.domaine || '', entreprise: nomDe(c.domaine) || '', statut: c.statut || '', ...(c.source === 'cockpit' ? { accord: c.accord || '', peut_recevoir: c.peut_recevoir === true ? true : c.peut_recevoir === false ? false : null } : {}) };
     const f = fiches.get(cle);
     if (!f) { fiches.set(cle, { id: c.id, nom: c.nom, email: c.email, telephone: c.telephone, societe: c.societe, note: c.note || '', etiquettes: [...c.etiquettes], modifiable: c.source === 'direct', liens: [lien] }); continue; }
     // La fiche garde ce que chaque source apporte ; un contact direct reste modifiable.
@@ -151,6 +233,8 @@ export function listerContacts(brain, { q = '', domaine = '', source = '' } = {}
   let liste = [...fiches.values()];
   if (d) liste = liste.filter((f) => f.liens.some((l) => (d === 'sans' ? !l.domaine : [l.domaine, l.domaine.replace(/^entreprise-/, '')].includes(d))));
   if (source === 'direct' || source === 'cockpit') liste = liste.filter((f) => f.liens.some((l) => l.source === source));
+  if (accord === 'oui') liste = liste.filter((f) => f.liens.some((l) => l.peut_recevoir === true));
+  if (accord === 'non') liste = liste.filter((f) => f.liens.some((l) => l.peut_recevoir === false));
   if (cherche) liste = liste.filter((f) => slug(`${f.nom} ${f.email} ${f.societe} ${f.telephone}`).replace(/-/g, ' ').includes(cherche));
   liste.sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base' }));
   return liste;
@@ -164,8 +248,19 @@ export function etatContacts(brain) {
   for (const f of tous) for (const dmn of new Set(f.liens.map((l) => l.domaine))) parDomaine.set(dmn, (parDomaine.get(dmn) || 0) + 1);
   return {
     total: tous.length, avec_mail: tous.filter((f) => f.email).length, directs: tous.filter((f) => f.liens.some((l) => l.source === 'direct')).length,
+    // L'accord email, tel que les cockpits le donnent. Un contact sans réponse du cockpit n'est compté nulle part.
+    peuvent_recevoir: tous.filter((f) => f.liens.some((l) => l.peut_recevoir === true)).length,
+    ne_recoivent_pas: tous.filter((f) => f.liens.some((l) => l.peut_recevoir === false)).length,
     entreprises: [...parDomaine.entries()].map(([dmn, n]) => ({ domaine: dmn, nom: nomDe(dmn) || 'Sans entreprise', contacts: n })).sort((a, b) => b.contacts - a.contacts),
-    cockpits: cockpitsRelies(brain).map((lien) => { const c = lireJson(fichierContacts(lien.id), null); return { id: lien.id, nom: lien.nom, domaine: lien.domaine, contacts: c ? c.contacts.length : 0, releve_le: c ? c.releve_le : '' }; }),
+    cockpits: cockpitsRelies(brain).map((lien) => {
+      const c = lireJson(fichierContacts(lien.id), null); const liste = c && Array.isArray(c.contacts) ? c.contacts : [];
+      return {
+        id: lien.id, nom: lien.nom, domaine: lien.domaine, contacts: liste.length, releve_le: c ? c.releve_le || '' : '',
+        accords_connus: liste.some((x) => x.peut_recevoir === true || x.peut_recevoir === false),
+        dernier_changement: c && c.dernier_changement ? { le: c.dernier_changement.le, phrase: phraseChangements({ ...ZERO(), ...c.dernier_changement }) } : null,
+        erreur: c && c.erreur ? c.erreur : null,
+      };
+    }),
     domaines: listerDomaines(brain).filter((x) => x.type === 'entreprise').map((x) => ({ dossier: x.dossier, nom: x.nom })),
   };
 }

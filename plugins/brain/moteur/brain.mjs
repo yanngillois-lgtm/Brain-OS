@@ -45,7 +45,7 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   webinaire [etat] | inscrits <webinaire> | contacts <webinaire> [--domaine … --presents]   (pack Webinaire : le serveur de webinaire relié)
   stack [etat] | audit | catalogue <mot> | ajouter --nom … [--catalogue canva --site … --formule mensuel --montant 12 --prelevement 2026-12-15 --usage semaine] | modifier --id … | factures   (les outils et abonnements, leur coût, l'audit ; « factures » liste celles repérées dans les mails, sans rien télécharger)
   identite [<domaine>] [--couleur #7c5cff --sigle … --phrase … --site …]   (le logo, la couleur et la phrase de chaque entreprise ; le logo se pose dans la page Dirigeant)
-  contacts [liste] [--q … --domaine …] | etat | synchroniser | ajouter --nom … --email … [--domaine …] | modifier --id … | retirer --id …   (la base de contacts générale)
+  contacts [liste] [--q … --domaine … --accord oui|non] | etat | synchroniser | ajouter --nom … --email … [--domaine …] | modifier --id … | retirer --id …   (la base de contacts générale)
   cockpits lister | ajouter --domaine … --url … --cle @fichier | cle <id> --cle @fichier | retirer <id>
   cockpits etat [<id>] [--periode 7j|30j|90j] | vue | tache <id> --titre "…" [--pole …] [--priorite …] [--echeance AAAA-MM-JJ] [--ref …]
   google client --fichier @client.json | connecter [--domaine …] | comptes | compte <email> [--domaine …] [--services agenda,mails] | deconnecter <email>
@@ -358,13 +358,18 @@ async function principal() {
       // La base de contacts générale : les contacts des cockpits (copie en lecture seule) et les contacts directs.
       const c = await import('./lib/contacts.mjs');
       const t = (v) => (typeof v === 'string' ? v : undefined);
-      if (!sous || sous === 'liste') return dire(c.listerContacts(brain, { q: t(opt.q) || reste[0] || '', domaine: t(opt.domaine) || '', source: t(opt.source) || '' }));
+      if (!sous || sous === 'liste') return dire(c.listerContacts(brain, { q: t(opt.q) || reste[0] || '', domaine: t(opt.domaine) || '', source: t(opt.source) || '', accord: t(opt.accord) || '' }));
       if (sous === 'etat') return dire(c.etatContacts(brain));
-      if (sous === 'synchroniser') return dire(await c.synchroniserContactsCockpits(brain));
+      if (sous === 'synchroniser') {
+        const r = await c.synchroniserContactsCockpits(brain);
+        // Depuis la routine : une phrase seulement s'il y a du nouveau, avec des nombres et aucun nom.
+        if (routine) return notification(c.signalerChangementsContacts(brain));
+        return dire(r);
+      }
       if (sous === 'ajouter') return dire(c.ajouterContact(brain, { nom: t(opt.nom), email: t(opt.email), telephone: t(opt.telephone), societe: t(opt.societe), domaine: t(opt.domaine), note: t(opt.note) }));
       if (sous === 'modifier') return dire(c.modifierContact(brain, String(opt.id || reste[0] || ''), { nom: t(opt.nom), email: t(opt.email), telephone: t(opt.telephone), societe: t(opt.societe), domaine: t(opt.domaine), note: t(opt.note) }));
       if (sous === 'retirer') return dire(c.retirerContact(brain, String(opt.id || reste[0] || '')));
-      return erreur('contacts : liste [--q … --domaine … --source direct|cockpit] | etat | synchroniser | ajouter --nom … --email … [--telephone … --societe … --domaine … --note …] | modifier --id … | retirer --id …');
+      return erreur('contacts : liste [--q … --domaine … --source direct|cockpit --accord oui|non] | etat | synchroniser | ajouter --nom … --email … [--telephone … --societe … --domaine … --note …] | modifier --id … | retirer --id …');
     }
     case 'cockpits': {
       // Les cockpits d'entreprise (contrat cockpit-bridge/1) : la clé se lit dans un fichier, jamais sur la ligne de commande.

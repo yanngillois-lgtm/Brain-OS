@@ -1,5 +1,38 @@
 [
   {
+    "version": "1.24.0",
+    "date": "2026-12-15",
+    "resume": "Les contacts de tes cockpits se mettent à jour tout seuls, même interface fermée. Tu vois qui accepte tes emails, et ce qui a changé.",
+    "elements": [
+      {
+        "id": "routine-contacts-des-cockpits",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Une routine met à jour chaque heure la copie des contacts de tes cockpits, même quand l'interface est fermée. Elle n'utilise aucune IA et te prévient seulement s'il y a du nouveau : nouveaux contacts, contacts retirés, désabonnements.",
+        "actions": [
+          {
+            "type": "routine",
+            "fichier": "contacts-des-cockpits.md"
+          }
+        ]
+      },
+      {
+        "id": "contacts-accord-email",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "La page Contacts montre qui accepte de recevoir tes emails et qui ne les reçoit pas (désabonné, adresse en erreur, sans accord), entreprise par entreprise, tel que ton cockpit le dit. Un filtre permet de ne voir que les uns ou les autres.",
+        "actions": []
+      },
+      {
+        "id": "contacts-souci-visible",
+        "type": "amelioration",
+        "pack": "essentiel",
+        "titre": "Quand un cockpit ne donne pas ses contacts, la page Contacts dit pourquoi, avec la date du dernier essai. Une réponse que ton Brain ne sait pas lire n'est plus prise pour « aucun contact ».",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.23.0",
     "date": "2026-12-15",
     "resume": "Une idée trop large ? Ton assistant propose un découpage en sous-idées, tu gardes ce que tu veux.",

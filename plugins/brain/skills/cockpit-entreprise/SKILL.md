@@ -68,6 +68,12 @@ endroit) :
 - La page « Contacts » réunit les contacts de tous les cockpits (`brain contacts synchroniser`, puis `brain contacts liste`) :
   c'est une copie en lecture seule, gardée sur l'ordinateur et hors du Brain. Un contact de cockpit se modifie dans son
   cockpit. Seuls les contacts ajoutés à la main (`brain contacts ajouter --nom … --email … [--domaine …]`) vivent dans le Brain.
+- La copie se met à jour toute seule : par l'interface quand elle est ouverte, et chaque heure par la routine sans IA
+  `contacts-des-cockpits` (absente d'un ancien Brain : `brain maj ajouter routine-contacts-des-cockpits`). « Qu'est-ce qui a
+  changé dans mes contacts ? » : `brain contacts etat` (`dernier_changement` et `erreur` de chaque cockpit).
+- L'accord email vient du cockpit, entreprise par entreprise : `brain contacts liste --accord oui` (acceptent ses emails) ou
+  `--accord non` (désabonnés, adresses en erreur, sans accord). Ne propose jamais d'écrire à un contact que son cockpit
+  marque « non », et ne déduis rien pour un contact sans réponse du cockpit. L'accord se change dans le cockpit, pas ici.
 - Rien d'inventé : un chiffre vient d'un relevé, avec sa date. Une valeur `null` veut dire « non mesuré », pas zéro.
 - Depuis une routine, la voix ou le téléphone, tu lis seulement : relier, changer une clé, retirer et déposer une tâche se
   font quand elle est là (le moteur le refuse sinon).
