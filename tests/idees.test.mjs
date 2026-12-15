@@ -212,3 +212,53 @@ test('interface : la page des idées est servie, chargée avant app.js, et branc
   assert.match(pub('app.js'), /window\.BrainModules/);
   assert.doesNotMatch(pub('idees.js'), /innerHTML/, 'jamais de innerHTML dans l\'interface');
 });
+
+// ---------- Lot 3 : la capture rapide et le passage en contenu ----------
+test('capture rapide : un texte, plusieurs idées ; puces retirées, répétitions ignorées, tout arrive « à trier »', async () => {
+  const c = await charger('idees/coeur.mjs');
+  assert.deepEqual(c.decouperTexte('- Un\n\n2. Deux\r\n• un\n   \nTrois – quatre'), ['Un', 'Deux', 'Trois – quatre']);
+  const r = c.capturerIdees(BRAIN, 'Capture numéro un\n* Capture numéro deux', { origine: 'interface' });
+  assert.equal(r.ajoutees.length, 2);
+  assert.equal(r.a_trier, 2);
+  assert.ok(r.ajoutees.every((l) => l.categorie === 'a-trier' && l.origine === 'interface'));
+  assert.equal(c.capturerIdees(BRAIN, 'Capture rangée', { categorie: 'offre' }).ajoutees[0].categorie, 'offre');
+  assert.equal(c.capturerIdees(BRAIN, 'capture numéro un').doublons.length, 1, 'une idée déjà notée fait monter son signal');
+  assert.throws(() => c.capturerIdees(BRAIN, '  \n - \n'), /au moins une idée/);
+  assert.throws(() => c.capturerIdees(BRAIN, Array.from({ length: 31 }, (_, i) => `Idée en trop ${i}`).join('\n')), /Pas plus de 30/);
+  assert.throws(() => c.capturerIdees(BRAIN, 'Mal rangée', { categorie: 'inconnue' }), /Catégorie inconnue/i);
+  const sortie = brain(['idees', 'capturer', 'Depuis le terminal\nEt une autre']);
+  assert.equal(sortie.json.ajoutees.length, 2, sortie.erreur);
+});
+
+test('passer une idée en idée de contenu : elle change de tableau, garde son texte, et rien n\'est perdu', async () => {
+  const c = await charger('idees/coeur.mjs');
+  const id = c.ajouterIdees(BRAIN, { titre: 'Raconter le chantier en vidéo', prochain_pas: 'Filmer lundi', priorite: 'haute' }).ajoutees[0].id;
+  assert.throws(() => c.passerEnContenu(BRAIN, id), /se rattache à une entreprise/);
+  assert.throws(() => c.passerEnContenu(BRAIN, id, { domaine: 'entreprise-fantome' }));
+  assert.ok(table('idees').some((l) => l.id === id), 'un refus ne retire rien');
+  const r = c.passerEnContenu(BRAIN, id, { domaine: ENTREPRISE });
+  assert.match(r.contenu.id, /^c-/);
+  const contenu = table('contenus').find((l) => l.id === r.contenu.id);
+  assert.equal(contenu.titre, 'Raconter le chantier en vidéo');
+  assert.equal(contenu.domaine, ENTREPRISE);
+  assert.equal(contenu.statut, 'idee');
+  assert.equal(contenu.prochain_pas, 'Filmer lundi');
+  assert.ok(!table('idees').some((l) => l.id === id));
+  assert.ok(fs.readFileSync(path.join(BRAIN, '02_partage/donnees/idees.corbeille.jsonl'), 'utf8').includes(id), 'l\'idée d\'origine est dans la corbeille');
+  assert.throws(() => c.passerEnContenu(BRAIN, r.contenu.id, { domaine: ENTREPRISE }), /déjà une idée de contenu/);
+  const parent = c.ajouterIdees(BRAIN, { titre: 'Idée avec des enfants' }).ajoutees[0].id;
+  c.ajouterIdees(BRAIN, { titre: 'Son enfant', parent });
+  assert.throws(() => c.passerEnContenu(BRAIN, parent, { domaine: ENTREPRISE }), /sous-idées/);
+});
+
+test('interface : capturer et passer en contenu par les routes ; la capture est ouvrable de partout', async () => {
+  const r = await import(pathToFileURL(path.join(RACINE, 'plugins/brain/moteur/interface/routes/idees.mjs')).href);
+  assert.equal(r.ecrireIdees(BRAIN, '/api/v1/idees/capturer', { texte: 'Par la route une\nPar la route deux' }).ajoutees.length, 2);
+  assert.throws(() => r.ecrireIdees(BRAIN, '/api/v1/idees/capturer', { texte: 42 }), /Demande invalide/);
+  assert.throws(() => r.ecrireIdees(BRAIN, '/api/v1/idees/capturer', { texte: 'x'.repeat(12001) }), /Demande invalide/);
+  assert.throws(() => r.ecrireIdees(BRAIN, '/api/v1/idees/en-contenu', { id: '../x', domaine: ENTREPRISE }), /Demande invalide/);
+  const pub = (f) => fs.readFileSync(path.join(RACINE, 'plugins/brain/moteur/interface/public', f), 'utf8');
+  assert.match(pub('app.js'), /k === 'i' && capture/);
+  assert.match(pub('app.js'), /capture-flottante/);
+  assert.match(pub('style.css'), /\.capture-flottante/);
+});

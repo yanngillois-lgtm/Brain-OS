@@ -21,6 +21,7 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   check [--rapide] [--rapport]
   donnees ajouter|lister|modifier|retirer|tables <tableau> …
   idees [tableau] | categories | ajouter <json|@fichier|-> | lister [--categorie … --domaine … --statut … --parent … --q … --actives] | lire <id>
+  idees capturer "<une idée par ligne>" [--categorie …] | en-contenu <id> --domaine …   (capture rapide ; passer une idée en idée de contenu)
   idees modifier <id> <json> | rattacher <id> --domaine … [--projet …] | sous-idee <id-parent> <json>   (catégories, sous-idées, entreprise ; les contenus restent dans « contenus »)
   journal session [--titre "…"] | journal dernieres
   outils regler <nom> --etat connecte|expire|a-finir [--skill …] [--cli …] [--sert-a "…"] [--exemples "a|b|c"] | outils lister
@@ -181,7 +182,9 @@ async function principal() {
       if (sous === 'modifier') return dire(i.modifierIdee(brain, String(reste[0] || ''), json(reste[1] ?? opt.donnees)));
       if (sous === 'rattacher') return dire(i.modifierIdee(brain, String(reste[0] || ''), { ...(t(opt.domaine) ? { domaine: opt.domaine } : {}), ...(t(opt.projet) ? { projet: opt.projet } : {}), a_confirmer: null }));
       if (sous === 'sous-idee') { const x = json(reste[1] ?? opt.donnees); return dire(i.ajouterIdees(brain, (Array.isArray(x) ? x : [x]).map((y) => ({ ...y, parent: String(reste[0] || '') })))); }
-      erreur('Commandes : idees tableau | categories | ajouter | lister | lire <id> | modifier <id> | rattacher <id> --domaine … | sous-idee <id-parent>');
+      if (sous === 'capturer') return dire(i.capturerIdees(brain, reste.join('\n'), { categorie: opt.categorie, domaine: opt.domaine, origine: opt.origine }));
+      if (sous === 'en-contenu') return dire(i.passerEnContenu(brain, String(reste[0] || ''), { domaine: opt.domaine }));
+      erreur('Commandes : idees tableau | categories | ajouter | capturer | lister | lire <id> | modifier <id> | rattacher <id> --domaine … | sous-idee <id-parent> | en-contenu <id> --domaine …');
       break;
     }
     case 'journal': {

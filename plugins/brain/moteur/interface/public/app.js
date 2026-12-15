@@ -151,6 +151,8 @@
   // Le dernier espace ouvert dans chaque univers : y revenir par le menu du haut ramène au même endroit.
   const dernierEspace = {};
   const SOUS_MENUS = {};
+  // La capture rapide d'une idée (apportée par idees.js) : ouvrable de partout.
+  let capture = null;
   const replies = () => { const l = garde.lire('menu-replie', []); return Array.isArray(l) ? l : []; };
   const scene = () => document.getElementById('scene');
 
@@ -269,6 +271,7 @@
     });
     const prenom = g && g.prenom && !/^à remplir$/i.test(g.prenom) ? g.prenom : '';
     haut.replaceChildren(onglets, h('div', { class: 'haut-actions' },
+      capture ? h('button', { class: 'haut-rond', type: 'button', title: 'Noter une idée (Ctrl+I)', 'aria-label': 'Noter une idée', onclick: () => capture.ouvrir() }, icone('idee')) : null,
       h('button', { class: 'haut-rond', type: 'button', title: 'Aller à…', 'aria-label': 'Aller à un espace', onclick: ouvrirPalette }, icone('loupe')),
       h('button', { class: 'haut-rond vif', type: 'button', title: `Parler à ${(g && g.assistant) || 'ton assistant'}`, 'aria-label': `Parler à ${(g && g.assistant) || 'ton assistant'}`, 'aria-current': etat.onglet === 'parler' ? 'page' : null, onclick: () => aller('parler') }, icone('micro')),
       cloche,
@@ -287,10 +290,13 @@
     const liste = h('ul', { class: 'palette-liste', role: 'listbox', 'aria-label': 'Espaces' });
     const champ = h('input', { class: 'champ', type: 'text', placeholder: 'Aller à…', 'aria-label': 'Aller à un espace', autocomplete: 'off' });
     const fermer = () => { voile.remove(); document.removeEventListener('keydown', clavier, true); };
-    const ouvrir = (x) => { fermer(); aller(x.id); };
+    const ouvrir = (x) => { fermer(); if (x.note) capture.noter(x.note).catch((e) => bulle(e.message, true)); else aller(x.id); };
     const dessiner = () => {
       const q = plat(champ.value.trim());
       visibles = tout.filter((x) => !q || x.cle.includes(q));
+      // Ce qu'on a tapé peut aussi devenir une idée, sans quitter la page.
+      const brut = champ.value.trim();
+      if (capture && brut.length >= 3) visibles.push({ note: brut, ic: 'idee', nom: `Noter l'idée « ${brut.length > 60 ? `${brut.slice(0, 59)}…` : brut} »`, axe: 'Ideas' });
       choix = Math.max(0, Math.min(choix, visibles.length - 1));
       liste.replaceChildren(...(visibles.length ? visibles.map((x, i) => h('li', { role: 'option', 'aria-selected': String(i === choix), class: i === choix ? 'choisi' : null, onclick: () => ouvrir(x) }, icone(x.ic), h('span', { class: 'corps' }, x.nom), h('span', { class: 'petit' }, x.masque ? `${x.axe} · masqué` : x.axe)))
         : [h('li', { class: 'vide' }, 'Aucun espace ne porte ce nom.')]));
@@ -307,7 +313,7 @@
   document.addEventListener('keydown', (e) => {
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || !code) return;
     const k = String(e.key).toLowerCase();
-    if (k === 'k') { e.preventDefault(); ouvrirPalette(); } else if (k === 'b') { e.preventDefault(); plierMenu(!etroit()); }
+    if (k === 'k') { e.preventDefault(); ouvrirPalette(); } else if (k === 'i' && capture) { e.preventDefault(); capture.ouvrir(); } else if (k === 'b') { e.preventDefault(); plierMenu(!etroit()); }
   });
   let finArrivee;
   async function aller(id, sansHistorique) {
@@ -3122,13 +3128,14 @@
   // Les modules chargés avant ce fichier (idees.js) apportent leurs pages et le sous-menu de leur espace.
   for (const module of window.BrainModules || []) {
     const m = module({ h, appel, bulle, entete, scene, etat, aller, rafraichir, colonnes, jourLisible, icone });
-    Object.assign(PAGES, m.pages || {}); Object.assign(SOUS_MENUS, m.sousMenus || {});
+    Object.assign(PAGES, m.pages || {}); Object.assign(SOUS_MENUS, m.sousMenus || {}); if (m.capture) capture = m.capture;
   }
 
   // ---------- Départ ----------
   if (!code) porte();
   else {
     dessinerBarre();
+    if (capture) document.body.append(h('button', { class: 'capture-flottante', type: 'button', title: 'Noter une idée', 'aria-label': 'Noter une idée', onclick: () => capture.ouvrir() }, icone('idee')));
     rafraichir().then(() => { const voulu = location.hash.slice(1); return aller(garde.lire('apres-maj', null) ? 'maj' : PAGES[voulu] ? voulu : 'aujourdhui', true); }).catch((e) => { if (document.getElementById('scene')) scene().replaceChildren(h('div', { class: 'carte' }, h('h2', null, 'Un souci'), h('p', null, e.message))); });
     // Les nouvelles notifications arrivent sans recharger la page.
     setInterval(() => { if (document.visibilityState === 'visible' && etat.onglet === 'aujourdhui') pageAujourdhui().catch(() => {}); }, 60000);

@@ -817,3 +817,19 @@ kbd { font: inherit; font-size: 10.5px; font-weight: 700; padding: 1px 6px; bord
 .liste-sous-idees li { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 9px 12px; border: 1px solid var(--trait); border-radius: 12px; }
 @media (min-width: 921px) { .app:not(.etroit) .idees-categories { display: none; } }
 @media (max-width: 920px) { .onglet.sous { display: none; } .grille-champs { grid-template-columns: 1fr; } }
+
+/* ---------- Capture rapide d'une idée et tri une par une ---------- */
+.capture { display: grid; gap: 10px; }
+.capture h2 { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--doux); }
+.capture textarea { width: 100%; resize: vertical; min-height: 84px; }
+.capture-bas { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.capture-bas .bouton { margin-left: auto; }
+.capture-flottante { display: none; position: fixed; right: 16px; bottom: calc(124px + env(safe-area-inset-bottom, 0px)); z-index: 6; width: 52px; height: 52px; border: 0; border-radius: 50%; place-items: center; background: var(--degrade); color: #fff; cursor: pointer; box-shadow: 0 10px 28px color-mix(in srgb, var(--milieu) 40%, transparent); }
+.capture-flottante svg { width: 22px; height: 22px; }
+@media (max-width: 920px) { .capture-flottante { display: grid; } }
+.tri-idee { display: grid; gap: 14px; max-width: 760px; }
+.tri-titre { font-size: clamp(20px, 2.6vw, 28px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; overflow-wrap: anywhere; }
+.tri-choix { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.tri-choix kbd { font: inherit; font-size: 11.5px; font-weight: 700; padding: 1px 7px; border-radius: 6px; background: var(--carte-haut); color: var(--doux); border: 1px solid var(--trait); }
+.tri-idee .bas { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+@media (max-width: 920px) { .tri-choix kbd, .tri-aide { display: none; } }

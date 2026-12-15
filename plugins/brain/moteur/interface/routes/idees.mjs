@@ -2,7 +2,7 @@
 // qui vérifie tout avant d'écrire. Rend `undefined` si l'adresse n'est pas une des siennes.
 import { ErreurBrain } from '../../lib/base.mjs';
 import { listerDomaines, listerProjets } from '../../lib/registre.mjs';
-import { ajouterIdees, lireIdee, listerIdees, modifierIdee, tableauDeBord, STATUTS, PRIORITES } from '../../lib/idees/coeur.mjs';
+import { capturerIdees, passerEnContenu, ajouterIdees, lireIdee, listerIdees, modifierIdee, tableauDeBord, STATUTS, PRIORITES } from '../../lib/idees/coeur.mjs';
 
 export const RACINE_IDEES = '/api/v1/idees';
 const ID = /^[a-z]-\d{1,8}$/;
@@ -37,6 +37,14 @@ export function ecrireIdees(brain, chemin, corps) {
   if (chemin === `${RACINE_IDEES}/ajouter`) {
     if (!objet(corps.idee)) throw new ErreurBrain('Demande invalide.');
     return ajouterIdees(brain, corps.idee, { origine: 'interface' });
+  }
+  if (chemin === `${RACINE_IDEES}/capturer`) {
+    if (typeof corps.texte !== 'string' || corps.texte.length > 12000) throw new ErreurBrain('Demande invalide.');
+    return capturerIdees(brain, corps.texte, { categorie: typeof corps.categorie === 'string' ? corps.categorie : undefined, domaine: typeof corps.domaine === 'string' ? corps.domaine : undefined, origine: 'interface' });
+  }
+  if (chemin === `${RACINE_IDEES}/en-contenu`) {
+    if (!ID.test(corps.id || '')) throw new ErreurBrain('Demande invalide.');
+    return passerEnContenu(brain, corps.id, { domaine: typeof corps.domaine === 'string' ? corps.domaine : undefined });
   }
   if (chemin === `${RACINE_IDEES}/modifier`) {
     if (!ID.test(corps.id || '') || !objet(corps.changement)) throw new ErreurBrain('Demande invalide.');

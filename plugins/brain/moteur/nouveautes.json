@@ -1,5 +1,33 @@
 [
   {
+    "version": "1.22.0",
+    "date": "2026-12-15",
+    "resume": "Noter une idée de partout en quelques secondes, et trier la boîte une idée à la fois.",
+    "elements": [
+      {
+        "id": "ideas-capture",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Noter une idée depuis n'importe quel espace : le bouton ampoule en haut, le raccourci Ctrl+I, la fenêtre « Aller à… », ou le bouton rond sur téléphone. Plusieurs idées d'un coup : une par ligne.",
+        "actions": []
+      },
+      {
+        "id": "ideas-tri",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "« Trier une par une » dans la boîte : une idée à l'écran, une touche (1 à 9) ou un clic pour la ranger, → pour passer.",
+        "actions": []
+      },
+      {
+        "id": "ideas-en-contenu",
+        "type": "ameliore",
+        "pack": "essentiel",
+        "titre": "Une idée peut devenir une idée de contenu : elle passe dans la banque de contenus de l'entreprise choisie.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.21.0",
     "date": "2026-12-15",
     "resume": "L'univers Ideas : un tableau par catégorie, la boîte « à trier », et une fiche pour chaque idée.",

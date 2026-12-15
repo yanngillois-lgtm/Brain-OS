@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { erreur, slug } from '../base.mjs';
-import { ajouter as ajouterLignes, lireTable, modifier as modifierLigne } from '../donnees.mjs';
+import { ajouter as ajouterLignes, lireTable, modifier as modifierLigne, retirer as retirerLigne } from '../donnees.mjs';
 import { listerDomaines, listerProjets } from '../registre.mjs';
 import { A_TRIER, listerCategories, trouverCategorie } from './categories.mjs';
 
@@ -156,6 +156,41 @@ export function ajouterIdees(brain, entree, { origine } = {}) {
   for (const l of ajoutees) journaliser(brain, l.parent ? 'sous-idee' : 'ajout', l.id, { categorie: l.categorie });
   for (const d of doublons) journaliser(brain, 'signal', d.id, { signal: d.signal });
   return { ajoutees, doublons, a_trier: ajoutees.filter((l) => l.categorie === A_TRIER).length };
+}
+
+const PLAFOND_CAPTURE = 30;
+/** Un texte, plusieurs idées : une idée par ligne. Les puces et les numéros de début de ligne sont retirés. */
+export function decouperTexte(texte_) {
+  const lignes = String(texte_ || '').split(/\r?\n/).map((l) => l.replace(/^\s*(?:[-*•–—·]+|\d{1,2}[.)])\s+/, '').trim()).filter(Boolean);
+  const vues = new Set();
+  return lignes.filter((l) => { const k = plat(l); if (vues.has(k)) return false; vues.add(k); return true; }).map((l) => l.slice(0, 300));
+}
+
+/** La capture rapide : chaque ligne du texte devient une idée, à trier sauf si une catégorie est donnée. */
+export function capturerIdees(brain, texte_, { categorie, domaine, origine } = {}) {
+  const titres = decouperTexte(texte_);
+  if (!titres.length) erreur('Écris au moins une idée.');
+  if (titres.length > PLAFOND_CAPTURE) erreur(`Pas plus de ${PLAFOND_CAPTURE} idées à la fois : envoie-les en deux fois.`);
+  return ajouterIdees(brain, titres.map((titre) => ({ titre, ...(categorie ? { categorie } : {}), ...(domaine ? { domaine } : {}) })), { origine });
+}
+
+/** Une idée devient une idée de contenu : elle passe dans le tableau des contenus, rattachée à une entreprise.
+ *  L'idée d'origine part dans la corbeille du tableau des idées (rien n'est perdu). */
+export function passerEnContenu(brain, id, { domaine } = {}) {
+  if (tableauDe(id) !== 'idees') erreur('C\'est déjà une idée de contenu.');
+  const existantes = toutes(brain);
+  const idee = existantes.find((x) => x.id === id);
+  if (!idee) erreur(`Aucune idée ${id}.`);
+  if (existantes.some((x) => x.parent === id)) erreur('Cette idée a des sous-idées : range-les d\'abord, ou garde-la dans une autre catégorie.');
+  const ou = domaine || idee.domaine;
+  if (!ou) erreur('Une idée de contenu se rattache à une entreprise : choisis laquelle.');
+  const garde = {};
+  for (const k of ['titre', 'resume', 'phrase_origine', 'prochain_pas', 'priorite', 'etiquettes', 'source', 'origine']) if (idee[k] !== undefined && idee[k] !== '') garde[k] = idee[k];
+  const r = ajouterIdees(brain, { ...garde, categorie: 'contenu', domaine: ou, ...(idee.projet && ou === idee.domaine ? { projet: idee.projet } : {}) });
+  retirerLigne(brain, 'idees', id);
+  const contenu = r.ajoutees[0] || r.doublons[0];
+  journaliser(brain, 'en-contenu', id, { vers: contenu && contenu.id });
+  return { contenu, doublon: !r.ajoutees.length };
 }
 
 /** Change une idée : sa catégorie, son entreprise, son statut, ses champs… Mettre un champ à null le retire. */

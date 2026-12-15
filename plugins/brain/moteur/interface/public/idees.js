@@ -20,13 +20,19 @@
     async function changer(id, changement, message) {
       try { await appel('/api/v1/idees/modifier', { id, changement }); bulle(message || 'C\'est noté.'); await rafraichir(); await page(); } catch (e) { bulle(e.message, true); }
     }
-    const ouvrir = (id) => { etat.ideeOuverte = id; page(); };
+    const ouvrir = (id) => { etat.ideeOuverte = id; etat.ideesTri = false; page(); };
+    // Ranger une idée : dans une catégorie, ou en idée de contenu (qui demande une entreprise).
+    async function enContenu(l, domaine) {
+      try { const r = await appel('/api/v1/idees/en-contenu', { id: l.id, domaine }); bulle(r.doublon ? 'Ce contenu existait déjà : son signal monte.' : 'Passée dans les contenus.'); await rafraichir(); await page(); return r; } catch (e) { bulle(e.message, true); return null; }
+    }
+    /** L'entreprise d'une idée de contenu si elle est évidente, sinon rien (il faut la demander). */
+    const entrepriseEvidente = (l, d) => l.domaine || etat.ideesDomaine || (d.domaines.length === 1 ? d.domaines[0].id : '');
 
     // ---------- La liste : boîte, toutes, ou une catégorie ----------
     function puces(d) {
       const t = d.tableau;
       const entrees = [[TOUTES, 'Toutes', t.total], [A_TRIER, 'À trier', t.a_trier], ...t.categories.map((c) => [c.id, c.nom, c.en_cours])];
-      return h('div', { class: 'idees-categories', role: 'group', 'aria-label': 'Catégories' }, entrees.map(([id, nom, n]) => h('button', { type: 'button', class: 'puce', 'aria-pressed': String(etat.ideesCategorie === id), onclick: () => { etat.ideesCategorie = id; etat.ideeOuverte = null; rafraichir().then(page); } }, nom, n ? h('span', { class: 'compte' }, n) : null)));
+      return h('div', { class: 'idees-categories', role: 'group', 'aria-label': 'Catégories' }, entrees.map(([id, nom, n]) => h('button', { type: 'button', class: 'puce', 'aria-pressed': String(etat.ideesCategorie === id), onclick: () => { etat.ideesCategorie = id; etat.ideeOuverte = null; etat.ideesTri = false; rafraichir().then(page); } }, nom, n ? h('span', { class: 'compte' }, n) : null)));
     }
     function capture(d, categorie) {
       const champ = h('input', { class: 'champ', type: 'text', maxlength: '300', placeholder: categorie ? `Une idée pour « ${categorie.nom} » ?` : 'Une idée ? Écris-la, tu la rangeras ensuite.', 'aria-label': 'Nouvelle idée' });
@@ -59,10 +65,21 @@
 
     // La boîte : chaque idée se range d'un geste dans sa catégorie.
     function boite(d, lignes) {
-      const rangeables = d.tableau.categories.filter((c) => !c.entreprise_obligatoire);
+      const sansSousIdee = (l) => !d.idees.some((x) => x.parent === l.id);
       return h('div', { class: 'grille g-3' }, lignes.map((l) => {
+        const rangeables = d.tableau.categories.filter((c) => !c.entreprise_obligatoire || (d.domaines.length && sansSousIdee(l)));
         const s = liste('champ mini', '', [['', 'Ranger dans…'], ...rangeables.map((c) => [c.id, c.nom])], 'Ranger dans une catégorie');
-        s.addEventListener('change', () => { if (s.value) changer(l.id, { categorie: s.value }, 'Idée rangée.'); });
+        s.addEventListener('change', () => {
+          if (!s.value) return;
+          const c = d.tableau.categories.find((x) => x.id === s.value);
+          if (!c.entreprise_obligatoire) { changer(l.id, { categorie: s.value }, 'Idée rangée.'); return; }
+          const ou = entrepriseEvidente(l, d);
+          if (ou) { enContenu(l, ou); return; }
+          // Plusieurs entreprises : on demande laquelle, à la place de la liste.
+          const e = liste('champ mini', '', [['', 'Pour quelle entreprise ?'], ...d.domaines.map((x) => [x.id, x.nom])], 'Entreprise du contenu');
+          e.addEventListener('change', () => { if (e.value) enContenu(l, e.value); });
+          s.replaceWith(e); e.focus();
+        });
         return h('article', { class: 'fiche' }, h('div', { class: 'titre' }, titreCliquable(l)), l.prochain_pas ? h('div', { class: 'champs' }, l.prochain_pas) : null, h('div', { class: 'bas' }, etiquettes(l, d)), s);
       }));
     }
@@ -101,7 +118,43 @@
         { accepte: () => true, deposer: (l, cle) => changer(l.id, { statut: cle }, `Passée dans « ${NOM_STATUT[cle] || cle} ».`) });
     }
 
+    // Le tri une par une : une idée à l'écran, une touche ou un clic pour la ranger.
+    const passees = new Set(); let clavierTri = null;
+    const lacherClavier = () => { if (clavierTri) { document.removeEventListener('keydown', clavierTri); clavierTri = null; } };
+    function triRapide(d, lignes) {
+      const reste = lignes.filter((l) => !passees.has(l.id));
+      const finir = () => { etat.ideesTri = false; passees.clear(); page(); };
+      if (!reste.length) return h('div', { class: 'carte tri-idee' }, h('p', { class: 'tri-titre' }, lignes.length ? 'Tu as fait le tour.' : 'Tout est rangé.'), h('p', { class: 'petit' }, lignes.length ? `${lignes.length} idée${lignes.length > 1 ? 's' : ''} passée${lignes.length > 1 ? 's' : ''} : elles restent dans la boîte.` : 'La boîte est vide.'), h('div', { class: 'bas' }, h('button', { class: 'bouton plein', type: 'button', onclick: finir }, 'Terminer')));
+      const l = reste[0];
+      const categories = d.tableau.categories.filter((c) => !c.entreprise_obligatoire || (d.domaines.length && !d.idees.some((x) => x.parent === l.id)));
+      const zone = h('div', { class: 'tri-choix' });
+      const passer = () => { passees.add(l.id); page(); };
+      const choisir = (c) => {
+        if (!c.entreprise_obligatoire) { changer(l.id, { categorie: c.id }, `Rangée dans « ${c.nom} ».`); return; }
+        const ou = entrepriseEvidente(l, d);
+        if (ou) { enContenu(l, ou); return; }
+        lacherClavier();
+        zone.replaceChildren(h('p', { class: 'petit' }, 'Pour quelle entreprise ?'), ...d.domaines.map((x) => h('button', { class: 'bouton', type: 'button', onclick: () => enContenu(l, x.id) }, x.nom)));
+      };
+      zone.replaceChildren(...categories.map((c, i) => h('button', { class: 'bouton', type: 'button', onclick: () => choisir(c) }, i < 9 ? h('kbd', null, String(i + 1)) : null, c.nom)));
+      clavierTri = (e) => {
+        if (etat.onglet !== 'idees' || !etat.ideesTri) { lacherClavier(); return; }
+        if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '') || document.querySelector('.palette')) return;
+        if (/^[1-9]$/.test(e.key) && categories[Number(e.key) - 1]) { e.preventDefault(); choisir(categories[Number(e.key) - 1]); } else if (e.key === 'ArrowRight') { e.preventDefault(); passer(); } else if (e.key === 'Escape') { e.preventDefault(); finir(); }
+      };
+      document.addEventListener('keydown', clavierTri);
+      return h('div', { class: 'carte tri-idee' },
+        h('p', { class: 'petit' }, `Idée ${lignes.length - reste.length + 1} sur ${lignes.length}`),
+        h('p', { class: 'tri-titre' }, l.titre || '(sans titre)'),
+        l.prochain_pas ? h('p', { class: 'petit' }, l.prochain_pas) : null,
+        h('div', { class: 'bas' }, etiquettes(l, d)),
+        zone,
+        h('div', { class: 'bas' }, h('button', { class: 'bouton', type: 'button', onclick: passer }, 'Passer →'), h('button', { class: 'bouton', type: 'button', onclick: () => ouvrir(l.id) }, 'Ouvrir la fiche'), h('button', { class: 'bouton', type: 'button', onclick: finir }, 'Terminer')),
+        h('p', { class: 'petit tri-aide' }, 'Touches 1 à 9 pour ranger · → pour passer · Échap pour terminer'));
+    }
+
     async function pageListe() {
+      lacherClavier();
       const id = etat.ideesCategorie;
       const d = await appel('/api/v1/idees');
       let categorie = d.tableau.categories.find((c) => c.id === id) || null;
@@ -118,16 +171,19 @@
       const sous = choix === A_TRIER ? `${lignes.length} idée${lignes.length > 1 ? 's' : ''} à ranger dans une catégorie` : `${lignes.length} en cours${finies ? ` · ${finies} terminée${finies > 1 ? 's' : ''} ou abandonnée${finies > 1 ? 's' : ''}` : ''}${categorie && categorie.resume ? ` · ${categorie.resume}` : ''}`;
       const entreprise = liste('champ mini', etat.ideesDomaine, [['', 'Toutes les entreprises'], ...d.domaines.map((x) => [x.id, x.nom])], 'Entreprise');
       entreprise.addEventListener('change', () => { etat.ideesDomaine = entreprise.value; page(); });
+      const enTri = choix === A_TRIER && etat.ideesTri;
+      const boutonTri = choix === A_TRIER && lignes.length && !enTri ? h('button', { class: 'bouton plein', type: 'button', onclick: () => { etat.ideesTri = true; passees.clear(); page(); } }, 'Trier une par une') : null;
       const bascule = kanbanPossible ? h('div', { class: 'sous-onglets', role: 'group', 'aria-label': 'Affichage' }, [['tableau', 'Tableau'], ['kanban', 'Étapes']].map(([v, nom]) => h('button', { type: 'button', 'aria-pressed': String(etat.ideesVue === v), onclick: () => { etat.ideesVue = v; page(); } }, nom))) : null;
       const vide = h('div', { class: 'carte' }, h('p', { class: 'vide' }, choix === A_TRIER ? 'Rien à trier : toutes tes idées ont leur catégorie.' : 'Rien ici pour l\'instant. Écris ta première idée ci-dessus.'));
       scene().replaceChildren(
-        entete(titre, sous, h('div', { class: 'idees-outils' }, d.domaines.length > 1 ? entreprise : null, bascule)),
-        h('div', { class: 'pile' }, puces(d), capture(d, categorie),
-          !lignes.length ? vide : choix === A_TRIER ? boite(d, lignes) : enKanban ? kanban(d, lignes, categorie.id === 'contenu' ? 'contenus' : 'idees') : tableau(d, lignes, categorie)));
+        entete(titre, sous, h('div', { class: 'idees-outils' }, d.domaines.length > 1 ? entreprise : null, bascule, boutonTri)),
+        h('div', { class: 'pile' }, puces(d), enTri ? null : capture(d, categorie),
+          enTri ? triRapide(d, lignes) : !lignes.length ? vide : choix === A_TRIER ? boite(d, lignes) : enKanban ? kanban(d, lignes, categorie.id === 'contenu' ? 'contenus' : 'idees') : tableau(d, lignes, categorie)));
     }
 
     // ---------- La fiche d'une idée ----------
     async function pageFiche(id) {
+      lacherClavier();
       const [f, d] = await Promise.all([appel(`/api/v1/idees/fiche?id=${encodeURIComponent(id)}`), appel('/api/v1/idees')]);
       const l = f.idee; const table = tableDe(l); const contenu = table === 'contenus';
       const categories = d.tableau.categories.filter((c) => (contenu ? c.id === 'contenu' : !c.entreprise_obligatoire));
@@ -185,11 +241,43 @@
         entete(court(l.titre, 80), `${l.id} · créée le ${ui.jourLisible(l.cree)}${(l.signal || 1) > 1 ? ` · revenue ${l.signal} fois` : ''}${l.phrase_origine ? ` · « ${court(l.phrase_origine, 120)} »` : ''}`, h('button', { class: 'bouton plein', type: 'button', onclick: enregistrer }, 'Enregistrer')),
         h('div', { class: 'pile' }, fil,
           h('section', { class: 'carte fiche-idee' }, h('h2', null, 'L\'idée'), ligneChamp('Titre', titre), ligneChamp('En quelques mots', resume), ligneChamp('Prochain pas', prochain)),
-          h('section', { class: 'carte fiche-idee' }, h('h2', null, 'Son rangement'), h('div', { class: 'grille-champs' }, ligneChamp('Catégorie', categorie), zoneSous, ligneChamp('Étape', statut), ligneChamp('Priorité', priorite), ligneChamp('Entreprise', domaine), zoneProjet)),
+          h('section', { class: 'carte fiche-idee' }, h('h2', null, 'Son rangement'), h('div', { class: 'grille-champs' }, ligneChamp('Catégorie', categorie), zoneSous, ligneChamp('Étape', statut), ligneChamp('Priorité', priorite), ligneChamp('Entreprise', domaine), zoneProjet),
+            !contenu && !f.sous_idees.length && d.domaines.length ? h('div', { class: 'bas' }, h('button', { class: 'bouton', type: 'button', onclick: async () => { if (!domaine.value) { bulle('Choisis d\'abord l\'entreprise de ce contenu.', true); return; } etat.ideeOuverte = null; const r = await enContenu(l, domaine.value); if (r && r.contenu) ouvrir(r.contenu.id); } }, 'En faire une idée de contenu')) : null),
           h('section', { class: 'carte fiche-idee' }, h('h2', null, 'Ce qui est propre à cette catégorie'), zoneChamps, h('p', { class: 'petit' }, 'Ces cases changent avec la catégorie. Laisse vide ce que tu ne sais pas encore.')),
           h('section', { class: 'carte fiche-idee' }, h('h2', null, `Sous-idées${f.sous_idees.length ? ` (${f.sous_idees.length})` : ''}`),
             f.sous_idees.length ? h('ul', { class: 'liste-sous-idees' }, f.sous_idees.map((s) => h('li', null, titreCliquable(s), h('span', { class: 'etiquette' }, NOM_STATUT[s.statut] || s.statut || '')))) : h('p', { class: 'vide' }, 'Cette idée est trop large ? Découpe-la en sous-idées.'),
             formSous)));
+    }
+
+    // ---------- La capture rapide : de n'importe quel espace ----------
+    async function noter(texte, categorie) {
+      const r = await appel('/api/v1/idees/capturer', { texte, ...(categorie ? { categorie } : {}) });
+      const n = r.ajoutees.length; const dj = r.doublons.length;
+      bulle(n ? `${n > 1 ? `${n} idées notées` : 'Idée notée'}${categorie ? '' : ', à trier'}${dj ? ` · ${dj} déjà connue${dj > 1 ? 's' : ''}` : ''}.` : 'Déjà notée : son signal monte.');
+      await rafraichir(); if (etat.onglet === 'idees' && !etat.ideeOuverte) await page();
+      return r;
+    }
+    function ouvrirCapture() {
+      if (document.querySelector('.palette')) return;
+      const resume = (etat.general && etat.general.idees) || { categories: [] };
+      const texte = h('textarea', { class: 'champ', rows: '3', maxlength: '6000', placeholder: 'Ton idée… (une par ligne si tu en as plusieurs)', 'aria-label': 'Tes idées, une par ligne' });
+      const ou = liste('champ mini', '', [['', 'À trier plus tard'], ...resume.categories.filter((c) => c.id !== 'contenu').map((c) => [c.id, c.nom])], 'Catégorie');
+      const compte = h('span', { class: 'petit' }, '');
+      const bouton = h('button', { class: 'bouton plein', type: 'submit' }, 'Noter');
+      const nombre = () => texte.value.split('\n').filter((x) => x.trim()).length;
+      const fermer = () => { voile.remove(); document.removeEventListener('keydown', clavier, true); };
+      const clavier = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fermer(); } };
+      const envoyer = async () => {
+        if (!texte.value.trim() || bouton.disabled) return;
+        bouton.disabled = true;
+        try { await noter(texte.value, ou.value); fermer(); } catch (e) { bouton.disabled = false; bulle(e.message, true); }
+      };
+      const f = h('form', { class: 'capture' }, h('h2', null, 'Noter une idée'), texte, h('div', { class: 'capture-bas' }, ou, compte, bouton), h('p', { class: 'petit' }, 'Entrée pour noter · Maj+Entrée pour une autre ligne · Échap pour fermer'));
+      f.addEventListener('submit', (e) => { e.preventDefault(); envoyer(); });
+      texte.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); envoyer(); } });
+      texte.addEventListener('input', () => { const n = nombre(); compte.textContent = n > 1 ? `${n} idées` : ''; });
+      const voile = h('div', { class: 'palette', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Noter une idée', onclick: (e) => { if (e.target === voile) fermer(); } }, h('div', { class: 'palette-boite' }, f));
+      document.body.append(voile); document.addEventListener('keydown', clavier, true); texte.focus();
     }
 
     async function page() {
@@ -201,6 +289,6 @@
       if (!resume) return [];
       return [[TOUTES, 'Toutes', resume.total], [A_TRIER, 'À trier', resume.a_trier], ...resume.categories.map((c) => [c.id, c.nom, c.en_cours])];
     }
-    return { pages: { idees: page }, sousMenus: { idees: { entrees: sousMenu, courant: () => (etat.ideeOuverte ? null : etat.ideesCategorie), choisir: (id) => { etat.ideesCategorie = id; etat.ideeOuverte = null; } } } };
+    return { capture: { ouvrir: ouvrirCapture, noter }, pages: { idees: page }, sousMenus: { idees: { entrees: sousMenu, courant: () => (etat.ideeOuverte ? null : etat.ideesCategorie), choisir: (id) => { etat.ideesCategorie = id; etat.ideeOuverte = null; etat.ideesTri = false; } } } };
   });
 })();

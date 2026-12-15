@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 1.22.0 — 15 décembre 2026
+
+La capture rapide et le tri de la boîte (troisième lot d'IDEAS ENGINE).
+
+- **Noter une idée de partout.** Un bouton ampoule dans la barre du haut, le raccourci Ctrl+I, et un bouton rond sur téléphone ouvrent une petite fenêtre : on écrit, Entrée, c'est noté, sans quitter la page. Dans « Aller à… » (Ctrl+K), ce qu'on tape peut aussi être noté comme idée.
+- **Plusieurs idées d'un coup** : une par ligne. Les puces et les numéros en début de ligne sont retirés, une ligne répétée n'est notée qu'une fois, 30 idées au plus par envoi.
+- **Trier une par une** : dans « À trier », une idée s'affiche en grand ; les touches 1 à 9 ou un clic la rangent, → passe à la suivante, Échap termine.
+- **Une idée peut devenir une idée de contenu** (depuis la boîte, le tri ou la fiche) : elle passe dans la banque de contenus de l'entreprise choisie ; l'idée d'origine part dans la corbeille du tableau des idées. Refusé si l'idée a des sous-idées.
+- Nouvelles commandes : `idees capturer` et `idees en-contenu`. Nouvelles routes locales `/api/v1/idees/capturer` et `/api/v1/idees/en-contenu`.
+
 ## 1.21.0 — 15 décembre 2026
 
 L'univers Ideas dans l'interface (deuxième lot d'IDEAS ENGINE).
@@ -11,7 +21,7 @@ L'univers Ideas dans l'interface (deuxième lot d'IDEAS ENGINE).
 - **Filtre par entreprise**, et saisie d'une idée directement dans la catégorie ouverte. Une idée de contenu demande son entreprise.
 - Sur téléphone, les catégories s'affichent en pastilles au-dessus de la liste.
 - Nouvelles routes locales `/api/v1/idees`. La page des idées vit dans son propre fichier (`idees.js`).
-- **Pas encore** : transformer une idée « à trier » en idée de contenu (il faut la recréer dans Contenus), les pièces jointes, la recherche.
+- **Pas encore** : les pièces jointes, la recherche. (Passer une idée en idée de contenu arrive en 1.22.0.)
 
 ## 1.20.0 — 14 décembre 2026
 
