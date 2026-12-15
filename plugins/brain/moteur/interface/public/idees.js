@@ -235,6 +235,30 @@
         e.preventDefault(); const t = nouvelle.value.trim(); if (!t) return;
         try { await appel('/api/v1/idees/sous-idee', { parent: l.id, idee: { titre: t } }); bulle('Sous-idée ajoutée.'); await rafraichir(); await page(); } catch (err) { bulle(err.message, true); }
       });
+      // Le découpage proposé par l'assistant : il propose, la personne coche ce qu'elle garde.
+      const zoneDecoupage = h('div', { class: 'decoupage' });
+      const peutDecouper = f.ancetres.length + 2 <= 4;
+      const boutonDecoupage = h('button', { class: 'bouton', type: 'button' }, 'Proposer un découpage');
+      const reposDecoupage = () => zoneDecoupage.replaceChildren(boutonDecoupage, h('span', { class: 'petit' }, 'Ton assistant propose des sous-idées, tu choisis. Chaque proposition utilise un peu de ton budget IA.'));
+      boutonDecoupage.addEventListener('click', async () => {
+        boutonDecoupage.disabled = true; boutonDecoupage.textContent = 'Ton assistant réfléchit…';
+        try {
+          const r = await appel('/api/v1/idees/decouper', { id: l.id });
+          const cases = r.propositions.map((p) => { const c = h('input', { type: 'checkbox' }); c.checked = true; return [c, p]; });
+          const garder = h('button', { class: 'bouton plein', type: 'button' }, 'Garder les sous-idées cochées');
+          garder.addEventListener('click', async () => {
+            const choisies = cases.filter(([c]) => c.checked).map(([, p]) => p);
+            if (!choisies.length) { bulle('Coche au moins une sous-idée, ou choisis « Rien de tout ça ».', true); return; }
+            garder.disabled = true;
+            try { const a = await appel('/api/v1/idees/garder-decoupage', { id: l.id, sous_idees: choisies }); bulle(`${a.ajoutees.length} sous-idée${a.ajoutees.length > 1 ? 's' : ''} ajoutée${a.ajoutees.length > 1 ? 's' : ''}.`); await rafraichir(); await page(); } catch (e) { garder.disabled = false; bulle(e.message, true); }
+          });
+          zoneDecoupage.replaceChildren(
+            h('p', { class: 'petit' }, 'Proposé par ton assistant. Rien n\'est ajouté tant que tu n\'as pas choisi.'),
+            h('ul', { class: 'liste-propositions' }, cases.map(([c, p]) => h('li', null, h('label', null, c, h('span', null, h('strong', null, p.titre), p.resume ? h('span', { class: 'petit' }, p.resume) : null))))),
+            h('div', { class: 'bas' }, garder, h('button', { class: 'bouton', type: 'button', onclick: () => { boutonDecoupage.disabled = false; boutonDecoupage.textContent = 'Proposer un découpage'; reposDecoupage(); } }, 'Rien de tout ça')));
+        } catch (e) { boutonDecoupage.disabled = false; boutonDecoupage.textContent = 'Proposer un découpage'; bulle(e.message, true); }
+      });
+      if (peutDecouper) reposDecoupage();
       const fil = h('nav', { class: 'fil-idee', 'aria-label': 'Où est cette idée' }, h('button', { type: 'button', class: 'lien-idee', onclick: fermer }, '← Retour'),
         f.ancetres.map((a) => [h('span', { class: 'petit' }, '›'), h('button', { type: 'button', class: 'lien-idee', onclick: () => ouvrir(a.id) }, court(a.titre, 40))]));
       scene().replaceChildren(
@@ -246,7 +270,7 @@
           h('section', { class: 'carte fiche-idee' }, h('h2', null, 'Ce qui est propre à cette catégorie'), zoneChamps, h('p', { class: 'petit' }, 'Ces cases changent avec la catégorie. Laisse vide ce que tu ne sais pas encore.')),
           h('section', { class: 'carte fiche-idee' }, h('h2', null, `Sous-idées${f.sous_idees.length ? ` (${f.sous_idees.length})` : ''}`),
             f.sous_idees.length ? h('ul', { class: 'liste-sous-idees' }, f.sous_idees.map((s) => h('li', null, titreCliquable(s), h('span', { class: 'etiquette' }, NOM_STATUT[s.statut] || s.statut || '')))) : h('p', { class: 'vide' }, 'Cette idée est trop large ? Découpe-la en sous-idées.'),
-            formSous)));
+            peutDecouper ? formSous : h('p', { class: 'petit' }, 'Cette idée est au dernier niveau : elle ne se découpe pas plus bas.'), zoneDecoupage)));
     }
 
     // ---------- La capture rapide : de n'importe quel espace ----------

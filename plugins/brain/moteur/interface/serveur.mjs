@@ -511,7 +511,7 @@ async function api(req, res, url) {
     return repondre(res, 200, deposerFacture(brain, await lireCorps(req, 10 * 1024 * 1024), { nom: String(p.get('nom') || 'facture').slice(0, 200), outil: p.get('outil') || '', periode: p.get('periode') || undefined, montant: p.get('montant') || 0 }));
   }
   const corps = await lireJsonCorps(req);
-  if (chemin.startsWith(RACINE_IDEES)) { const r = ecrireIdees(brain, chemin, corps); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
+  if (chemin.startsWith(RACINE_IDEES)) { const r = await ecrireIdees(brain, chemin, corps); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
   if (chemin === '/api/demande') {
     const texte = String(corps.texte || '').trim();
     if (!texte) throw new ErreurBrain('Le message est vide.');

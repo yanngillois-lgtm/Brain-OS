@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 1.23.0 — 15 décembre 2026
+
+Le découpage d'une idée en sous-idées (cinquième lot d'IDEAS ENGINE ; le quatrième, entreprises et projets, était couvert par les versions 1.20.0 à 1.22.0).
+
+- **« Proposer un découpage »** dans la fiche d'une idée : l'assistant propose 3 à 7 sous-idées, chacune avec un titre et une phrase. On coche ce qu'on garde ; rien n'est écrit avant.
+- **Garde-fous** : l'assistant n'a aucun outil pour cette demande (il ne peut que répondre) ; la dépense est plafonnée à 0,30 $ par proposition et comptée dans le budget IA ; pas d'appel si le budget du mois est atteint ; une seule demande à la fois ; une réponse illisible est refusée ; les doublons (le titre de l'idée, une sous-idée déjà là) sont écartés.
+- Quatre niveaux au plus : une idée au dernier niveau ne se découpe pas.
+- Nouvelle commande `idees decouper <id>` (propose) et `--garder` (écrit). Nouvelles routes locales `/api/v1/idees/decouper` et `/api/v1/idees/garder-decoupage`.
+- Le skill `idees` explique quand et comment découper.
+
 ## 1.22.0 — 15 décembre 2026
 
 La capture rapide et le tri de la boîte (troisième lot d'IDEAS ENGINE).

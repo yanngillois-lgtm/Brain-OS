@@ -15,7 +15,7 @@ export const STATUTS = {
 const FINIS = ['realisee', 'abandonnee', 'publie'];
 export const PRIORITES = ['haute', 'moyenne', 'basse'];
 export const GENRES_DE_LIEN = ['ressemble', 'depend-de', 'contredit', 'nee-de', 'complete'];
-const PROFONDEUR_MAX = 4;
+export const PROFONDEUR_MAX = 4;
 const PLAFOND_AUTOMATIQUE = 20;
 // Ce qu'une idée peut porter. Tout autre champ est refusé : une faute de frappe ne crée pas une colonne fantôme.
 const CHAMPS_CONNUS = new Set(['titre', 'resume', 'phrase_origine', 'categorie', 'sous_categorie', 'etiquettes', 'statut', 'priorite',

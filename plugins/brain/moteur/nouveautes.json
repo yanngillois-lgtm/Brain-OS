@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.23.0",
+    "date": "2026-12-15",
+    "resume": "Une idée trop large ? Ton assistant propose un découpage en sous-idées, tu gardes ce que tu veux.",
+    "elements": [
+      {
+        "id": "ideas-decoupage",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Dans la fiche d'une idée, « Proposer un découpage » : ton assistant propose 3 à 7 sous-idées. Tu coches celles que tu gardes ; rien n'est ajouté sans ton choix. Chaque proposition utilise un peu de ton budget IA.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.22.0",
     "date": "2026-12-15",
     "resume": "Noter une idée de partout en quelques secondes, et trier la boîte une idée à la fois.",

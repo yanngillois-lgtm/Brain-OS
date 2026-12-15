@@ -191,14 +191,14 @@ test('interface : les routes des idées lisent, ajoutent, modifient, et refusent
   assert.equal(r.lireIdees(BRAIN, '/api/v1/idees/fiche', new URLSearchParams('id=i-0003')).idee.id, 'i-0003');
   assert.throws(() => r.lireIdees(BRAIN, '/api/v1/idees/fiche', new URLSearchParams('id=../../etc')), /Idée inconnue/);
   assert.equal(r.lireIdees(BRAIN, '/api/v1/idees/ailleurs', new URLSearchParams()), undefined);
-  const a = r.ecrireIdees(BRAIN, '/api/v1/idees/ajouter', { idee: { titre: 'Venue de l\'interface', categorie: 'offre' } });
+  const a = (await r.ecrireIdees(BRAIN, '/api/v1/idees/ajouter', { idee: { titre: 'Venue de l\'interface', categorie: 'offre' } }));
   assert.equal(a.ajoutees[0].origine, 'interface');
   const id = a.ajoutees[0].id;
-  assert.equal(r.ecrireIdees(BRAIN, '/api/v1/idees/modifier', { id, changement: { statut: 'gardee' } }).statut, 'gardee');
-  assert.equal(r.ecrireIdees(BRAIN, '/api/v1/idees/sous-idee', { parent: id, idee: { titre: 'Sa sous-idée' } }).ajoutees[0].parent, id);
-  assert.throws(() => r.ecrireIdees(BRAIN, '/api/v1/idees/modifier', { id: 'x', changement: {} }), /Demande invalide/);
-  assert.throws(() => r.ecrireIdees(BRAIN, '/api/v1/idees/ajouter', { idee: 'texte' }), /Demande invalide/);
-  assert.throws(() => r.ecrireIdees(BRAIN, '/api/v1/idees/modifier', { id, changement: { statut: 'inventé' } }), /Statut inconnu/);
+  assert.equal((await r.ecrireIdees(BRAIN, '/api/v1/idees/modifier', { id, changement: { statut: 'gardee' } })).statut, 'gardee');
+  assert.equal((await r.ecrireIdees(BRAIN, '/api/v1/idees/sous-idee', { parent: id, idee: { titre: 'Sa sous-idée' } })).ajoutees[0].parent, id);
+  await assert.rejects(() => r.ecrireIdees(BRAIN, '/api/v1/idees/modifier', { id: 'x', changement: {} }), /Demande invalide/);
+  await assert.rejects(() => r.ecrireIdees(BRAIN, '/api/v1/idees/ajouter', { idee: 'texte' }), /Demande invalide/);
+  await assert.rejects(() => r.ecrireIdees(BRAIN, '/api/v1/idees/modifier', { id, changement: { statut: 'inventé' } }), /Statut inconnu/);
   const resume = r.resumeIdees(BRAIN);
   assert.ok(resume.total >= resume.a_trier + resume.categories.reduce((s, c) => s + c.en_cours, 0), 'une catégorie masquée compte dans le total, pas dans la liste');
   assert.ok(resume.categories.find((c) => c.id === 'offre').en_cours >= 1);
@@ -253,12 +253,94 @@ test('passer une idée en idée de contenu : elle change de tableau, garde son t
 
 test('interface : capturer et passer en contenu par les routes ; la capture est ouvrable de partout', async () => {
   const r = await import(pathToFileURL(path.join(RACINE, 'plugins/brain/moteur/interface/routes/idees.mjs')).href);
-  assert.equal(r.ecrireIdees(BRAIN, '/api/v1/idees/capturer', { texte: 'Par la route une\nPar la route deux' }).ajoutees.length, 2);
-  assert.throws(() => r.ecrireIdees(BRAIN, '/api/v1/idees/capturer', { texte: 42 }), /Demande invalide/);
-  assert.throws(() => r.ecrireIdees(BRAIN, '/api/v1/idees/capturer', { texte: 'x'.repeat(12001) }), /Demande invalide/);
-  assert.throws(() => r.ecrireIdees(BRAIN, '/api/v1/idees/en-contenu', { id: '../x', domaine: ENTREPRISE }), /Demande invalide/);
+  assert.equal((await r.ecrireIdees(BRAIN, '/api/v1/idees/capturer', { texte: 'Par la route une\nPar la route deux' })).ajoutees.length, 2);
+  await assert.rejects(() => r.ecrireIdees(BRAIN, '/api/v1/idees/capturer', { texte: 42 }), /Demande invalide/);
+  await assert.rejects(() => r.ecrireIdees(BRAIN, '/api/v1/idees/capturer', { texte: 'x'.repeat(12001) }), /Demande invalide/);
+  await assert.rejects(() => r.ecrireIdees(BRAIN, '/api/v1/idees/en-contenu', { id: '../x', domaine: ENTREPRISE }), /Demande invalide/);
   const pub = (f) => fs.readFileSync(path.join(RACINE, 'plugins/brain/moteur/interface/public', f), 'utf8');
   assert.match(pub('app.js'), /k === 'i' && capture/);
   assert.match(pub('app.js'), /capture-flottante/);
   assert.match(pub('style.css'), /\.capture-flottante/);
+});
+
+// ---------- Lot 5 : le découpage proposé par l'assistant ----------
+test('découpage : l\'assistant propose, rien n\'est écrit ; la personne garde ce qu\'elle veut', async () => {
+  const c = await charger('idees/coeur.mjs');
+  const d = await charger('idees/decoupage.mjs');
+  const id = c.ajouterIdees(BRAIN, { titre: 'Refaire tout le site de <b>Léa</b>', resume: 'Trop gros pour une seule idée', domaine: ENTREPRISE }).ajoutees[0].id;
+  c.ajouterIdees(BRAIN, { titre: 'Écrire la page d\'accueil', parent: id });
+  const demande = d.demandeDecoupage(BRAIN, id);
+  assert.match(demande, /aucun outil/);
+  assert.ok(!demande.includes('<b>'), 'le texte de l\'idée ne peut pas glisser une balise dans la demande');
+  assert.match(demande, /- Écrire la page d'accueil/);
+  const avant = table('idees').length;
+  let recu = null;
+  const lancer = async (b, texte, options) => {
+    recu = options;
+    return { ok: true, cout: 0.0123, texte: 'Voici :\n' + JSON.stringify([
+      { titre: 'Lister les pages à garder', resume: 'Faire le tri de l\'existant.' },
+      { titre: 'écrire la page d\'accueil' }, { titre: 'Refaire tout le site de <b>Léa</b>' }, { titre: 'Lister les pages à garder' },
+      { titre: 42 }, 'texte', { titre: 'ab' }, { titre: 'Choisir les photos', resume: 7 },
+    ]) };
+  };
+  const p = await d.proposerDecoupage(BRAIN, id, { lancer });
+  assert.equal(recu.reglages, 'analyse');
+  assert.ok(recu.budgetMax <= 0.5, 'la demande est plafonnée');
+  assert.deepEqual(p.propositions, [{ titre: 'Lister les pages à garder', resume: 'Faire le tri de l\'existant.' }, { titre: 'Choisir les photos' }]);
+  assert.equal(table('idees').length, avant, 'proposer n\'écrit aucune idée');
+  const depense = table('executions').filter((e) => e.routine === 'idees-decoupage');
+  assert.equal(depense.length, 1); assert.equal(depense[0].cout, 0.0123);
+  const g = d.garderDecoupage(BRAIN, id, [p.propositions[1]], { origine: 'interface' });
+  assert.equal(g.ajoutees.length, 1);
+  assert.equal(g.ajoutees[0].parent, id);
+  assert.equal(g.ajoutees[0].domaine, ENTREPRISE, 'la sous-idée suit l\'entreprise de son parent');
+  assert.equal(g.ajoutees[0].source, 'decoupage');
+  assert.throws(() => d.garderDecoupage(BRAIN, id, []), /au moins une/);
+  assert.throws(() => d.garderDecoupage(BRAIN, id, [{ resume: 'sans titre' }]), /besoin d'un titre/);
+});
+
+test('découpage : réponse illisible, assistant en panne, budget atteint, idée trop profonde — tout est refusé clairement', async () => {
+  const c = await charger('idees/coeur.mjs');
+  const d = await charger('idees/decoupage.mjs');
+  const id = c.ajouterIdees(BRAIN, { titre: 'Une idée à découper prudemment' }).ajoutees[0].id;
+  await assert.rejects(() => d.proposerDecoupage(BRAIN, id, { lancer: async () => ({ ok: true, texte: 'Je ne sais pas.', cout: 0 }) }), /pas lisible/);
+  await assert.rejects(() => d.proposerDecoupage(BRAIN, id, { lancer: async () => ({ ok: true, texte: '[{"titre": "Une idée à découper prudemment"}]', cout: 0 }) }), /rien proposé de nouveau/);
+  await assert.rejects(() => d.proposerDecoupage(BRAIN, id, { lancer: async () => ({ ok: false, texte: '', erreur: 'pas connecté', cout: 0 }) }), /n'a pas répondu : pas connecté/);
+  await assert.rejects(() => d.proposerDecoupage(BRAIN, 'i-9999', { lancer: async () => assert.fail('pas d\'appel') }), /Aucune idée/);
+  assert.equal(d.lirePropositions('[{"titre":"A b c"}'), null);
+  assert.equal(d.lirePropositions(JSON.stringify(Array.from({ length: 12 }, (_, i) => ({ titre: `Sous-idée numéro ${i}` })))).length, 7);
+  // Quatre niveaux au plus : une idée au niveau 4 ne se découpe pas, et l'assistant n'est pas appelé.
+  let courant = id;
+  for (let n = 2; n <= 4; n += 1) courant = c.ajouterIdees(BRAIN, { titre: `Niveau ${n} du découpage prudent`, parent: courant }).ajoutees[0].id;
+  await assert.rejects(() => d.proposerDecoupage(BRAIN, courant, { lancer: async () => assert.fail('pas d\'appel') }), /pas plus bas que 4 niveaux/);
+  // Budget du mois atteint : pas d'appel.
+  const fichierConfig = path.join(BRAIN, '00_systeme/brain.json');
+  const config = fs.readFileSync(fichierConfig, 'utf8');
+  const b = (await charger('donnees.mjs'));
+  b.ajouter(BRAIN, 'executions', { routine: 'essai', statut: 'ok', cout: 5 });
+  fs.writeFileSync(fichierConfig, JSON.stringify({ ...JSON.parse(config), budget_mensuel: 1 }));
+  try {
+    assert.equal(b.budget(BRAIN).bloque, true);
+    await assert.rejects(() => d.proposerDecoupage(BRAIN, id, { lancer: async () => assert.fail('pas d\'appel') }), /budget IA du mois est atteint/);
+  } finally { fs.writeFileSync(fichierConfig, config); }
+});
+
+test('interface : le découpage par les routes ; la fiche propose, puis garde seulement ce qui est coché', async () => {
+  const r = await import(pathToFileURL(path.join(RACINE, 'plugins/brain/moteur/interface/routes/idees.mjs')).href);
+  const id = (await r.ecrireIdees(BRAIN, '/api/v1/idees/ajouter', { idee: { titre: 'Idée large vue par la route' } })).ajoutees[0].id;
+  const lancer = async () => ({ ok: true, cout: 0, texte: '[{"titre":"Premier morceau"},{"titre":"Second morceau"}]' });
+  const p = await r.ecrireIdees(BRAIN, '/api/v1/idees/decouper', { id }, { lancer });
+  assert.equal(p.propositions.length, 2);
+  await assert.rejects(() => r.ecrireIdees(BRAIN, '/api/v1/idees/decouper', { id: 'x' }, { lancer }), /Demande invalide/);
+  await assert.rejects(() => r.ecrireIdees(BRAIN, '/api/v1/idees/garder-decoupage', { id, sous_idees: 'tout' }), /Demande invalide/);
+  const g = await r.ecrireIdees(BRAIN, '/api/v1/idees/garder-decoupage', { id, sous_idees: [p.propositions[0]] });
+  assert.deepEqual(g.ajoutees.map((l) => l.titre), ['Premier morceau']);
+  assert.equal(r.lireIdees(BRAIN, '/api/v1/idees/fiche', new URLSearchParams(`id=${id}`)).sous_idees.length, 1);
+  // Deux demandes en même temps : la seconde est refusée, pour ne pas payer deux fois.
+  let lacher; const lent = () => new Promise((ok) => { lacher = () => ok({ ok: true, cout: 0, texte: '[{"titre":"Troisième morceau"}]' }); });
+  const premiere = r.ecrireIdees(BRAIN, '/api/v1/idees/decouper', { id }, { lancer: lent });
+  await assert.rejects(() => r.ecrireIdees(BRAIN, '/api/v1/idees/decouper', { id }, { lancer }), /déjà un découpage/);
+  lacher(); assert.equal((await premiere).propositions.length, 1);
+  const js = fs.readFileSync(path.join(RACINE, 'plugins/brain/moteur/interface/public/idees.js'), 'utf8');
+  assert.match(js, /\/api\/v1\/idees\/decouper/); assert.match(js, /garder-decoupage/);
 });

@@ -35,6 +35,15 @@ Statuts d'une idée : `nouvelle` → `gardee` → `planifiee` → `realisee`, ou
 - Elle dit « plus tard » : `brain donnees modifier idees <id> '{"statut":"en-sommeil","reveil":"<date dans 30 jours>"}'`.
 - Elle dit oui : propose le prochain pas (une tâche avec `a-faire`, ou un projet avec `creer-projet`).
 
+## Découper une idée trop large
+
+Quand une idée est trop grosse pour avancer (« refaire tout le site », « lancer une formation »), propose de la découper en sous-idées.
+
+- Propose 3 à 7 sous-idées, chacune faisable seule, et montre-les avant d'écrire quoi que ce soit.
+- Elle choisit ce qu'elle garde. Range seulement celles-là : `brain idees sous-idee <id-parent> '[{"titre":"…"}]'`.
+- Dans l'interface, le bouton « Proposer un découpage » de la fiche fait la même chose (`brain idees decouper <id>` : propose sans rien écrire).
+- Quatre niveaux au plus. Une sous-idée suit l'entreprise et le projet de son parent.
+
 ## Règles
 
 - Tu ranges sans interrompre : une ligne de confirmation à la fin suffit (« 4 idées rangées, 1 à confirmer »).
