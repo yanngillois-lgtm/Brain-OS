@@ -19,7 +19,7 @@ import {
   ErreurBrain, comparerVersions, config, dateLocale, dossierPrive, enTete, etat, existe, heureLocale, lire, lireArgs, lireJson, slug, trouverBrain, versionMoteur,
 } from '../lib/base.mjs';
 import { ajouter, budget, lister, modifier, tables } from '../lib/donnees.mjs';
-import { RACINE_IDEES, ecrireIdees, lireIdees, resumeIdees } from './routes/idees.mjs';
+import { DEPOT_PIECE, TAILLE_DEPOT, deposerPiece, RACINE_IDEES, ecrireIdees, lireIdees, resumeIdees } from './routes/idees.mjs';
 import { listerAgents, listerCasquettes, listerDomaines, listerOutils, listerProjets } from '../lib/registre.mjs';
 import { lancerClaudeAsync, listerRoutines } from '../lib/routines.mjs';
 import { associer, enregistrerJeton, envoyerTelegram, telegramConfigure, telegramExiste } from '../lib/telegram.mjs';
@@ -506,6 +506,7 @@ async function api(req, res, url) {
     return repondre(res, 200, m);
   }
   // Une facture déposée à la main : un PDF ou une image, 10 Mo au plus.
+  if (chemin === DEPOT_PIECE) return repondre(res, 200, deposerPiece(brain, url.searchParams, await lireCorps(req, TAILLE_DEPOT)));
   if (chemin === '/api/stack/factures/deposer') {
     const p = url.searchParams;
     return repondre(res, 200, deposerFacture(brain, await lireCorps(req, 10 * 1024 * 1024), { nom: String(p.get('nom') || 'facture').slice(0, 200), outil: p.get('outil') || '', periode: p.get('periode') || undefined, montant: p.get('montant') || 0 }));

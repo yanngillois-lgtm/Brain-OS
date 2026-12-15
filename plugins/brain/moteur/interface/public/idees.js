@@ -235,6 +235,53 @@
         e.preventDefault(); const t = nouvelle.value.trim(); if (!t) return;
         try { await appel('/api/v1/idees/sous-idee', { parent: l.id, idee: { titre: t } }); bulle('Sous-idée ajoutée.'); await rafraichir(); await page(); } catch (err) { bulle(err.message, true); }
       });
+      // Les pièces jointes : des liens, et des fichiers rangés dans le dossier du cloud de la personne.
+      const rangement = f.rangement || { dossier: '', disponible: false, clouds: [], plafond_brain: 0, plafond_envoi: 0 };
+      const poids = (o) => (o >= 1048576 ? `${(o / 1048576).toFixed(1).replace('.', ',')} Mo` : `${Math.max(1, Math.round(o / 1024))} Ko`);
+      const ETAT_PIECE = { introuvable: 'Introuvable', modifie: 'Modifié depuis', ailleurs: 'Sur un autre ordinateur' };
+      const ouvrirPiece = async (p) => {
+        if (p.genre === 'lien') { window.open(p.url, '_blank', 'noopener,noreferrer'); return; }
+        try { await appel('/api/v1/idees/ouvrir-piece', { id: p.id }); bulle('Ouvert sur ton ordinateur.'); } catch (e) { bulle(e.message, true); }
+      };
+      const detacher = async (p) => { try { await appel('/api/v1/idees/detacher-piece', { id: p.id }); bulle(p.genre === 'lien' ? 'Lien détaché.' : 'Pièce détachée. Le fichier reste où il est.'); await page(); } catch (e) { bulle(e.message, true); } };
+      const envoyerFichiers = async (fichiers) => {
+        let n = 0; const refus = [];
+        for (const x of fichiers) {
+          if (rangement.plafond_envoi && x.size > rangement.plafond_envoi) { refus.push(`« ${x.name} » est trop lourd : range-le dans ton cloud, puis colle son lien.`); continue; }
+          try { await appel(`/api/v1/idees/joindre-fichier?idee=${encodeURIComponent(l.id)}&nom=${encodeURIComponent(x.name)}`, x); n += 1; } catch (e) { refus.push(`« ${x.name} » : ${e.message}`); }
+        }
+        if (n) await page();
+        // Un refus se lit en dernier : il ne doit pas être caché par le message de réussite.
+        if (refus.length) bulle(`${n ? `${n} joint${n > 1 ? 's' : ''}. ` : ''}${refus.join(' ')}`, true); else if (n) bulle(n > 1 ? `${n} fichiers joints.` : 'Fichier joint.');
+      };
+      const choixFichier = h('input', { type: 'file', multiple: true, hidden: true, 'aria-label': 'Choisir des fichiers à joindre' });
+      choixFichier.addEventListener('change', () => { if (choixFichier.files.length) envoyerFichiers([...choixFichier.files]); });
+      const zoneDepot = h('div', { class: 'depot-pieces' }, h('span', null, 'Glisse un fichier ici, ou'), h('button', { class: 'bouton', type: 'button', onclick: () => choixFichier.click() }, 'Choisir un fichier'), choixFichier);
+      zoneDepot.addEventListener('dragover', (e) => { e.preventDefault(); zoneDepot.classList.add('survol'); });
+      zoneDepot.addEventListener('dragleave', () => zoneDepot.classList.remove('survol'));
+      zoneDepot.addEventListener('drop', (e) => { e.preventDefault(); zoneDepot.classList.remove('survol'); const fichiers = [...((e.dataTransfer && e.dataTransfer.files) || [])]; if (fichiers.length) envoyerFichiers(fichiers); });
+      const champLien = h('input', { class: 'champ', type: 'url', maxlength: '2000', placeholder: 'Ou colle un lien (https://…)', 'aria-label': 'Lien à joindre' });
+      const formLien = h('form', { class: 'formulaire' }, champLien, h('button', { class: 'bouton', type: 'submit' }, 'Joindre le lien'));
+      formLien.addEventListener('submit', async (e) => {
+        e.preventDefault(); const u = champLien.value.trim(); if (!u) return;
+        try { await appel('/api/v1/idees/joindre-lien', { idee: l.id, url: u }); bulle('Lien joint.'); await page(); } catch (err) { bulle(err.message, true); }
+      });
+      const reglerDossier = async (dossier) => { try { await appel('/api/v1/idees/dossier-pieces', { dossier }); bulle(dossier ? 'Dossier réglé : tes fichiers iront là.' : 'Réglage retiré.'); await page(); } catch (e) { bulle(e.message, true); } };
+      const champDossier = h('input', { class: 'champ', type: 'text', maxlength: '500', value: rangement.dossier || '', placeholder: 'Chemin complet du dossier, par exemple G:\\Mon Drive\\Brain OS\\Idées', 'aria-label': 'Dossier de ton cloud sur cet ordinateur' });
+      const formDossier = h('form', { class: 'formulaire', hidden: true }, champDossier, h('button', { class: 'bouton', type: 'submit' }, 'Enregistrer'));
+      formDossier.addEventListener('submit', (e) => { e.preventDefault(); reglerDossier(champDossier.value.trim()); });
+      const autre = h('button', { class: 'lien-idee petit', type: 'button', onclick: () => { formDossier.hidden = !formDossier.hidden; if (!formDossier.hidden) champDossier.focus(); } }, rangement.dossier ? 'Changer de dossier' : 'Choisir un autre dossier');
+      const ou = rangement.dossier
+        ? h('p', { class: 'petit' }, rangement.disponible ? `Tes fichiers sont rangés dans ${rangement.dossier} : ton cloud les envoie tout seul. ` : `Ton dossier ${rangement.dossier} ne répond pas : démarre ton cloud sur cet ordinateur. `, autre)
+        : h('div', { class: 'rangement-pieces' }, h('p', { class: 'petit' }, `Sans dossier de cloud, seuls les petits fichiers (jusqu'à ${poids(rangement.plafond_brain)}) sont gardés, dans le Brain. Choisis où ranger les autres :`),
+          h('div', { class: 'bas' }, rangement.clouds.map((c) => h('button', { class: 'bouton', type: 'button', title: c.dossier, onclick: () => reglerDossier(c.dossier) }, `Ranger dans ${c.nom}`)), autre));
+      const sectionPieces = h('section', { class: 'carte fiche-idee' }, h('h2', null, `Pièces jointes${f.pieces && f.pieces.length ? ` (${f.pieces.length})` : ''}`),
+        f.pieces && f.pieces.length ? h('ul', { class: 'liste-sous-idees' }, f.pieces.map((p) => h('li', null,
+          h('span', { class: 'piece-nom' }, h('button', { type: 'button', class: 'lien-idee', onclick: () => ouvrirPiece(p) }, p.nom), h('span', { class: 'petit' }, p.genre === 'lien' ? 'Lien' : `${poids(p.taille || 0)} · ${p.ou === 'brain' ? 'dans le Brain' : 'dans ton cloud'}`)),
+          h('span', { class: 'bas' }, ETAT_PIECE[p.etat] ? h('span', { class: 'etiquette retard' }, ETAT_PIECE[p.etat]) : null, h('button', { class: 'bouton', type: 'button', onclick: () => detacher(p) }, 'Détacher')))))
+          : h('p', { class: 'vide' }, 'Aucune pièce pour l\'instant : un devis, une photo, une page à garder…'),
+        zoneDepot, formLien, ou, formDossier);
+
       // Le découpage proposé par l'assistant : il propose, la personne coche ce qu'elle garde.
       const zoneDecoupage = h('div', { class: 'decoupage' });
       const peutDecouper = f.ancetres.length + 2 <= 4;
@@ -268,6 +315,7 @@
           h('section', { class: 'carte fiche-idee' }, h('h2', null, 'Son rangement'), h('div', { class: 'grille-champs' }, ligneChamp('Catégorie', categorie), zoneSous, ligneChamp('Étape', statut), ligneChamp('Priorité', priorite), ligneChamp('Entreprise', domaine), zoneProjet),
             !contenu && !f.sous_idees.length && d.domaines.length ? h('div', { class: 'bas' }, h('button', { class: 'bouton', type: 'button', onclick: async () => { if (!domaine.value) { bulle('Choisis d\'abord l\'entreprise de ce contenu.', true); return; } etat.ideeOuverte = null; const r = await enContenu(l, domaine.value); if (r && r.contenu) ouvrir(r.contenu.id); } }, 'En faire une idée de contenu')) : null),
           h('section', { class: 'carte fiche-idee' }, h('h2', null, 'Ce qui est propre à cette catégorie'), zoneChamps, h('p', { class: 'petit' }, 'Ces cases changent avec la catégorie. Laisse vide ce que tu ne sais pas encore.')),
+          sectionPieces,
           h('section', { class: 'carte fiche-idee' }, h('h2', null, `Sous-idées${f.sous_idees.length ? ` (${f.sous_idees.length})` : ''}`),
             f.sous_idees.length ? h('ul', { class: 'liste-sous-idees' }, f.sous_idees.map((s) => h('li', null, titreCliquable(s), h('span', { class: 'etiquette' }, NOM_STATUT[s.statut] || s.statut || '')))) : h('p', { class: 'vide' }, 'Cette idée est trop large ? Découpe-la en sous-idées.'),
             peutDecouper ? formSous : h('p', { class: 'petit' }, 'Cette idée est au dernier niveau : elle ne se découpe pas plus bas.'), zoneDecoupage)));

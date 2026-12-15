@@ -1,5 +1,26 @@
 [
   {
+    "version": "1.25.0",
+    "date": "2026-12-16",
+    "resume": "Les pièces jointes d'une idée : des liens, et des fichiers rangés dans ton cloud.",
+    "elements": [
+      {
+        "id": "ideas-pieces",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Dans la fiche d'une idée, « Pièces jointes » : glisse un fichier ou colle un lien. Le fichier est rangé dans le dossier de ton cloud (Google Drive, OneDrive, pCloud) présent sur ton ordinateur ; ton cloud l'envoie tout seul, sans clé ni connexion.",
+        "actions": []
+      },
+      {
+        "id": "ideas-pieces-dossier",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Le dossier de ton cloud se choisit d'un clic la première fois. Sans dossier, seuls les petits fichiers (2 Mo au plus) sont gardés, dans le Brain.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.24.0",
     "date": "2026-12-15",
     "resume": "Les contacts de tes cockpits se mettent à jour tout seuls, même interface fermée. Tu vois qui accepte tes emails, et ce qui a changé.",

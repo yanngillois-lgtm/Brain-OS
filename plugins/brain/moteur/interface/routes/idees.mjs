@@ -5,6 +5,7 @@ import { listerDomaines, listerProjets } from '../../lib/registre.mjs';
 import { capturerIdees, passerEnContenu, ajouterIdees, lireIdee, listerIdees, modifierIdee, tableauDeBord, STATUTS, PRIORITES } from '../../lib/idees/coeur.mjs';
 
 import { garderDecoupage, proposerDecoupage } from '../../lib/idees/decoupage.mjs';
+import { detacherPiece, etatPieces, joindreFichier, joindreLien, listerPieces, ouvrirPiece, reglerDossier, PLAFOND_ENVOI } from '../../lib/idees/pieces.mjs';
 
 export const RACINE_IDEES = '/api/v1/idees';
 const ID = /^[a-z]-\d{1,8}$/;
@@ -30,9 +31,18 @@ export function lireIdees(brain, chemin, params) {
   if (chemin === `${RACINE_IDEES}/fiche`) {
     const id = params.get('id') || '';
     if (!ID.test(id)) throw new ErreurBrain('Idée inconnue.');
-    return lireIdee(brain, id);
+    return { ...lireIdee(brain, id), pieces: listerPieces(brain, id), rangement: etatPieces(brain) };
   }
   return undefined;
+}
+
+/** Le dépôt d'un fichier : le corps de la demande est le fichier lui-même, l'idée et le nom sont dans l'adresse. */
+export const DEPOT_PIECE = `${RACINE_IDEES}/joindre-fichier`;
+export const TAILLE_DEPOT = PLAFOND_ENVOI;
+export function deposerPiece(brain, params, contenu) {
+  const idee = params.get('idee') || '';
+  if (!ID.test(idee)) throw new ErreurBrain('Idée inconnue.');
+  return joindreFichier(brain, idee, { nom: String(params.get('nom') || '').slice(0, 300), contenu });
 }
 
 // Une seule demande à l'assistant à la fois : deux clics ne paient pas deux fois.
@@ -52,6 +62,22 @@ export async function ecrireIdees(brain, chemin, corps, { lancer } = {}) {
   if (chemin === `${RACINE_IDEES}/ajouter`) {
     if (!objet(corps.idee)) throw new ErreurBrain('Demande invalide.');
     return ajouterIdees(brain, corps.idee, { origine: 'interface' });
+  }
+  if (chemin === `${RACINE_IDEES}/joindre-lien`) {
+    if (!ID.test(corps.idee || '') || typeof corps.url !== 'string') throw new ErreurBrain('Demande invalide.');
+    return joindreLien(brain, corps.idee, { url: corps.url, nom: typeof corps.nom === 'string' ? corps.nom : '' });
+  }
+  if (chemin === `${RACINE_IDEES}/ouvrir-piece`) {
+    if (!ID.test(corps.id || '')) throw new ErreurBrain('Demande invalide.');
+    return ouvrirPiece(brain, corps.id);
+  }
+  if (chemin === `${RACINE_IDEES}/detacher-piece`) {
+    if (!ID.test(corps.id || '')) throw new ErreurBrain('Demande invalide.');
+    return detacherPiece(brain, corps.id);
+  }
+  if (chemin === `${RACINE_IDEES}/dossier-pieces`) {
+    if (typeof corps.dossier !== 'string' || corps.dossier.length > 500) throw new ErreurBrain('Demande invalide.');
+    return reglerDossier(brain, corps.dossier);
   }
   if (chemin === `${RACINE_IDEES}/capturer`) {
     if (typeof corps.texte !== 'string' || corps.texte.length > 12000) throw new ErreurBrain('Demande invalide.');

@@ -344,3 +344,111 @@ test('interface : le découpage par les routes ; la fiche propose, puis garde se
   const js = fs.readFileSync(path.join(RACINE, 'plugins/brain/moteur/interface/public/idees.js'), 'utf8');
   assert.match(js, /\/api\/v1\/idees\/decouper/); assert.match(js, /garder-decoupage/);
 });
+
+// ---------- Lot 6 : les pièces jointes ----------
+test('pièces jointes : un lien, un petit fichier dans le Brain, puis les fichiers dans le dossier du cloud', async () => {
+  const c = await charger('idees/coeur.mjs');
+  const p = await charger('idees/pieces.mjs');
+  const ancienPrive = process.env.BRAIN_OS_PRIVE; process.env.BRAIN_OS_PRIVE = ENV.BRAIN_OS_PRIVE;
+  try {
+    const id = c.ajouterIdees(BRAIN, { titre: 'Idée avec des pièces: jointes?' }).ajoutees[0].id;
+    // Sans dossier réglé : le lien passe, le petit fichier reste dans le Brain, le gros est refusé.
+    assert.equal(p.etatPieces(BRAIN).dossier, '');
+    const lien = p.joindreLien(BRAIN, id, { url: 'https://www.exemple.fr/devis?x=1' });
+    assert.equal(lien.nom, 'exemple.fr'); assert.equal(lien.genre, 'lien');
+    assert.throws(() => p.joindreLien(BRAIN, id, { url: 'https://www.exemple.fr/devis?x=1' }), /déjà joint/);
+    assert.throws(() => p.joindreLien(BRAIN, id, { url: 'javascript:alert(1)' }), /http et https/);
+    assert.throws(() => p.joindreLien(BRAIN, id, { url: 'file:///C:/secret.txt' }), /http et https/);
+    assert.throws(() => p.joindreLien(BRAIN, id, { url: 'https://moi:secret@exemple.fr/' }), /mot de passe/);
+    assert.throws(() => p.joindreLien(BRAIN, id, { url: 'pas un lien' }), /adresse complète/);
+    assert.throws(() => p.joindreLien(BRAIN, 'i-9999', { url: 'https://exemple.fr' }), /Aucune idée/);
+    const petit = p.joindreFichier(BRAIN, id, { nom: 'note.pdf', contenu: Buffer.from('petite note') });
+    assert.equal(petit.ou, 'brain');
+    assert.ok(fs.existsSync(path.join(BRAIN, '02_partage/idees/pieces', petit.chemin)));
+    assert.equal(petit.chemin, `${id}-note.pdf`, 'dans le Brain : un nom sans espace ni accent, l\'idée en tête');
+    assert.equal(petit.nom, 'note.pdf');
+    assert.ok(fs.existsSync(path.join(BRAIN, '02_partage/idees/pieces/_index.md')) && fs.existsSync(path.join(BRAIN, '02_partage/idees/_index.md')));
+    const second = p.joindreFichier(BRAIN, id, { nom: 'Note.PDF', contenu: Buffer.from('autre note') });
+    assert.equal(second.chemin, `${id}-note-2.pdf`, 'un nom déjà pris est numéroté');
+    assert.throws(() => p.joindreFichier(BRAIN, id, { nom: 'gros.pdf', contenu: Buffer.alloc(p.PLAFOND_BRAIN + 1) }), /trop lourd pour rester dans le Brain/);
+    assert.throws(() => p.joindreFichier(BRAIN, id, { nom: 'extrait.mp4', contenu: Buffer.from('v') }), /trop lourd pour rester dans le Brain/, 'une vidéo ne va jamais dans git');
+    assert.throws(() => p.joindreFichier(BRAIN, id, { nom: 'note-bis.pdf', contenu: Buffer.from('petite note') }), /déjà joint/);
+    assert.throws(() => p.joindreFichier(BRAIN, id, { nom: 'vide.pdf', contenu: Buffer.alloc(0) }), /vide/);
+    // Avec le dossier du cloud : tout y va, rangé par idée ; un nom déjà pris est numéroté, jamais écrasé.
+    const drive = path.join(TMP, 'Mon Drive');
+    fs.mkdirSync(drive);
+    assert.throws(() => p.reglerDossier(BRAIN, 'dossier/relatif'), /chemin complet/);
+    assert.throws(() => p.reglerDossier(BRAIN, path.join(BRAIN, '02_partage')), /dans le Brain/);
+    assert.throws(() => p.reglerDossier(BRAIN, path.join(TMP, 'absent', 'encore', 'Idées')), /Je ne trouve pas/);
+    const cible = path.join(drive, 'Brain OS', 'Idées');
+    assert.equal(p.reglerDossier(BRAIN, cible).disponible, true);
+    assert.ok(!fs.readFileSync(path.join(BRAIN, '00_systeme/brain.json'), 'utf8').includes('Mon Drive'), 'le chemin de l\'ordinateur ne part pas dans le Brain');
+    const a = p.joindreFichier(BRAIN, id, { nom: '..\\..\\plan du jardin.pdf', contenu: Buffer.from('plan A') });
+    const b = p.joindreFichier(BRAIN, id, { nom: 'plan du jardin.pdf', contenu: Buffer.from('plan B') });
+    assert.equal(a.ou, 'dossier'); assert.equal(a.nom, 'plan du jardin.pdf'); assert.equal(b.nom, 'plan du jardin (2).pdf');
+    assert.ok(a.chemin.startsWith(`${id} idee-avec-des-pieces`));
+    assert.equal(fs.readFileSync(path.join(cible, a.chemin), 'utf8'), 'plan A');
+    assert.equal(fs.readFileSync(path.join(cible, b.chemin), 'utf8'), 'plan B');
+    assert.deepEqual(fs.readdirSync(drive), ['Brain OS'], 'rien n\'est écrit hors du dossier réglé');
+    const video = p.joindreFichier(BRAIN, id, { nom: 'chantier.mp4', contenu: Buffer.alloc(p.PLAFOND_BRAIN + 10) });
+    assert.equal(video.ou, 'dossier');
+    // L'état de chaque pièce : ok, modifiée, introuvable.
+    fs.writeFileSync(path.join(cible, a.chemin), 'plan A retouché');
+    fs.rmSync(path.join(cible, b.chemin));
+    const etats = Object.fromEntries(p.listerPieces(BRAIN, id).map((x) => [x.id, x.etat]));
+    assert.equal(etats[a.id], 'modifie'); assert.equal(etats[b.id], 'introuvable'); assert.equal(etats[video.id], 'ok'); assert.equal(etats[lien.id], 'ok'); assert.equal(etats[petit.id], 'ok');
+    assert.throws(() => p.trouverPiece(BRAIN, b.id), /Je ne trouve plus ce fichier/);
+    assert.equal(p.trouverPiece(BRAIN, a.id).chemin, path.join(cible, a.chemin));
+    assert.equal(p.ouvrirPiece(BRAIN, lien.id).url, 'https://www.exemple.fr/devis?x=1');
+    // Détacher ne supprime jamais le fichier.
+    p.detacherPiece(BRAIN, a.id);
+    assert.ok(fs.existsSync(path.join(cible, a.chemin)));
+    assert.ok(!p.listerPieces(BRAIN, id).some((x) => x.id === a.id));
+    assert.ok(fs.readFileSync(path.join(BRAIN, '02_partage/donnees/pieces.corbeille.jsonl'), 'utf8').includes(a.id));
+    // Le cloud arrêté : le dossier ne répond plus, le dépôt est refusé clairement et la pièce est « introuvable ».
+    fs.renameSync(drive, path.join(TMP, 'Drive arrêté'));
+    assert.equal(p.etatPieces(BRAIN).disponible, false);
+    assert.throws(() => p.joindreFichier(BRAIN, id, { nom: 'tard.pdf', contenu: Buffer.from('tard') }), /ne répond pas/);
+    assert.equal(p.listerPieces(BRAIN, id).find((x) => x.id === video.id).etat, 'introuvable');
+    fs.renameSync(path.join(TMP, 'Drive arrêté'), drive);
+    assert.equal(p.reglerDossier(BRAIN, '').dossier, '', 'on peut retirer le réglage');
+    assert.equal(p.listerPieces(BRAIN, id).find((x) => x.id === video.id).etat, 'ailleurs');
+    p.reglerDossier(BRAIN, cible);
+  } finally { if (ancienPrive === undefined) delete process.env.BRAIN_OS_PRIVE; else process.env.BRAIN_OS_PRIVE = ancienPrive; }
+});
+
+test('pièces jointes : les noms piégés et les programmes sont refusés', async () => {
+  const p = await charger('idees/pieces.mjs');
+  assert.equal(p.nomSur('C:\\Users\\moi\\Bureau\\Devis final.PDF'), 'Devis final.PDF');
+  assert.equal(p.nomSur('../../etc/passwd.txt'), 'passwd.txt');
+  assert.equal(p.nomSur('  .cache<>:"|?*.png. '), 'cache .png');
+  assert.equal(p.nomSur('CON.txt'), 'fichier CON.txt');
+  assert.equal(p.nomSur(`${'a'.repeat(200)}.pdf`).length, 120);
+  for (const mauvais of ['virus.exe', 'facture.pdf.bat', 'raccourci.lnk', 'macro.vbs', 'script.PS1', 'page.js', 'installe.msi']) assert.throws(() => p.nomSur(mauvais), /peut lancer un programme/, mauvais);
+  assert.throws(() => p.nomSur('sans-extension'), /pas d'extension/);
+  assert.throws(() => p.nomSur('...'), /pas de nom utilisable/);
+});
+
+test('interface : les pièces jointes par les routes ; la fiche les montre avec leur rangement', async () => {
+  const r = await import(pathToFileURL(path.join(RACINE, 'plugins/brain/moteur/interface/routes/idees.mjs')).href);
+  const ancienPrive = process.env.BRAIN_OS_PRIVE; process.env.BRAIN_OS_PRIVE = ENV.BRAIN_OS_PRIVE;
+  try {
+    const id = (await r.ecrireIdees(BRAIN, '/api/v1/idees/ajouter', { idee: { titre: 'Idée à pièces par la route' } })).ajoutees[0].id;
+    const fichier = r.deposerPiece(BRAIN, new URLSearchParams({ idee: id, nom: 'photo.png' }), Buffer.from('image'));
+    assert.equal(fichier.genre, 'fichier');
+    assert.throws(() => r.deposerPiece(BRAIN, new URLSearchParams({ idee: '../x', nom: 'photo.png' }), Buffer.from('image')), /Idée inconnue/);
+    assert.throws(() => r.deposerPiece(BRAIN, new URLSearchParams({ idee: id, nom: 'outil.exe' }), Buffer.from('x')), /programme/);
+    const lien = await r.ecrireIdees(BRAIN, '/api/v1/idees/joindre-lien', { idee: id, url: 'https://exemple.fr/page' });
+    await assert.rejects(() => r.ecrireIdees(BRAIN, '/api/v1/idees/joindre-lien', { idee: id, url: 42 }), /Demande invalide/);
+    await assert.rejects(() => r.ecrireIdees(BRAIN, '/api/v1/idees/dossier-pieces', { dossier: 7 }), /Demande invalide/);
+    await assert.rejects(() => r.ecrireIdees(BRAIN, '/api/v1/idees/ouvrir-piece', { id: 'x' }), /Demande invalide/);
+    const fiche = r.lireIdees(BRAIN, '/api/v1/idees/fiche', new URLSearchParams(`id=${id}`));
+    assert.deepEqual(fiche.pieces.map((x) => x.id).sort(), [fichier.id, lien.id].sort());
+    assert.ok(fiche.rangement.dossier.endsWith('Idées'));
+    assert.equal((await r.ecrireIdees(BRAIN, '/api/v1/idees/detacher-piece', { id: lien.id })).detachee.id, lien.id);
+    assert.equal((await r.ecrireIdees(BRAIN, '/api/v1/idees/ouvrir-piece', { id: lien.id }).catch((e) => e.message)), `Aucune pièce jointe ${lien.id}.`);
+    const serveur = fs.readFileSync(path.join(RACINE, 'plugins/brain/moteur/interface/serveur.mjs'), 'utf8');
+    assert.match(serveur, /chemin === DEPOT_PIECE/);
+    assert.ok(serveur.indexOf('chemin === DEPOT_PIECE') < serveur.indexOf('const corps = await lireJsonCorps(req);'), 'le fichier est lu avant qu\'on attende du JSON');
+  } finally { if (ancienPrive === undefined) delete process.env.BRAIN_OS_PRIVE; else process.env.BRAIN_OS_PRIVE = ancienPrive; }
+});

@@ -1,5 +1,18 @@
 # Journal des versions
 
+## 1.25.0 — 16 décembre 2026
+
+Les pièces jointes d'une idée (sixième lot d'IDEAS ENGINE).
+
+- **« Pièces jointes » dans la fiche d'une idée** : on glisse un fichier, on en choisit un, ou on colle un lien. Chaque pièce s'ouvre d'un clic et peut être détachée.
+- **Les fichiers vont dans le cloud de la personne**, par le dossier que son cloud synchronise sur l'ordinateur (Google Drive, OneDrive, pCloud, Dropbox). Le Brain y range le fichier dans `Brain OS/Idées/<idée>/` ; c'est l'application du cloud qui l'envoie. Aucune clé, aucun jeton, aucune connexion.
+- **Le dossier se choisit d'un clic** : les clouds visibles sur l'ordinateur sont proposés. Ce réglage reste sur l'ordinateur (dossier privé), il ne part pas dans le Brain ni sur GitHub.
+- **Sans dossier réglé**, seul un petit fichier (2 Mo au plus, jamais une vidéo, un son ou une archive) est gardé, dans `02_partage/idees/pieces/`.
+- **Le Brain ne garde qu'une référence** (tableau `pieces` : nom, endroit, taille, empreinte). La fiche signale une pièce introuvable, modifiée, ou rangée sur un autre ordinateur.
+- **Garde-fous** : un nom de fichier ne peut pas sortir du dossier ; un nom déjà pris est numéroté, jamais écrasé ; un programme (.exe, .bat, .lnk, .js…) est refusé ; un lien doit être en http ou https, sans identifiant dedans ; 100 Mo au plus par envoi, 30 pièces par idée ; détacher ne supprime jamais le fichier.
+- Nouvelle commande `idees pieces` (dossier, lien, fichier, lister, detacher). Nouvelles routes locales sous `/api/v1/idees/`.
+- **Écart avec le plan** : pas de file d'attente. Avec un dossier synchronisé, le cloud s'en charge ; si le cloud est arrêté, le dépôt est refusé avec une phrase claire. **Pas encore** : envoi direct par l'API de Google Drive (utile seulement sur un appareil sans le cloud installé), lien de partage automatique.
+
 ## 1.24.0 — 15 décembre 2026
 
 Les contacts des cockpits se tiennent à jour tout seuls, et ton Brain sait qui accepte tes emails.
@@ -9,6 +22,7 @@ Les contacts des cockpits se tiennent à jour tout seuls, et ton Brain sait qui 
 - **L'accord email** : chaque contact d'un cockpit porte ce que le cockpit en dit (accepte tes emails, désabonné, a signalé un email, adresse en erreur, sans accord). Il se lit entreprise par entreprise et ne passe jamais d'une entreprise à l'autre. Un cockpit qui ne le donne pas : rien n'est déduit. Filtre dans la page, et `brain contacts liste --accord oui|non`.
 - **Un souci ne passe plus inaperçu** : quand un cockpit refuse, ne répond pas, ou répond dans un format que le Brain ne sait pas lire, la page Contacts l'écrit avec la date du dernier essai. La copie d'avant reste en place.
 - Le Brain lit aussi les noms de champs français d'un cockpit (`nom`, `prenom`, `entreprise`, `statut`, `inscrit_le`) et une liste de contacts envoyée sans enveloppe.
+
 
 ## 1.23.0 — 15 décembre 2026
 

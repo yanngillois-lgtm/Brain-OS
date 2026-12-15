@@ -21,6 +21,7 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   check [--rapide] [--rapport]
   donnees ajouter|lister|modifier|retirer|tables <tableau> …
   idees [tableau] | categories | ajouter <json|@fichier|-> | lister [--categorie … --domaine … --statut … --parent … --q … --actives] | lire <id>
+  idees pieces dossier [<chemin>] | lien <id> <adresse> | fichier <id> <chemin> | lister <id> | detacher <id-pièce>   (pièces jointes ; le fichier va dans le dossier de ton cloud)
   idees decouper <id> [--garder <json>]   (l'assistant propose des sous-idées ; rien n'est écrit sans --garder '[{"titre":"…"}]')
   idees capturer "<une idée par ligne>" [--categorie …] | en-contenu <id> --domaine …   (capture rapide ; passer une idée en idée de contenu)
   idees modifier <id> <json> | rattacher <id> --domaine … [--projet …] | sous-idee <id-parent> <json>   (catégories, sous-idées, entreprise ; les contenus restent dans « contenus »)
@@ -183,6 +184,15 @@ async function principal() {
       if (sous === 'modifier') return dire(i.modifierIdee(brain, String(reste[0] || ''), json(reste[1] ?? opt.donnees)));
       if (sous === 'rattacher') return dire(i.modifierIdee(brain, String(reste[0] || ''), { ...(t(opt.domaine) ? { domaine: opt.domaine } : {}), ...(t(opt.projet) ? { projet: opt.projet } : {}), a_confirmer: null }));
       if (sous === 'sous-idee') { const x = json(reste[1] ?? opt.donnees); return dire(i.ajouterIdees(brain, (Array.isArray(x) ? x : [x]).map((y) => ({ ...y, parent: String(reste[0] || '') })))); }
+      if (sous === 'pieces') {
+        const p = await import('./lib/idees/pieces.mjs'); const quoi = reste[0];
+        if (quoi === 'dossier') return dire(reste[1] !== undefined || opt.retirer ? p.reglerDossier(brain, opt.retirer ? '' : reste.slice(1).join(' ')) : p.etatPieces(brain));
+        if (quoi === 'lien') return dire(p.joindreLien(brain, String(reste[1] || ''), { url: String(reste[2] || ''), nom: t(opt.nom) }));
+        if (quoi === 'fichier') { const f = path.resolve(String(reste[2] || '')); if (!fs.existsSync(f) || !fs.statSync(f).isFile()) erreur(`Fichier introuvable : ${f}`); return dire(p.joindreFichier(brain, String(reste[1] || ''), { nom: t(opt.nom) || path.basename(f), contenu: fs.readFileSync(f) })); }
+        if (quoi === 'detacher') return dire(p.detacherPiece(brain, String(reste[1] || '')));
+        if (quoi === 'lister' || /^[a-z]-\d+$/.test(quoi || '')) return dire(p.listerPieces(brain, quoi === 'lister' ? String(reste[1] || '') : quoi));
+        erreur('Commandes : idees pieces dossier [<chemin> | --retirer] | lien <id-idée> <adresse> [--nom …] | fichier <id-idée> <chemin> | lister <id-idée> | detacher <id-pièce>');
+      }
       if (sous === 'decouper') { const d = await import('./lib/idees/decoupage.mjs'); return dire(opt.garder ? d.garderDecoupage(brain, String(reste[0] || ''), json(opt.garder)) : await d.proposerDecoupage(brain, String(reste[0] || ''))); }
       if (sous === 'capturer') return dire(i.capturerIdees(brain, reste.join('\n'), { categorie: opt.categorie, domaine: opt.domaine, origine: opt.origine }));
       if (sous === 'en-contenu') return dire(i.passerEnContenu(brain, String(reste[0] || ''), { domaine: opt.domaine }));

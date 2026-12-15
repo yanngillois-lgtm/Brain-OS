@@ -44,6 +44,15 @@ Quand une idée est trop grosse pour avancer (« refaire tout le site », « lan
 - Dans l'interface, le bouton « Proposer un découpage » de la fiche fait la même chose (`brain idees decouper <id>` : propose sans rien écrire).
 - Quatre niveaux au plus. Une sous-idée suit l'entreprise et le projet de son parent.
 
+## Les pièces jointes
+
+Une idée peut porter des liens et des fichiers (un devis, une photo, une page à garder).
+
+- Un lien : `brain idees pieces lien <id> <adresse>`.
+- Un fichier : `brain idees pieces fichier <id> <chemin>`. Il est rangé dans le dossier du cloud de la personne qui se synchronise sur son ordinateur (`brain idees pieces dossier` pour le voir ou le régler) ; c'est l'application du cloud qui l'envoie. Sans dossier réglé, seul un petit fichier (2 Mo au plus) est gardé, dans le Brain.
+- Aucune clé ni mot de passe : rien ne se connecte au cloud. Un programme (.exe, .bat…) n'est jamais joint.
+- Détacher une pièce ne supprime jamais le fichier.
+
 ## Règles
 
 - Tu ranges sans interrompre : une ligne de confirmation à la fin suffit (« 4 idées rangées, 1 à confirmer »).
