@@ -1349,6 +1349,7 @@
     const calme = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const prenom = g.prenom && !/^à remplir$/i.test(g.prenom) ? g.prenom : '';
     const salut = `${new Date().getHours() >= 18 ? 'Bonsoir' : 'Bonjour'}${prenom ? ` ${prenom}` : ''}`;
+    const accueil = `${salut}, comment je peux vous aider aujourd'hui ?`;
 
     // --- L'hologramme : un cœur lumineux, trois anneaux, une couronne de traits qui suit la voix.
     const TRAITS = 56;
@@ -1380,12 +1381,15 @@
     const mode = () => {
       etatVoix = voix.ecoute ? 'ecoute' : pense ? 'pense' : parle ? 'parle' : 'repos';
       for (const m of ['repos', 'ecoute', 'pense', 'parle']) holo.classList.toggle(m, m === etatVoix);
-      gros.textContent = { ecoute: 'Je t\'écoute…', pense: 'Je réfléchis…', parle: `${g.assistant} te répond`, repos: etat.fil.length ? 'Je suis là.' : `${salut}, je suis là.` }[etatVoix];
+      gros.textContent = { ecoute: 'Je t\'écoute…', pense: 'Je réfléchis…', parle: `${g.assistant} te répond`, repos: etat.fil.length && !saluer ? 'Je suis là.' : accueil }[etatVoix];
       fin.textContent = { ecoute: 'Touche l\'hologramme quand tu as fini.', pense: 'Ça peut prendre quelques secondes.', parle: 'Touche l\'hologramme pour me couper et reprendre la parole.', repos: 'Touche l\'hologramme pour parler, ou écris ci-dessous.' }[etatVoix];
       holo.setAttribute('aria-label', etatVoix === 'ecoute' ? 'Arrêter l\'écoute' : `Parler à ${g.assistant}`);
-      envoyerB.disabled = pense; taire.hidden = !parle;
+      envoyerB.disabled = pense; taire.hidden = !parle; fin.classList.remove('souci');
     };
-    voix.surParole = (oui) => { parle = oui; if (ouverte) mode(); };
+    const peutEcouter = () => g.voix.ecoute_locale || ((window.SpeechRecognition || window.webkitSpeechRecognition) && garde.lire('dictee_ok', false));
+    let saluer = false; let apresSalut = null;
+    const ecouterApresSalut = () => { clearTimeout(apresSalut); apresSalut = null; if (!saluer) return; saluer = false; if (ouverte && !voix.ecoute && !pense && peutEcouter()) basculerEcoute(); };
+    voix.surParole = (oui) => { const avantParole = parle; parle = oui; if (!ouverte) return; mode(); if (avantParole && !oui) ecouterApresSalut(); };
 
     // --- Le souffle : un niveau entre 0 et 1 que suivent le cœur et la couronne. Au micro local, c'est le vrai volume de la voix.
     let niveau = 0; let image = 0; const grains = traits.map(() => Math.random() * 6.28);
@@ -1425,7 +1429,7 @@
       if (pense) return;
       if (g.voix.ecoute_locale) {
         try {
-          arreterLocal = await enregistrementLocal((t) => { pense = false; if (ouverte) mode(); if (t && ouverte) envoyer(t); }, (flux) => {
+          arreterLocal = await enregistrementLocal((t) => { pense = false; if (!ouverte) return; mode(); if (t) envoyer(t); else { fin.textContent = 'Je n\'ai rien entendu. Touche l\'hologramme et réessaie, ou écris ton message.'; fin.classList.add('souci'); } }, (flux) => {
             try { const ctx = new AudioContext(); const analyseur = ctx.createAnalyser(); analyseur.fftSize = 512; ctx.createMediaStreamSource(flux).connect(analyseur); mesure = { ctx, analyseur, donnees: new Uint8Array(analyseur.fftSize) }; } catch { mesure = null; }
           });
           voix.ecoute = true; mode();
@@ -1445,15 +1449,23 @@
       }
       const r = new Reco(); voix.reco = r; r.lang = 'fr-FR'; r.interimResults = true; r.continuous = false;
       let entendu = '';
-      r.addEventListener('result', (e) => { entendu = Array.from(e.results).map((x) => x[0].transcript).join(' '); dit.hidden = false; dit.textContent = `« ${entendu} »`; reponse.replaceChildren(); });
-      r.addEventListener('error', (e) => { if (e.error === 'not-allowed') bulle('Le micro n\'est pas autorisé pour cette page.', true); });
-      r.addEventListener('end', () => { voix.ecoute = false; if (!ouverte) return; mode(); if (entendu.trim()) envoyer(entendu); });
+      r.addEventListener('result', (e) => { entendu = Array.from(e.results).map((x) => x[0].transcript).join(' '); dit.hidden = false; dit.textContent = `« ${entendu} »`; champ.value = entendu; reponse.replaceChildren(); });
+      let souci = '';
+      r.addEventListener('error', (e) => {
+        souci = { 'not-allowed': 'Le micro n\'est pas autorisé pour cette page : clique sur le cadenas à gauche de l\'adresse, puis autorise le micro.', 'service-not-allowed': 'Ce navigateur bloque la dictée. Ouvre Jarvis dans Chrome, ou écris ton message.', 'audio-capture': 'Je ne trouve pas de micro. Vérifie qu\'il est branché et choisi dans Windows.', network: 'La dictée de ce navigateur ne répond pas (il lui faut Internet, et elle marche mal hors de Chrome). Ouvre Jarvis dans Chrome, ou demande l\'écoute locale.', 'no-speech': 'Je n\'ai rien entendu. Touche l\'hologramme et parle un peu plus près du micro.', 'language-not-supported': 'Ce navigateur ne sait pas écouter le français. Ouvre Jarvis dans Chrome.' }[e.error] || (e.error === 'aborted' ? '' : `La dictée s'est arrêtée (${e.error}). Écris ton message, ou réessaie.`);
+      });
+      r.addEventListener('end', () => {
+        voix.ecoute = false; if (!ouverte) return; mode();
+        if (entendu.trim()) { envoyer(entendu); return; }
+        if (!souci) souci = 'Je n\'ai rien entendu. Touche l\'hologramme et réessaie, ou écris ton message.';
+        fin.textContent = souci; fin.classList.add('souci');
+      });
       try { r.start(); voix.ecoute = true; mode(); } catch { bulle('La dictée n\'a pas pu démarrer.', true); }
     }
 
     const avant = document.activeElement;
     const fermer = () => {
-      if (!ouverte) return; ouverte = false;
+      if (!ouverte) return; ouverte = false; saluer = false; clearTimeout(apresSalut);
       cancelAnimationFrame(image); document.removeEventListener('keydown', clavier, true); window.removeEventListener('pointermove', regarder);
       if (voix.ecoute) { voix.ecoute = false; if (voix.reco) { try { voix.reco.abort(); } catch { /* rien */ } } if (arreterLocal) { arreterLocal(); arreterLocal = null; } }
       finMesure(); arreterLecture(); voix.surParole = null;
@@ -1468,7 +1480,7 @@
       const premier = cibles[0]; const fin2 = cibles[cibles.length - 1];
       if (e.shiftKey && document.activeElement === premier) { e.preventDefault(); fin2.focus(); } else if (!e.shiftKey && document.activeElement === fin2) { e.preventDefault(); premier.focus(); }
     };
-    holo.addEventListener('click', () => { basculerEcoute(); });
+    holo.addEventListener('click', () => { saluer = false; clearTimeout(apresSalut); basculerEcoute(); });
     envoyerB.addEventListener('click', () => envoyer(champ.value));
     champ.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); envoyer(champ.value); } });
     champ.addEventListener('input', () => { champ.style.height = 'auto'; champ.style.height = `${Math.min(120, champ.scrollHeight)}px`; });
@@ -1489,7 +1501,12 @@
     holo.focus({ preventScroll: true });
     // Une question posée depuis l'accueil part toute seule ; sinon l'écoute démarre dès l'ouverture, quand le micro a déjà été accepté.
     if (etat.question) { const q = etat.question; etat.question = ''; envoyer(q); }
-    else if (g.voix.ecoute_locale || ((window.SpeechRecognition || window.webkitSpeechRecognition) && garde.lire('dictee_ok', false))) basculerEcoute();
+    else if (auto.checked) {
+      // Elle dit bonjour, puis elle écoute. Si la voix ne part pas (navigateur muet), l'écoute démarre quand même.
+      saluer = true; mode(); gros.textContent = accueil;
+      lire(accueil).catch(() => {});
+      apresSalut = setTimeout(() => { if (!parle) ecouterApresSalut(); }, 2500);
+    } else if (peutEcouter()) basculerEcoute();
   }
 
   // ---------- Idées et contenus ----------

@@ -929,3 +929,7 @@ kbd { font: inherit; font-size: 10.5px; font-weight: 700; padding: 1px 6px; bord
 @keyframes holo-pense { to { rotate: 360deg; } }
 @media (max-width: 560px) { .holo-boite { padding: 18px 16px 14px; border-radius: 22px; } .holo { width: 210px; height: 228px; } .holo-plan { height: 210px; } .holo-trait i { bottom: 69px; } .holo-etat { font-size: 19px; } }
 @media (max-height: 640px) { .holo { width: 170px; height: 186px; } .holo-plan { height: 170px; } .holo-trait i { bottom: 56px; height: calc(3px + var(--h, 0) * 26px); } }
+
+/* Les messages (micro refusé, dictée muette…) passent devant la fenêtre vocale. */
+.bulle-etat { z-index: 60; }
+.holo-aide.souci { color: #fda4af; max-width: 44ch; }

@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.27.1 — 16 décembre 2026
+
+- **Ton assistant te salue** dès que la fenêtre vocale s'ouvre, à voix haute, puis il t'écoute.
+- **Le micro dit ce qui ne va pas** : micro refusé, dictée qui ne répond pas, rien entendu… le message s'affiche dans la fenêtre (avant, il passait derrière et on ne voyait rien).
+- Ce que la dictée entend s'écrit au fil de l'eau, dans la fenêtre et dans le champ.
+
 ## 1.27.0 — 16 décembre 2026
 
 Parler à ton assistant se fait dans une fenêtre au centre de l'écran, avec un hologramme vivant.

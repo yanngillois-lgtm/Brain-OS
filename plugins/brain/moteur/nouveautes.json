@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.27.1",
+    "date": "2026-12-16",
+    "resume": "Ton assistant te salue à voix haute, et le micro dit ce qui ne va pas.",
+    "elements": [
+      {
+        "id": "voix-salut",
+        "type": "ameliore",
+        "pack": "essentiel",
+        "titre": "À l'ouverture de la fenêtre vocale, ton assistant te dit bonjour puis t'écoute. Si le micro ou la dictée ne marche pas, la fenêtre te dit pourquoi.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.27.0",
     "date": "2026-12-16",
     "resume": "Parler à ton assistant : une fenêtre au centre de l'écran, avec un hologramme vivant.",
