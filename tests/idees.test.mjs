@@ -452,3 +452,37 @@ test('interface : les pièces jointes par les routes ; la fiche les montre avec 
     assert.ok(serveur.indexOf('chemin === DEPOT_PIECE') < serveur.indexOf('const corps = await lireJsonCorps(req);'), 'le fichier est lu avant qu\'on attende du JSON');
   } finally { if (ancienPrive === undefined) delete process.env.BRAIN_OS_PRIVE; else process.env.BRAIN_OS_PRIVE = ancienPrive; }
 });
+
+// ---------- Lot 7 : le skill et les droits de la voix et du téléphone ----------
+test('skill idees : chaque commande citée existe vraiment, et marche sur un Brain', () => {
+  const skill = fs.readFileSync(path.join(RACINE, 'plugins/brain/skills/idees/SKILL.md'), 'utf8');
+  const citees = new Set([...skill.matchAll(/`brain idees ([a-z-]+)(?: (dossier|lien|fichier|lister|detacher))?/g)].map((m) => (m[1] === 'pieces' ? `pieces ${m[2] || ''}`.trim() : m[1])));
+  for (const attendue of ['ajouter', 'capturer', 'categories', 'lister', 'lire', 'modifier', 'rattacher', 'sous-idee', 'en-contenu', 'tableau', 'decouper', 'pieces lien', 'pieces fichier', 'pieces dossier', 'pieces lister', 'pieces detacher']) assert.ok(citees.has(attendue), `le skill parle de « ${attendue} »`);
+  // Une commande inconnue est refusée par le moteur avec la liste des commandes : aucune de celles du skill ne l'est.
+  for (const c of citees) {
+    const r = brain(['idees', ...c.split(' '), ...(c === 'tableau' || c === 'categories' || c === 'lister' || c === 'pieces dossier' ? [] : ['i-0000'])]);
+    assert.ok(!/^✗ Commandes : /m.test(r.erreur + r.sortie), `« idees ${c} » est une commande connue : ${r.erreur}`);
+  }
+  assert.match(brain(['idees', 'nimporte']).erreur, /Commandes : idees tableau/);
+  // Le scénario du skill, de bout en bout : noter, retrouver, ranger.
+  const a = brain(['idees', 'ajouter', JSON.stringify([{ titre: 'Scénario du skill : atelier compost', phrase_origine: 'faudrait un atelier compost', certitude: 'basse', a_confirmer: true }])]).json;
+  assert.equal(a.a_trier, 1);
+  const id = a.ajoutees[0].id;
+  assert.ok(brain(['idees', 'lister', '--q', 'atelier compost']).json.some((l) => l.id === id));
+  assert.ok(brain(['idees', 'lister', '--categorie', 'a-trier']).json.some((l) => l.id === id));
+  assert.equal(brain(['idees', 'modifier', id, JSON.stringify({ categorie: 'offre', a_confirmer: null })]).json.categorie, 'offre');
+  assert.equal(brain(['idees', 'rattacher', id, '--domaine', ENTREPRISE]).json.domaine, ENTREPRISE);
+  assert.equal(brain(['idees', 'lire', id]).json.idee.categorie, 'offre');
+});
+
+test('voix et téléphone : lire, noter et ranger les idées ; rien de payant, rien qui touche aux fichiers', () => {
+  for (const canal of ['voix', 'telephone']) {
+    const droits = JSON.parse(fs.readFileSync(path.join(RACINE, `plugins/brain/moteur/reglages/${canal}.json`), 'utf8')).permissions;
+    const idees = droits.allow.filter((x) => x.includes('brain.mjs idees ')).map((x) => /idees (.*)\)$/.exec(x)[1]);
+    assert.deepEqual(idees, ['tableau*', 'categories*', 'lister*', 'lire *', 'ajouter *', 'capturer *', 'modifier *', 'rattacher *', 'sous-idee *', 'en-contenu *', 'pieces lister*', 'pieces lien *'], canal);
+    assert.ok(!droits.allow.some((x) => /brain\.mjs idees \*|brain\.mjs idees(\*|\))|idees decouper|pieces (fichier|dossier|detacher)|pieces \*/.test(x)), `${canal} : pas de droit large sur les idées`);
+    assert.ok(droits.deny.includes('Write') && droits.deny.includes('Edit'));
+  }
+  const analyse = JSON.parse(fs.readFileSync(path.join(RACINE, 'plugins/brain/moteur/reglages/analyse.json'), 'utf8')).permissions;
+  assert.deepEqual(analyse.allow, [], 'le découpage par l\'assistant reste sans aucun outil');
+});

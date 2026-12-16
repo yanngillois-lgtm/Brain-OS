@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 1.26.0 — 16 décembre 2026
+
+Les idées en parlant à l'assistant (septième lot d'IDEAS ENGINE ; il clôt la première version utile, lots 1 à 7).
+
+- **Le skill `idees` est réécrit** autour des commandes `brain idees …` : noter (avec catégorie, entreprise, projet), trier la boîte, retrouver et faire le point, ressortir les idées au bon moment, découper, joindre un lien ou un fichier. Il n'écrit plus dans les tableaux par `donnees ajouter`.
+- **Une ligne de confirmation** après chaque rangement, avec le nombre d'idées à trier et à confirmer ; une idée qui revient fait monter son signal au lieu d'être recopiée.
+- **Voix et téléphone** : l'assistant peut lire, noter et ranger les idées (tableau, catégories, lister, lire, ajouter, capturer, modifier, rattacher, sous-idée, passer en contenu, joindre un lien). Il ne peut pas lancer le découpage payant, joindre un fichier, régler le dossier du cloud ni détacher une pièce.
+- Un test vérifie que chaque commande citée par le skill existe et marche.
+
 ## 1.25.0 — 16 décembre 2026
 
 Les pièces jointes d'une idée (sixième lot d'IDEAS ENGINE).

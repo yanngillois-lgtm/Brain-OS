@@ -1,5 +1,26 @@
 [
   {
+    "version": "1.26.0",
+    "date": "2026-12-16",
+    "resume": "Tes idées en parlant à ton assistant : noter, trier, retrouver, découper, joindre.",
+    "elements": [
+      {
+        "id": "ideas-skill",
+        "type": "ameliore",
+        "pack": "essentiel",
+        "titre": "Le skill des idées connaît les catégories, la boîte « à trier », les sous-idées et les pièces jointes : « j'ai une idée… » la range et la rattache, « trie mes idées » vide la boîte, « où en sont mes idées ? » fait le point.",
+        "actions": []
+      },
+      {
+        "id": "ideas-voix-telephone",
+        "type": "ameliore",
+        "pack": "essentiel",
+        "titre": "À la voix et depuis le téléphone, ton assistant peut lire, noter et ranger tes idées. Joindre un fichier ou détacher une pièce reste à l'ordinateur.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.25.0",
     "date": "2026-12-16",
     "resume": "Les pièces jointes d'une idée : des liens, et des fichiers rangés dans ton cloud.",
