@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.27.2 — 16 décembre 2026
+
+- **L'écoute s'arrête toute seule** : avec l'écoute locale, ton assistant comprend que tu as fini quand tu te tais (1,5 seconde de silence), puis transcrit et répond. Plus besoin de retoucher l'hologramme.
+- **Une dictée bloquée ne reste plus muette** : si le navigateur ne renvoie rien en 10 secondes, l'écoute s'arrête et la fenêtre dit pourquoi.
+- **Croissance : plus de double publication** : deux ouvriers lancés au même instant ne peuvent plus prendre le même travail.
+
 ## 1.27.1 — 16 décembre 2026
 
 - **Ton assistant te salue** dès que la fenêtre vocale s'ouvre, à voix haute, puis il t'écoute.

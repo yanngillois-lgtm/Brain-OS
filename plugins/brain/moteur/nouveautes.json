@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.27.2",
+    "date": "2026-12-16",
+    "resume": "L'écoute s'arrête toute seule quand tu te tais.",
+    "elements": [
+      {
+        "id": "voix-silence",
+        "type": "ameliore",
+        "pack": "essentiel",
+        "titre": "Parle à ton assistant sans rien toucher : il comprend que tu as fini quand tu te tais. Si la dictée du navigateur est bloquée, la fenêtre te le dit.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.27.1",
     "date": "2026-12-16",
     "resume": "Ton assistant te salue à voix haute, et le micro dit ce qui ne va pas.",

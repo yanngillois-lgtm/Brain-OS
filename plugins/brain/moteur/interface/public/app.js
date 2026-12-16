@@ -1307,7 +1307,7 @@
     const choisie = garde.lire('voix', ''); const dispo = speechSynthesis.getVoices();
     const v = dispo.find((x) => x.name === choisie) || dispo.find((x) => x.lang === 'fr-FR' && x.localService) || dispo.find((x) => x.lang && x.lang.startsWith('fr'));
     if (v) u.voice = v;
-    u.addEventListener('start', () => signalerParole(true)); u.addEventListener('end', () => signalerParole(false)); u.addEventListener('error', () => signalerParole(false));
+    voix.enonce = u; u.addEventListener('start', () => signalerParole(true)); u.addEventListener('end', () => signalerParole(false)); u.addEventListener('error', () => signalerParole(false));
     speechSynthesis.speak(u);
   }
   // Enregistrement en WAV 16 kHz mono, pour l'écoute locale (Whisper).
@@ -1422,7 +1422,25 @@
       } catch (e) { etat.fil.push({ de: 'lui', texte: e.message, souci: true }); }
       pense = false; if (ouverte) { dessiner(); mode(); }
     }
-    const finMesure = () => { if (mesure) { mesure.ctx.close().catch(() => {}); mesure = null; } };
+    let guet = null; let garde2 = null;
+    const finMesure = () => { clearInterval(guet); guet = null; clearTimeout(garde2); garde2 = null; if (mesure) { mesure.ctx.close().catch(() => {}); mesure = null; } };
+    // Au micro local, personne ne dit « j'ai fini » : on écoute le volume. Une fois que tu as parlé, 1,5 s de silence termine la phrase.
+    const finirLocal = () => { if (!voix.ecoute || !arreterLocal) return; voix.ecoute = false; arreterLocal(); arreterLocal = null; pense = true; finMesure(); mode(); gros.textContent = 'Je transcris…'; };
+    const guetterSilence = () => {
+      const debut = Date.now(); let bruit = 0; let n = 0; let parole = 0; let dernier = 0;
+      guet = setInterval(() => {
+        if (!mesure || !voix.ecoute) return;
+        mesure.analyseur.getByteTimeDomainData(mesure.donnees); let somme = 0; for (const x of mesure.donnees) somme += ((x - 128) / 128) ** 2;
+        const v = Math.sqrt(somme / mesure.donnees.length); const t = Date.now();
+        // Les premières 400 ms donnent le bruit de la pièce.
+        if (t - debut < 400) { bruit = (bruit * n + v) / (n + 1); n += 1; return; }
+        const seuil = Math.max(0.018, bruit * 2.5);
+        if (v > seuil) { parole += 100; dernier = t; }
+        if (parole >= 300 && t - dernier > 1500) finirLocal();
+        else if (parole < 300 && t - debut > 9000) finirLocal();
+        else if (t - debut > 90000) finirLocal();
+      }, 100);
+    };
     async function basculerEcoute() {
       arreterLecture();
       if (voix.ecoute) { voix.ecoute = false; if (arreterLocal) { arreterLocal(); arreterLocal = null; pense = true; } else if (voix.reco) voix.reco.stop(); finMesure(); mode(); return; }
@@ -1432,8 +1450,8 @@
           arreterLocal = await enregistrementLocal((t) => { pense = false; if (!ouverte) return; mode(); if (t) envoyer(t); else { fin.textContent = 'Je n\'ai rien entendu. Touche l\'hologramme et réessaie, ou écris ton message.'; fin.classList.add('souci'); } }, (flux) => {
             try { const ctx = new AudioContext(); const analyseur = ctx.createAnalyser(); analyseur.fftSize = 512; ctx.createMediaStreamSource(flux).connect(analyseur); mesure = { ctx, analyseur, donnees: new Uint8Array(analyseur.fftSize) }; } catch { mesure = null; }
           });
-          voix.ecoute = true; mode();
-        } catch { bulle('Le micro n\'est pas accessible. Autorise-le dans ton navigateur.', true); }
+          voix.ecoute = true; mode(); fin.textContent = 'Parle, je m\'arrête toute seule quand tu as fini.'; guetterSilence();
+        } catch { bulle('Le micro n\'est pas accessible. Autorise-le dans ton navigateur.', true); fin.textContent = 'Le micro n\'est pas accessible. Autorise-le dans ton navigateur, ou écris ton message.'; fin.classList.add('souci'); }
         return;
       }
       const Reco = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1449,18 +1467,20 @@
       }
       const r = new Reco(); voix.reco = r; r.lang = 'fr-FR'; r.interimResults = true; r.continuous = false;
       let entendu = '';
-      r.addEventListener('result', (e) => { entendu = Array.from(e.results).map((x) => x[0].transcript).join(' '); dit.hidden = false; dit.textContent = `« ${entendu} »`; champ.value = entendu; reponse.replaceChildren(); });
+      const veiller = () => { clearTimeout(garde2); garde2 = setTimeout(() => { if (!voix.ecoute || voix.reco !== r) return; if (!entendu.trim()) souci = 'La dictée de ce navigateur n\'a rien renvoyé. Elle ne marche bien que dans Chrome, avec Internet : ouvre Jarvis dans Chrome, ou demande-moi d\'installer l\'écoute locale.'; try { r.stop(); } catch { /* rien */ } setTimeout(() => { if (voix.ecoute && voix.reco === r) { try { r.abort(); } catch { /* rien */ } r.dispatchEvent(new Event('end')); } }, 1500); }, 10000); };
+      r.addEventListener('result', (e) => { veiller(); entendu = Array.from(e.results).map((x) => x[0].transcript).join(' '); dit.hidden = false; dit.textContent = `« ${entendu} »`; champ.value = entendu; reponse.replaceChildren(); });
       let souci = '';
       r.addEventListener('error', (e) => {
         souci = { 'not-allowed': 'Le micro n\'est pas autorisé pour cette page : clique sur le cadenas à gauche de l\'adresse, puis autorise le micro.', 'service-not-allowed': 'Ce navigateur bloque la dictée. Ouvre Jarvis dans Chrome, ou écris ton message.', 'audio-capture': 'Je ne trouve pas de micro. Vérifie qu\'il est branché et choisi dans Windows.', network: 'La dictée de ce navigateur ne répond pas (il lui faut Internet, et elle marche mal hors de Chrome). Ouvre Jarvis dans Chrome, ou demande l\'écoute locale.', 'no-speech': 'Je n\'ai rien entendu. Touche l\'hologramme et parle un peu plus près du micro.', 'language-not-supported': 'Ce navigateur ne sait pas écouter le français. Ouvre Jarvis dans Chrome.' }[e.error] || (e.error === 'aborted' ? '' : `La dictée s'est arrêtée (${e.error}). Écris ton message, ou réessaie.`);
       });
       r.addEventListener('end', () => {
+        clearTimeout(garde2); if (!voix.ecoute && voix.reco !== r) return; voix.reco = null;
         voix.ecoute = false; if (!ouverte) return; mode();
         if (entendu.trim()) { envoyer(entendu); return; }
         if (!souci) souci = 'Je n\'ai rien entendu. Touche l\'hologramme et réessaie, ou écris ton message.';
         fin.textContent = souci; fin.classList.add('souci');
       });
-      try { r.start(); voix.ecoute = true; mode(); } catch { bulle('La dictée n\'a pas pu démarrer.', true); }
+      try { r.start(); voix.ecoute = true; mode(); veiller(); } catch { bulle('La dictée n\'a pas pu démarrer.', true); }
     }
 
     const avant = document.activeElement;
