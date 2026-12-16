@@ -132,7 +132,7 @@
   // Deux entrées, comme un tableau croisé : le menu du haut choisit l'univers, le menu de gauche montre les espaces de cet univers.
   // « Système » n'a pas d'onglet en haut : on y entre par le rond des réglages.
   const GROUPES = [
-    ['dashboard', 'Dashboard', ['aujourdhui', 'parler', 'vues']],
+    ['dashboard', 'Dashboard', ['aujourdhui', 'vues']],
     ['life', 'Life', ['life']],
     ['work', 'Work', ['taches', 'mails', 'equipe', 'routines']],
     ['projects', 'Projects', ['projets']],
@@ -317,6 +317,9 @@
   });
   let finArrivee;
   async function aller(id, sansHistorique) {
+    // « Parler » n'est plus une page : c'est une fenêtre qui s'ouvre par-dessus celle où l'on est.
+    if (id === 'parler') { ouvrirVoix(); if (etat.pageFaite) return; id = 'aujourdhui'; }
+    etat.pageFaite = true;
     etat.onglet = id;
     if (axeDe(id)) dernierEspace[axeDe(id)[0]] = id;
     // L'adresse suit l'espace ouvert : les flèches « précédent » et « suivant » du navigateur marchent, et recharger la page y revient.
@@ -1289,20 +1292,22 @@
   }
 
   // ---------- Parler ----------
-  const voix = { reco: null, ecoute: false, audio: null };
-  function arreterLecture() { try { speechSynthesis.cancel(); } catch { /* rien */ } if (voix.audio) { voix.audio.pause(); voix.audio = null; } }
+  const voix = { reco: null, ecoute: false, audio: null, surParole: null };
+  const signalerParole = (oui) => { if (voix.surParole) voix.surParole(oui); };
+  function arreterLecture() { try { speechSynthesis.cancel(); } catch { /* rien */ } if (voix.audio) { voix.audio.pause(); voix.audio = null; } signalerParole(false); }
   async function lire(texte) {
     arreterLecture();
     const t = pourLaVoix(texte); if (!t) return;
     const g = etat.general;
     if (g && g.voix.parole_locale) {
-      try { const son = await appel('/api/voix/dire', { texte: t }, true); const a = new Audio(URL.createObjectURL(son)); voix.audio = a; a.addEventListener('ended', () => URL.revokeObjectURL(a.src)); await a.play(); return; } catch { bulle('La voix locale n\'a pas pu être lue : j\'utilise la voix du navigateur.', true); }
+      try { const son = await appel('/api/voix/dire', { texte: t }, true); const a = new Audio(URL.createObjectURL(son)); voix.audio = a; a.addEventListener('ended', () => { URL.revokeObjectURL(a.src); if (voix.audio === a) signalerParole(false); }); await a.play(); signalerParole(true); return; } catch { bulle('La voix locale n\'a pas pu être lue : j\'utilise la voix du navigateur.', true); }
     }
     if (!('speechSynthesis' in window)) { bulle('Ce navigateur ne sait pas lire à voix haute.', true); return; }
     const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; u.rate = Number(garde.lire('vitesse', 1)) || 1;
     const choisie = garde.lire('voix', ''); const dispo = speechSynthesis.getVoices();
     const v = dispo.find((x) => x.name === choisie) || dispo.find((x) => x.lang === 'fr-FR' && x.localService) || dispo.find((x) => x.lang && x.lang.startsWith('fr'));
     if (v) u.voice = v;
+    u.addEventListener('start', () => signalerParole(true)); u.addEventListener('end', () => signalerParole(false)); u.addEventListener('error', () => signalerParole(false));
     speechSynthesis.speak(u);
   }
   // Enregistrement en WAV 16 kHz mono, pour l'écoute locale (Whisper).
@@ -1314,8 +1319,9 @@
     for (let i = 0; i < echantillons.length; i += 1) { const x = Math.max(-1, Math.min(1, echantillons[i])); vue.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
     return new Blob([tampon], { type: 'audio/wav' });
   }
-  async function enregistrementLocal(surFin) {
+  async function enregistrementLocal(surFin, surFlux) {
     const flux = await navigator.mediaDevices.getUserMedia({ audio: true });
+    if (surFlux) surFlux(flux);
     const enr = new MediaRecorder(flux); const morceaux = [];
     enr.addEventListener('dataavailable', (e) => morceaux.push(e.data));
     enr.addEventListener('stop', async () => {
@@ -1334,55 +1340,100 @@
     return () => enr.stop();
   }
 
-  async function pageParler() {
-    if (!etat.general) await rafraichir();
+  // La conversation vocale s'ouvre dans une fenêtre au centre de l'écran, par-dessus la page où l'on est :
+  // un hologramme qui respire, écoute, réfléchit et parle. Elle remplace l'ancienne page « Parler ».
+  function ouvrirVoix() {
+    if (document.querySelector('.holo-voile')) return;
+    if (!etat.general) { rafraichir().then(ouvrirVoix).catch((e) => bulle(e.message, true)); return; }
     const g = etat.general;
-    const orbe = h('button', { class: 'orbe', type: 'button', 'aria-label': 'Parler' }, icone('micro'));
-    const gros = h('div', { class: 'gros' }, `Parle à ${g.assistant}`);
-    const fin = h('div', { class: 'fin' }, 'Appuie sur le rond, ou écris ci-dessous.');
-    const fil = h('div', { class: 'fil', 'aria-live': 'polite' });
-    const champ = h('textarea', { class: 'champ', rows: '1', placeholder: 'Écris ici… (Entrée pour envoyer)', 'aria-label': 'Ton message' });
+    const calme = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const prenom = g.prenom && !/^à remplir$/i.test(g.prenom) ? g.prenom : '';
+    const salut = `${new Date().getHours() >= 18 ? 'Bonsoir' : 'Bonjour'}${prenom ? ` ${prenom}` : ''}`;
+
+    // --- L'hologramme : un cœur lumineux, trois anneaux, une couronne de traits qui suit la voix.
+    const TRAITS = 56;
+    const traits = Array.from({ length: TRAITS }, (_, i) => { const t = h('span', { class: 'holo-trait' }, h('i')); t.style.transform = `rotate(${(360 / TRAITS) * i}deg)`; return t; });
+    const plan = h('span', { class: 'holo-plan' }, h('span', { class: 'holo-anneau a' }), h('span', { class: 'holo-anneau b' }), h('span', { class: 'holo-anneau c' }), h('span', { class: 'holo-couronne' }, traits), h('span', { class: 'holo-coeur' }, h('span', { class: 'holo-iris' })));
+    const holo = h('button', { class: 'holo', type: 'button', 'aria-label': `Parler à ${g.assistant}` }, h('span', { class: 'holo-faisceau' }), plan, h('span', { class: 'holo-socle' }));
+    const gros = h('div', { class: 'holo-etat', 'aria-live': 'polite' });
+    const fin = h('div', { class: 'holo-aide' });
+    const dit = h('p', { class: 'holo-dit' });
+    const reponse = h('div', { class: 'holo-reponse' });
+    const fil = h('div', { class: 'fil holo-fil', hidden: true });
+    const champ = h('textarea', { class: 'champ', rows: '1', placeholder: 'Ou écris ici… (Entrée pour envoyer)', 'aria-label': 'Ton message' });
     const envoyerB = h('button', { class: 'bouton plein', type: 'button', 'aria-label': 'Envoyer' }, icone('envoyer'));
     const auto = h('input', { type: 'checkbox' }); auto.checked = garde.lire('lecture_auto', true);
     auto.addEventListener('change', () => { garde.ecrire('lecture_auto', auto.checked); if (!auto.checked) arreterLecture(); });
     const avis = h('div');
+    const voirFil = h('button', { class: 'relire', type: 'button', 'aria-expanded': 'false' }, 'Voir la conversation');
+    const taire = h('button', { class: 'relire', type: 'button', hidden: true, onclick: () => arreterLecture() }, 'Arrêter la lecture');
 
-    const dessinerFil = () => {
-      fil.replaceChildren(...etat.fil.map((m) => h('div', { class: `message ${m.de}${m.souci ? ' souci' : ''}` }, m.de === 'lui' && !m.souci ? prose(m.texte) : m.texte,
-        m.de === 'lui' && !m.souci ? h('button', { class: 'relire', type: 'button', onclick: () => lire(m.texte) }, 'Réécouter') : null)));
-      if (!etat.fil.length) fil.append(h('p', { class: 'petit' }, `Demande par exemple : « Où j'en suis cette semaine ? », « Note une idée : … », « Qu'est-ce qui traîne ? ». Ici, ${g.assistant} lit ton Brain et range une idée ou une tâche. Pour modifier, envoyer ou supprimer quelque chose, c'est dans Claude Code.`));
-      fil.scrollTop = fil.scrollHeight;
+    let ouverte = true; let etatVoix = 'repos'; let pense = false; let parle = false; let arreterLocal = null; let mesure = null;
+    const dernier = (de) => [...etat.fil].reverse().find((m) => m.de === de);
+    const dessiner = () => {
+      const moi = dernier('moi'); const lui = dernier('lui');
+      dit.textContent = moi ? `« ${moi.texte} »` : ''; dit.hidden = !moi;
+      reponse.replaceChildren(...(lui && etat.fil.indexOf(lui) > etat.fil.indexOf(moi) ? [lui.souci ? h('p', { class: 'holo-souci' }, lui.texte) : prose(lui.texte), lui.souci ? null : h('button', { class: 'relire', type: 'button', onclick: () => lire(lui.texte) }, 'Réécouter')].filter(Boolean) : []));
+      fil.replaceChildren(...etat.fil.map((m) => h('div', { class: `message ${m.de}${m.souci ? ' souci' : ''}` }, m.de === 'lui' && !m.souci ? prose(m.texte) : m.texte)));
+      fil.scrollTop = fil.scrollHeight; voirFil.hidden = etat.fil.length < 3;
     };
-    const mode = (m) => {
-      orbe.classList.toggle('ecoute', m === 'ecoute'); orbe.classList.toggle('pense', m === 'pense');
-      orbe.replaceChildren(icone(m === 'ecoute' ? 'stop' : 'micro'));
-      gros.textContent = m === 'ecoute' ? 'Je t\'écoute…' : m === 'pense' ? `${g.assistant} réfléchit…` : `Parle à ${g.assistant}`;
-      fin.textContent = m === 'ecoute' ? 'Appuie de nouveau quand tu as fini.' : m === 'pense' ? 'Ça peut prendre quelques secondes.' : 'Appuie sur le rond, ou écris ci-dessous.';
-      envoyerB.disabled = m === 'pense';
+    const mode = () => {
+      etatVoix = voix.ecoute ? 'ecoute' : pense ? 'pense' : parle ? 'parle' : 'repos';
+      for (const m of ['repos', 'ecoute', 'pense', 'parle']) holo.classList.toggle(m, m === etatVoix);
+      gros.textContent = { ecoute: 'Je t\'écoute…', pense: 'Je réfléchis…', parle: `${g.assistant} te répond`, repos: etat.fil.length ? 'Je suis là.' : `${salut}, je suis là.` }[etatVoix];
+      fin.textContent = { ecoute: 'Touche l\'hologramme quand tu as fini.', pense: 'Ça peut prendre quelques secondes.', parle: 'Touche l\'hologramme pour me couper et reprendre la parole.', repos: 'Touche l\'hologramme pour parler, ou écris ci-dessous.' }[etatVoix];
+      holo.setAttribute('aria-label', etatVoix === 'ecoute' ? 'Arrêter l\'écoute' : `Parler à ${g.assistant}`);
+      envoyerB.disabled = pense; taire.hidden = !parle;
     };
+    voix.surParole = (oui) => { parle = oui; if (ouverte) mode(); };
+
+    // --- Le souffle : un niveau entre 0 et 1 que suivent le cœur et la couronne. Au micro local, c'est le vrai volume de la voix.
+    let niveau = 0; let image = 0; const grains = traits.map(() => Math.random() * 6.28);
+    const battre = (t) => {
+      if (!ouverte) return;
+      const s = t / 1000; let cible;
+      if (etatVoix === 'ecoute' && mesure) { mesure.analyseur.getByteTimeDomainData(mesure.donnees); let somme = 0; for (const x of mesure.donnees) somme += ((x - 128) / 128) ** 2; cible = Math.min(1, Math.sqrt(somme / mesure.donnees.length) * 5); }
+      else if (etatVoix === 'ecoute') cible = 0.3 + 0.2 * Math.abs(Math.sin(s * 3.1));
+      else if (etatVoix === 'parle') cible = 0.35 + 0.5 * Math.abs(Math.sin(s * 7.3) * Math.sin(s * 2.9 + 1) + 0.25 * Math.sin(s * 13.7));
+      else if (etatVoix === 'pense') cible = 0.2 + 0.1 * Math.sin(s * 5);
+      else cible = 0.1 + 0.07 * Math.sin(s * 1.4);
+      niveau += (Math.max(0, Math.min(1, cible)) - niveau) * 0.22;
+      holo.style.setProperty('--n', niveau.toFixed(3));
+      traits.forEach((el, i) => { const onde = etatVoix === 'pense' ? 0.5 + 0.5 * Math.sin(s * 6 - i * 0.45) : 0.5 + 0.5 * Math.sin(s * (etatVoix === 'repos' ? 1.2 : 6.5) + grains[i]); el.style.setProperty('--h', (niveau * (0.25 + 0.75 * onde)).toFixed(3)); });
+      image = requestAnimationFrame(battre);
+    };
+    // L'hologramme se tourne un peu vers le pointeur : il te regarde.
+    const regarder = (e) => { const r = holo.getBoundingClientRect(); const x = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / (window.innerWidth / 2))); const y = Math.max(-1, Math.min(1, (e.clientY - r.top - r.height / 2) / (window.innerHeight / 2))); holo.style.setProperty('--rx', `${(x * 14).toFixed(1)}deg`); holo.style.setProperty('--ry', `${(-y * 12).toFixed(1)}deg`); holo.style.setProperty('--ix', `${(x * 7).toFixed(1)}px`); holo.style.setProperty('--iy', `${(y * 7).toFixed(1)}px`); };
+
     async function envoyer(texte) {
-      const t = String(texte || '').trim(); if (!t || envoyerB.disabled) return;
-      arreterLecture(); champ.value = '';
-      etat.fil.push({ de: 'moi', texte: t }); dessinerFil(); mode('pense');
+      const t = String(texte || '').trim(); if (!t || pense) return;
+      arreterLecture(); champ.value = ''; champ.style.height = 'auto';
+      etat.fil.push({ de: 'moi', texte: t }); pense = true; dessiner(); mode();
       try {
         const r = await appel('/api/demande', { texte: t, session: etat.session });
         etat.session = r.session || etat.session;
-        etat.fil.push({ de: 'lui', texte: r.texte }); dessinerFil();
-        if (auto.checked) lire(r.texte);
+        etat.fil.push({ de: 'lui', texte: r.texte });
+        if (ouverte && auto.checked) lire(r.texte);
         rafraichir().catch(() => {});
-      } catch (e) { etat.fil.push({ de: 'lui', texte: e.message, souci: true }); dessinerFil(); }
-      mode('repos');
+      } catch (e) { etat.fil.push({ de: 'lui', texte: e.message, souci: true }); }
+      pense = false; if (ouverte) { dessiner(); mode(); }
     }
-    let arreterLocal = null;
+    const finMesure = () => { if (mesure) { mesure.ctx.close().catch(() => {}); mesure = null; } };
     async function basculerEcoute() {
       arreterLecture();
-      if (voix.ecoute) { voix.ecoute = false; if (arreterLocal) { arreterLocal(); arreterLocal = null; } else if (voix.reco) voix.reco.stop(); return; }
+      if (voix.ecoute) { voix.ecoute = false; if (arreterLocal) { arreterLocal(); arreterLocal = null; pense = true; } else if (voix.reco) voix.reco.stop(); finMesure(); mode(); return; }
+      if (pense) return;
       if (g.voix.ecoute_locale) {
-        try { arreterLocal = await enregistrementLocal((t) => { mode('repos'); if (t) envoyer(t); }); voix.ecoute = true; mode('ecoute'); } catch { bulle('Le micro n\'est pas accessible. Autorise-le dans ton navigateur.', true); }
+        try {
+          arreterLocal = await enregistrementLocal((t) => { pense = false; if (ouverte) mode(); if (t && ouverte) envoyer(t); }, (flux) => {
+            try { const ctx = new AudioContext(); const analyseur = ctx.createAnalyser(); analyseur.fftSize = 512; ctx.createMediaStreamSource(flux).connect(analyseur); mesure = { ctx, analyseur, donnees: new Uint8Array(analyseur.fftSize) }; } catch { mesure = null; }
+          });
+          voix.ecoute = true; mode();
+        } catch { bulle('Le micro n\'est pas accessible. Autorise-le dans ton navigateur.', true); }
         return;
       }
       const Reco = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!Reco) { bulle('Ce navigateur ne propose pas la dictée. Écris ton message, ou utilise Chrome ou Edge.', true); return; }
+      if (!Reco) { bulle('Ce navigateur ne propose pas la dictée. Écris ton message, ou utilise Chrome ou Edge.', true); champ.focus(); return; }
       if (!garde.lire('dictee_ok', false)) {
         avis.replaceChildren(h('div', { class: 'avis' },
           h('strong', null, 'Avant d\'utiliser le micro'),
@@ -1393,24 +1444,52 @@
         return;
       }
       const r = new Reco(); voix.reco = r; r.lang = 'fr-FR'; r.interimResults = true; r.continuous = false;
-      let dit = '';
-      r.addEventListener('result', (e) => { dit = Array.from(e.results).map((x) => x[0].transcript).join(' '); champ.value = dit; });
+      let entendu = '';
+      r.addEventListener('result', (e) => { entendu = Array.from(e.results).map((x) => x[0].transcript).join(' '); dit.hidden = false; dit.textContent = `« ${entendu} »`; reponse.replaceChildren(); });
       r.addEventListener('error', (e) => { if (e.error === 'not-allowed') bulle('Le micro n\'est pas autorisé pour cette page.', true); });
-      r.addEventListener('end', () => { voix.ecoute = false; mode('repos'); if (dit.trim()) envoyer(dit); });
-      try { r.start(); voix.ecoute = true; mode('ecoute'); } catch { bulle('La dictée n\'a pas pu démarrer.', true); }
+      r.addEventListener('end', () => { voix.ecoute = false; if (!ouverte) return; mode(); if (entendu.trim()) envoyer(entendu); });
+      try { r.start(); voix.ecoute = true; mode(); } catch { bulle('La dictée n\'a pas pu démarrer.', true); }
     }
-    orbe.addEventListener('click', () => { basculerEcoute(); });
+
+    const avant = document.activeElement;
+    const fermer = () => {
+      if (!ouverte) return; ouverte = false;
+      cancelAnimationFrame(image); document.removeEventListener('keydown', clavier, true); window.removeEventListener('pointermove', regarder);
+      if (voix.ecoute) { voix.ecoute = false; if (voix.reco) { try { voix.reco.abort(); } catch { /* rien */ } } if (arreterLocal) { arreterLocal(); arreterLocal = null; } }
+      finMesure(); arreterLecture(); voix.surParole = null;
+      voile.classList.add('part'); setTimeout(() => voile.remove(), calme ? 0 : 220);
+      if (avant && avant.focus && document.contains(avant)) avant.focus({ preventScroll: true });
+    };
+    const clavier = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fermer(); return; }
+      if (e.key !== 'Tab') return;
+      // Le clavier reste dans la fenêtre tant qu'elle est ouverte.
+      const cibles = [...boite.querySelectorAll('button, textarea, input, a[href]')].filter((x) => !x.disabled && x.offsetParent !== null); if (!cibles.length) return;
+      const premier = cibles[0]; const fin2 = cibles[cibles.length - 1];
+      if (e.shiftKey && document.activeElement === premier) { e.preventDefault(); fin2.focus(); } else if (!e.shiftKey && document.activeElement === fin2) { e.preventDefault(); premier.focus(); }
+    };
+    holo.addEventListener('click', () => { basculerEcoute(); });
     envoyerB.addEventListener('click', () => envoyer(champ.value));
     champ.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); envoyer(champ.value); } });
-    champ.addEventListener('input', () => { champ.style.height = 'auto'; champ.style.height = `${Math.min(160, champ.scrollHeight)}px`; });
+    champ.addEventListener('input', () => { champ.style.height = 'auto'; champ.style.height = `${Math.min(120, champ.scrollHeight)}px`; });
+    voirFil.addEventListener('click', () => { fil.hidden = !fil.hidden; voirFil.setAttribute('aria-expanded', String(!fil.hidden)); voirFil.textContent = fil.hidden ? 'Voir la conversation' : 'Masquer la conversation'; reponse.hidden = !fil.hidden; dit.hidden = !fil.hidden || !dernier('moi'); fil.scrollTop = fil.scrollHeight; });
 
-    scene().replaceChildren(h('div', { class: 'parler' },
-      h('div', { class: 'pile' }, h('div', { class: 'orbe-zone' }, orbe, h('div', { class: 'orbe-texte' }, gros, fin)), avis),
-      fil,
-      h('div', { class: 'pile' }, h('div', { class: 'saisie' }, champ, envoyerB), h('label', { class: 'case' }, auto, 'Lire les réponses à voix haute'))));
-    dessinerFil();
-    // Une question posée depuis l'accueil part toute seule.
+    const boite = h('div', { class: 'holo-boite', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Parler à ${g.assistant}` },
+      h('button', { class: 'holo-fermer', type: 'button', title: 'Fermer (Échap)', 'aria-label': 'Fermer', onclick: fermer }, '×'),
+      h('div', { class: 'holo-nom' }, g.assistant),
+      holo, gros, fin, avis, dit, reponse, fil,
+      h('div', { class: 'saisie' }, champ, envoyerB),
+      h('div', { class: 'holo-pied' }, h('label', { class: 'case' }, auto, 'Lire les réponses à voix haute'), taire, voirFil));
+    const voile = h('div', { class: 'holo-voile' }, boite);
+    voile.addEventListener('mousedown', (e) => { if (e.target === voile) fermer(); });
+    document.body.append(voile);
+    document.addEventListener('keydown', clavier, true);
+    dessiner(); mode();
+    if (!calme) { window.addEventListener('pointermove', regarder); image = requestAnimationFrame(battre); } else holo.style.setProperty('--n', '0.2');
+    holo.focus({ preventScroll: true });
+    // Une question posée depuis l'accueil part toute seule ; sinon l'écoute démarre dès l'ouverture, quand le micro a déjà été accepté.
     if (etat.question) { const q = etat.question; etat.question = ''; envoyer(q); }
+    else if (g.voix.ecoute_locale || ((window.SpeechRecognition || window.webkitSpeechRecognition) && garde.lire('dictee_ok', false))) basculerEcoute();
   }
 
   // ---------- Idées et contenus ----------
@@ -3141,7 +3220,7 @@
         h('p', { class: 'petit' }, `En attendant, tu peux en parler à ${g.assistant}, ou retirer cet onglet du menu dans les réglages.`),
         h('div', { class: 'bas' }, h('button', { class: 'bouton plein', type: 'button', onclick: () => aller('parler') }, `Parler à ${g.assistant}`), h('button', { class: 'bouton', type: 'button', onclick: () => aller('reglages') }, 'Ouvrir les réglages'))));
   }
-  const PAGES = { projets: pageProjets, life: pageAVenir, skools: pageAVenir, coaching: pageAVenir, aujourdhui: pageAujourdhui, agenda: pageAgenda, contacts: pageContacts, webinaires: pageWebinaires, mails: pageMails, dirigeant: pageDirigeant, parler: pageParler, taches: pageTaches, croissance: pageCroissance, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, confiance: pageConfiance, packs: pagePacks, h24: page24h, maj: pageMaj, reglages: pageReglages };
+  const PAGES = { projets: pageProjets, life: pageAVenir, skools: pageAVenir, coaching: pageAVenir, aujourdhui: pageAujourdhui, agenda: pageAgenda, contacts: pageContacts, webinaires: pageWebinaires, mails: pageMails, dirigeant: pageDirigeant, parler: pageAujourdhui, taches: pageTaches, croissance: pageCroissance, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, confiance: pageConfiance, packs: pagePacks, h24: page24h, maj: pageMaj, reglages: pageReglages };
   // Les modules chargés avant ce fichier (idees.js) apportent leurs pages et le sous-menu de leur espace.
   for (const module of window.BrainModules || []) {
     const m = module({ h, appel, bulle, entete, scene, etat, aller, rafraichir, colonnes, jourLisible, icone });

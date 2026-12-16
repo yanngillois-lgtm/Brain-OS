@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.27.0",
+    "date": "2026-12-16",
+    "resume": "Parler à ton assistant : une fenêtre au centre de l'écran, avec un hologramme vivant.",
+    "elements": [
+      {
+        "id": "voix-hologramme",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Clique sur le rond à côté du nom de ton assistant : la conversation s'ouvre au centre de l'écran, avec un hologramme qui écoute, réfléchit et répond. « Parler » n'est plus dans le menu de gauche.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.26.1",
     "date": "2026-12-16",
     "resume": "Le micro est dans le rond de ton assistant, en haut du menu.",

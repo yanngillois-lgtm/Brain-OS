@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 1.27.0 — 16 décembre 2026
+
+Parler à ton assistant se fait dans une fenêtre au centre de l'écran, avec un hologramme vivant.
+
+- **Une fenêtre, plus une page** : le rond à côté du nom de ton assistant (et le micro de l'accueil) ouvre la conversation par-dessus la page où tu es. Échap ou la croix la referme, et tu retrouves ta page.
+- **Un hologramme qui vit** : il respire au repos, s'anime quand il t'écoute, tourne quand il réfléchit et vibre quand il te répond. Il se tourne vers ton pointeur. Avec l'écoute locale, sa couronne suit le vrai volume de ta voix.
+- **Il t'écoute dès l'ouverture**, si tu as déjà accepté le micro. Touche l'hologramme pour finir, ou pour lui couper la parole.
+- Tu peux toujours écrire, réécouter une réponse et revoir la conversation.
+- « Parler » n'est plus dans le menu de gauche.
+- Les animations se coupent si ton ordinateur demande moins de mouvement.
+
 ## 1.26.1 — 16 décembre 2026
 
 - **Le micro est dans le rond de ton assistant** : en haut à gauche du menu, le rond à côté de son nom ouvre « Parler ». Le haut à droite est allégé. Sur téléphone, le micro reste en haut.
