@@ -229,7 +229,7 @@
     }));
     const touche = /Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘' : 'Ctrl';
     barre.replaceChildren(
-      h('div', { class: 'marque' }, h('div', { class: 'pastille' }), h('div', null, h('div', { class: 'nom' }, (g && g.assistant) || 'Assistant'), h('div', { class: 'sous' }, (hab.noms && hab.noms.sous_titre) || 'Brain OS')),
+      h('div', { class: 'marque' }, h('button', { class: 'pastille', type: 'button', title: `Parler à ${(g && g.assistant) || 'ton assistant'}`, 'aria-label': `Parler à ${(g && g.assistant) || 'ton assistant'}`, 'aria-current': etat.onglet === 'parler' ? 'page' : null, onclick: () => aller('parler') }, icone('micro')), h('div', null, h('div', { class: 'nom' }, (g && g.assistant) || 'Assistant'), h('div', { class: 'sous' }, (hab.noms && hab.noms.sous_titre) || 'Brain OS')),
         h('button', { class: 'plier', type: 'button', 'aria-expanded': String(!reduit), 'aria-controls': 'barre', title: `${reduit ? 'Ouvrir' : 'Réduire'} le menu (${touche} + B)`, 'aria-label': reduit ? 'Ouvrir le menu' : 'Réduire le menu', onclick: () => plierMenu(!reduit) }, icone(reduit ? 'ouvrir' : 'panneau'))),
       h('button', { class: 'chercher', type: 'button', title: `Aller à… (${touche} + K)`, 'aria-label': 'Aller à un espace', onclick: ouvrirPalette }, icone('loupe'), h('span', null, 'Aller à…'), h('kbd', null, `${touche} K`)),
       menu,
@@ -273,7 +273,7 @@
     haut.replaceChildren(onglets, h('div', { class: 'haut-actions' },
       capture ? h('button', { class: 'haut-rond', type: 'button', title: 'Noter une idée (Ctrl+I)', 'aria-label': 'Noter une idée', onclick: () => capture.ouvrir() }, icone('idee')) : null,
       h('button', { class: 'haut-rond', type: 'button', title: 'Aller à…', 'aria-label': 'Aller à un espace', onclick: ouvrirPalette }, icone('loupe')),
-      h('button', { class: 'haut-rond vif', type: 'button', title: `Parler à ${(g && g.assistant) || 'ton assistant'}`, 'aria-label': `Parler à ${(g && g.assistant) || 'ton assistant'}`, 'aria-current': etat.onglet === 'parler' ? 'page' : null, onclick: () => aller('parler') }, icone('micro')),
+      h('button', { class: 'haut-rond vif micro-tel', type: 'button', title: `Parler à ${(g && g.assistant) || 'ton assistant'}`, 'aria-label': `Parler à ${(g && g.assistant) || 'ton assistant'}`, 'aria-current': etat.onglet === 'parler' ? 'page' : null, onclick: () => aller('parler') }, icone('micro')),
       cloche,
       h('button', { class: 'haut-rond avatar', type: 'button', title: nomEspace('reglages'), 'aria-label': nomEspace('reglages'), 'aria-current': ici === 'systeme' ? 'true' : null, onclick: () => aller('reglages') }, prenom ? prenom[0].toUpperCase() : icone('reglage'), comptes.maj ? h('span', { class: 'point' }) : null),
       panneau));

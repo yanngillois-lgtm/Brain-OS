@@ -851,3 +851,11 @@ kbd { font: inherit; font-size: 10.5px; font-weight: 700; padding: 1px 6px; bord
 .liste-sous-idees .bas { display: flex; gap: 8px; align-items: center; flex: none; }
 .rangement-pieces { display: grid; gap: 8px; }
 .rangement-pieces .bas { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+/* ---------- Le micro vit dans le rond de l'assistant (menu de gauche) ; en haut, il ne reste que sur téléphone, où ce menu est caché ---------- */
+.marque button.pastille { border: 0; padding: 0; display: grid; place-items: center; color: #fff; cursor: pointer; font: inherit; transition: transform 0.15s ease, filter 0.15s ease; }
+.marque button.pastille svg { width: 17px; height: 17px; }
+.marque button.pastille:hover { filter: brightness(1.1); transform: scale(1.06); }
+.marque button.pastille:focus-visible, .marque button.pastille[aria-current="page"] { outline: 2px solid color-mix(in srgb, var(--milieu) 70%, #fff); outline-offset: 3px; }
+.haut-rond.micro-tel { display: none; }
+@media (max-width: 920px) { .haut-rond.micro-tel { display: grid; } }
