@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.26.1",
+    "date": "2026-12-16",
+    "resume": "Le micro est dans le rond de ton assistant, en haut du menu.",
+    "elements": [
+      {
+        "id": "micro-dans-le-rond",
+        "type": "ameliore",
+        "pack": "essentiel",
+        "titre": "Pour parler à ton assistant, clique sur le rond à côté de son nom, en haut du menu de gauche. Le haut à droite est allégé.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.26.0",
     "date": "2026-12-16",
     "resume": "Tes idées en parlant à ton assistant : noter, trier, retrouver, découper, joindre.",

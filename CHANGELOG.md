@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 1.26.1 — 16 décembre 2026
+
+- **Le micro est dans le rond de ton assistant** : en haut à gauche du menu, le rond à côté de son nom ouvre « Parler ». Le haut à droite est allégé. Sur téléphone, le micro reste en haut.
+
 ## 1.26.0 — 16 décembre 2026
 
 Les idées en parlant à l'assistant (septième lot d'IDEAS ENGINE ; il clôt la première version utile, lots 1 à 7).
