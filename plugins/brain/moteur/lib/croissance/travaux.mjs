@@ -20,6 +20,23 @@ function sauver(brain, t) {
   fs.renameSync(`${f}.tmp`, f);
   return t;
 }
+// Prendre un fichier-verrou d'un seul geste (création exclusive) : deux programmes lancés au même instant ne peuvent pas l'avoir tous les deux.
+// Sans ça, deux ouvriers démarrés ensemble prenaient le même travail, et une publication partait deux fois.
+// Un verrou laissé par un programme disparu est repris. « aMoi » : le même programme peut le reprendre (l'ouvrier), ou non (un travail).
+function prendre(f, { aMoi = false } = {}) {
+  for (let essai = 0; essai < 2; essai += 1) {
+    try { fs.writeFileSync(f, String(process.pid), { flag: 'wx' }); return true; } catch (e) { if (e.code !== 'EEXIST') throw e; }
+    let autre = 0; let age = Infinity;
+    try { autre = Number(fs.readFileSync(f, 'utf8')) || 0; age = Date.now() - fs.statSync(f).mtimeMs; } catch { continue; }
+    if (autre === process.pid) return aMoi;
+    // Un verrou tout neuf et encore vide est en train d'être écrit par un autre : il est tenu.
+    if (vivant(autre) || (!autre && age < 5000)) return false;
+    try { fs.rmSync(f, { force: true }); } catch { return false; }
+  }
+  return false;
+}
+const lacher = (f) => { try { fs.rmSync(f, { force: true }); } catch { /* tant pis */ } };
+const prise = (brain, id) => path.join(dossier(brain), `${id}.pris`);
 const vivant = (pid) => { if (!pid) return false; try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 const public_ = (t) => ({ id: t.id, type: t.type, entreprise: t.entreprise, titre: t.titre, etat: t.etat, essais: t.essais, cree: t.cree, fini: t.fini || '', erreur: t.erreur || '', prochain_essai: t.prochain_essai || '', resultat: t.resultat || null });
 
@@ -59,7 +76,14 @@ export async function traiter(brain, faire, { maintenant = () => Date.now(), max
     const tous = fs.readdirSync(d).filter((f) => /^t-[0-9a-f]+\.json$/.test(f)).map((f) => lireJson(path.join(d, f), null)).filter(Boolean);
     // Un travail « en cours » dont l'ouvrier a disparu (ordinateur éteint, programme fermé) repart en file.
     for (const t of tous) if (t.etat === 'en-cours' && !vivant(t.ouvrier)) { t.etat = 'attente'; delete t.ouvrier; sauver(brain, t); }
-    const t = tous.filter((x) => x.etat === 'attente' && (!x.prochain_essai || new Date(x.prochain_essai).getTime() <= maintenant())).sort((a, b) => String(a.cree).localeCompare(String(b.cree)))[0];
+    // Le premier travail en attente que personne d'autre n'a pris, relu une fois pris : un autre a pu le finir entre-temps.
+    let t = null;
+    for (const x of tous.filter((y) => y.etat === 'attente' && (!y.prochain_essai || new Date(y.prochain_essai).getTime() <= maintenant())).sort((a, b) => String(a.cree).localeCompare(String(b.cree)))) {
+      if (!prendre(prise(brain, x.id))) continue;
+      const frais = lireJson(fichier(brain, x.id), null);
+      if (frais && frais.etat === 'attente') { t = frais; break; }
+      lacher(prise(brain, x.id));
+    }
     if (!t) break;
     t.etat = 'en-cours'; t.ouvrier = process.pid; t.essais += 1; sauver(brain, t);
     try {
@@ -71,7 +95,7 @@ export async function traiter(brain, faire, { maintenant = () => Date.now(), max
       if (t.essais >= ESSAIS_MAX) { t.etat = 'echec'; t.fini = new Date().toISOString(); }
       else { t.etat = 'attente'; t.prochain_essai = new Date(maintenant() + ATTENTES[t.essais - 1] * 1000).toISOString(); }
     }
-    delete t.ouvrier; sauver(brain, t); traites += 1;
+    delete t.ouvrier; sauver(brain, t); lacher(prise(brain, t.id)); traites += 1;
   }
   const reste = fs.readdirSync(d).filter((f) => /^t-[0-9a-f]+\.json$/.test(f)).map((f) => lireJson(path.join(d, f), null)).filter((t) => t && t.etat === 'attente').length;
   return { traites, reste };
@@ -106,9 +130,7 @@ async function executer(brain, t) {
 /** L'ouvrier : traite la file jusqu'à ce qu'elle soit vide (en attendant les réessais), puis s'arrête. Un seul à la fois. */
 export async function ouvrier(brain, { faire = (t) => executer(brain, t), attendre = true } = {}) {
   fs.mkdirSync(dossier(brain), { recursive: true, mode: 0o700 });
-  const autre = Number(fs.existsSync(verrou(brain)) ? fs.readFileSync(verrou(brain), 'utf8') : 0);
-  if (autre && autre !== process.pid && vivant(autre)) return { deja: true };
-  fs.writeFileSync(verrou(brain), String(process.pid));
+  if (!prendre(verrou(brain), { aMoi: true })) return { deja: true };
   let total = 0;
   try {
     for (;;) {

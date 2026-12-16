@@ -281,3 +281,12 @@ test('les commandes du moteur et les routes de l\'interface répondent', async (
     assert.equal(e.statut, 400); assert.match(e.json.erreur, /Je ne trouve pas/);
   } finally { serveur.kill(); }
 });
+
+test('deux ouvriers au même instant : un travail n\'est fait qu\'une fois', async () => {
+  const d = tr.deposer(BRAIN, { type: 'scripts', entreprise: 'entreprise-course', entree: { campagne: 'c-course' }, cle: 'course:1' });
+  let faits = 0;
+  const lent = async (t) => { if (t.id === d.id) faits += 1; await new Promise((ok) => { setTimeout(ok, 150); }); return {}; };
+  await Promise.all([tr.traiter(BRAIN, lent), tr.traiter(BRAIN, lent), tr.traiter(BRAIN, lent)]);
+  assert.equal(faits, 1, 'pris par un seul');
+  assert.equal(tr.listerTravaux(BRAIN, { entreprise: 'entreprise-course' }).find((x) => x.id === d.id).etat, 'termine');
+});
