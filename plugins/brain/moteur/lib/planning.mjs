@@ -1,6 +1,6 @@
 // Brain OS — le planning stratégique : l'année (ou un lancement) vue d'en haut, cycle par cycle.
 //
-// Une grille : les colonnes sont des mois ou des semaines, chaque ligne est un cycle (une saison commerciale,
+// Une grille : les colonnes sont des jours, des semaines, des mois ou des années, chaque ligne est un cycle (une saison commerciale,
 // un challenge, un webinaire, un lancement de produit…), chaque case porte un mot court.
 //
 // Règles :
@@ -15,11 +15,14 @@ import { ajouter, lireTable, modifier, retirer } from './donnees.mjs';
 import { agendasModifiables, envoiPermis, poserRepere, retirerRepere, synchroniserAgenda } from './agenda.mjs';
 
 const TABLE = 'plannings';
-export const PAS = ['mois', 'semaine'];
+export const PAS = ['jour', 'semaine', 'mois', 'annee'];
 export const FORMES = ['bandeau', 'repere', 'non'];
 /** Les couleurs proposées pour un cycle (lisibles en mode clair comme en mode sombre). */
 export const COULEURS = ['#f97316', '#8b5cf6', '#3b82f6', '#10b981', '#ec4899', '#eab308', '#06b6d4', '#94a3b8'];
-const LIMITES = { mois: [1, 36, 12], semaine: [1, 53, 12] };
+const LIMITES = { jour: [1, 92, 14], semaine: [1, 53, 12], mois: [1, 36, 12], annee: [1, 20, 5] };
+const UNITES = { jour: 'jours', semaine: 'semaines', mois: 'mois', annee: 'années' };
+const JOURS_COURTS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+const JOURS_LONGS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const CYCLES_MAX = 20;
 const MOIS_COURTS = ['Janv', 'Févr', 'Mars', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sept', 'Oct', 'Nov', 'Déc'];
 const MOIS_LONGS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -37,22 +40,27 @@ function numeroSemaine(texte) {
 }
 const jourLisible = (texte) => { const d = jourUtc(texte); return `${d.getUTCDate()}${d.getUTCDate() === 1 ? 'er' : ''} ${MOIS_LONGS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
 
-/** Le début d'un planning, remis d'équerre : « AAAA-MM » pour des mois, le lundi de la semaine pour des semaines. */
+/** Le début d'un planning, remis d'équerre : « AAAA » pour des années, « AAAA-MM » pour des mois, le lundi pour des semaines, le jour même pour des jours. */
 function lireDebut(pas, valeur) {
   const v = String(valeur || '').trim();
+  if (pas === 'annee') {
+    const m = /^(\d{4})(?:-\d{2}(?:-\d{2})?)?$/.exec(v);
+    if (!m || Number(m[1]) < 2000 || Number(m[1]) > 2100) erreur('Choisis l\'année de départ du planning.');
+    return m[1];
+  }
   if (pas === 'mois') {
     const m = /^(\d{4})-(\d{2})(?:-\d{2})?$/.exec(v);
     if (!m || Number(m[2]) < 1 || Number(m[2]) > 12 || Number(m[1]) < 2000 || Number(m[1]) > 2100) erreur('Choisis le mois de départ du planning.');
     return `${m[1]}-${m[2]}`;
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(jourUtc(v).getTime()) || Number(v.slice(0, 4)) < 2000 || Number(v.slice(0, 4)) > 2100) erreur('Choisis la date de départ du planning.');
-  return lundiDe(v);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(jourUtc(v).getTime()) || iso(jourUtc(v)) !== v || Number(v.slice(0, 4)) < 2000 || Number(v.slice(0, 4)) > 2100) erreur('Choisis la date de départ du planning.');
+  return pas === 'jour' ? v : lundiDe(v);
 }
 function lireLongueur(pas, valeur) {
   const [min, max, defaut] = LIMITES[pas];
   if (valeur === undefined || valeur === null || valeur === '') return defaut;
   const n = Number(valeur);
-  if (!Number.isInteger(n) || n < min || n > max) erreur(pas === 'mois' ? `Un planning par mois couvre de ${min} à ${max} mois.` : `Un planning par semaine couvre de ${min} à ${max} semaines.`);
+  if (!Number.isInteger(n) || n < min || n > max) erreur(`Un planning par ${pas === 'annee' ? 'année' : pas} couvre de ${min} à ${max} ${UNITES[pas]}.`);
   return n;
 }
 
@@ -60,7 +68,13 @@ function lireLongueur(pas, valeur) {
 export function colonnes(p) {
   const liste = [];
   for (let i = 0; i < p.longueur; i += 1) {
-    if (p.pas === 'mois') {
+    if (p.pas === 'annee') {
+      const an = Number(p.debut.slice(0, 4)) + i;
+      liste.push({ i, court: String(an), nom: `année ${an}`, sous: '', debut: `${an}-01-01`, fin: `${an + 1}-01-01` });
+    } else if (p.pas === 'jour') {
+      const debut = plusJours(p.debut, i); const d = jourUtc(debut);
+      liste.push({ i, court: `${JOURS_COURTS[d.getUTCDay()]} ${d.getUTCDate()}`, nom: `${JOURS_LONGS[d.getUTCDay()]} ${jourLisible(debut)}`, sous: d.getUTCDate() === 1 || i === 0 ? MOIS_COURTS[d.getUTCMonth()].toLowerCase() : '', repos: d.getUTCDay() === 0 || d.getUTCDay() === 6, debut, fin: plusJours(debut, 1) });
+    } else if (p.pas === 'mois') {
       const an = Number(p.debut.slice(0, 4)); const m = Number(p.debut.slice(5, 7)) - 1 + i;
       const debut = iso(new Date(Date.UTC(an, m, 1))); const fin = iso(new Date(Date.UTC(an, m + 1, 1)));
       const annee = Number(debut.slice(0, 4)); const mois = Number(debut.slice(5, 7)) - 1;
@@ -116,11 +130,11 @@ const EXEMPLE = [
   ['Événement phare', 'le grand rendez-vous de l\'année', '#10b981', { 0: 'Lancement', 1: 'Inscriptions', 2: 'Inscriptions', 3: 'Date limite', 4: '-Préparation', 5: '-Préparation', 6: '-Clôture' }],
 ];
 /**
- * Crée un planning. `pas` : « mois » ou « semaine ». `debut` : le mois (AAAA-MM) ou un jour de la première semaine.
+ * Crée un planning. `pas` : « jour », « semaine », « mois » ou « annee ». `debut` : le jour, un jour de la première semaine, le mois (AAAA-MM) ou l'année (AAAA).
  * `exemple` : part d'une année type (saison commerciale, challenges, webinaire mensuel, événement phare), à adapter.
  */
 export function creerPlanning(brain, { nom, pas = 'mois', debut, longueur, domaine = '', exemple = false } = {}) {
-  if (!PAS.includes(pas)) erreur('Un planning se découpe par mois ou par semaine.');
+  if (!PAS.includes(pas)) erreur('Un planning se découpe par jour, par semaine, par mois ou par année.');
   const titre = texte(nom, 80);
   if (!titre) erreur('Donne un nom à ton planning.');
   const depart = lireDebut(pas, debut);

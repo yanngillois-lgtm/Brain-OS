@@ -75,7 +75,7 @@ test('un planning par mois : il commence au mois choisi, ses colonnes suivent l\
   refuse(() => pl.creerPlanning(BRAIN, { nom: '', debut: '2026-09' }), /Donne un nom/);
   refuse(() => pl.creerPlanning(BRAIN, { nom: 'X', debut: 'septembre' }), /mois de départ/);
   refuse(() => pl.creerPlanning(BRAIN, { nom: 'X', debut: '2026-09', longueur: 40 }), /de 1 à 36 mois/);
-  refuse(() => pl.creerPlanning(BRAIN, { nom: 'X', pas: 'jour', debut: '2026-09' }), /par mois ou par semaine/);
+  refuse(() => pl.creerPlanning(BRAIN, { nom: 'X', pas: 'trimestre', debut: '2026-09' }), /par jour, par semaine, par mois ou par année/);
   const p = pl.creerPlanning(BRAIN, { nom: '  Mon année   2027 ', debut: '2026-09' });
   assert.equal(p.nom, 'Mon année 2027'); assert.equal(p.statut, 'brouillon'); assert.equal(p.longueur, 12); assert.match(p.id, /^p-\d{4}$/);
   assert.deepEqual(p.colonnes.map((c) => c.court), ['Sept', 'Oct', 'Nov', 'Déc', 'Janv', 'Févr', 'Mars', 'Avr', 'Mai', 'Juin', 'Juil', 'Août']);
@@ -96,6 +96,35 @@ test('un planning par semaine : il part du lundi, avec le numéro de semaine', (
   assert.deepEqual(q.colonnes.map((c) => c.debut), ['2027-03-22', '2027-03-29', '2027-04-05']);
   assert.equal(pl.creerPlanning(BRAIN, { nom: 'Fin d\'année', pas: 'semaine', debut: '2026-12-28', longueur: 1 }).colonnes[0].court, 'S53');
   refuse(() => pl.creerPlanning(BRAIN, { nom: 'X', pas: 'semaine', debut: '2027-01-04', longueur: 60 }), /de 1 à 53 semaines/);
+});
+
+test('un planning par jour : il part du jour choisi, une colonne par jour, le week-end repéré', () => {
+  const p = pl.creerPlanning(BRAIN, { nom: 'Challenge 5 jours', pas: 'jour', debut: '2027-01-29', longueur: 5 });
+  assert.equal(p.debut, '2027-01-29', 'le jour choisi n\'est pas ramené au lundi');
+  assert.deepEqual(p.colonnes.map((c) => c.court), ['Ven 29', 'Sam 30', 'Dim 31', 'Lun 1', 'Mar 2']);
+  assert.deepEqual(p.colonnes.map((c) => c.sous), ['janv', '', '', 'févr', '']);
+  assert.deepEqual(p.colonnes.map((c) => c.repos), [false, true, true, false, false]);
+  assert.deepEqual([p.colonnes[3].debut, p.colonnes[3].fin, p.colonnes[3].nom], ['2027-02-01', '2027-02-02', 'lundi 1er février 2027']);
+  assert.deepEqual([p.du, p.au], ['2027-01-29', '2027-02-03']);
+  assert.equal(pl.creerPlanning(BRAIN, { nom: 'Deux semaines', pas: 'jour', debut: '2027-03-01' }).longueur, 14);
+  // Dans l'agenda : deux jours de suite au même mot font un seul bandeau, un repère tient sur son jour.
+  const c = pl.ajouterCycle(BRAIN, p.id, { nom: 'Lives' }).cycles[0].id;
+  pl.poserCase(BRAIN, p.id, c, 0, { texte: 'Live' }); pl.poserCase(BRAIN, p.id, c, 1, { texte: 'Live' }); pl.poserCase(BRAIN, p.id, c, 4, { texte: 'Clôture' });
+  assert.deepEqual(pl.elementsGoogle(pl.lirePlanning(BRAIN, p.id)).map((x) => [x.titre, x.debut, x.fin]), [['Lives · Live', '2027-01-29', '2027-01-31'], ['Lives · Clôture', '2027-02-02', '2027-02-03']]);
+  refuse(() => pl.creerPlanning(BRAIN, { nom: 'X', pas: 'jour', debut: '2027-01-04', longueur: 120 }), /de 1 à 92 jours/);
+  refuse(() => pl.creerPlanning(BRAIN, { nom: 'X', pas: 'jour', debut: '2027-02-30' }), /date de départ/);
+});
+
+test('un planning par année : une colonne par année, du 1er janvier au 1er janvier', () => {
+  const p = pl.creerPlanning(BRAIN, { nom: 'Ma vision', pas: 'annee', debut: '2027', longueur: 3 });
+  assert.equal(p.debut, '2027');
+  assert.deepEqual(p.colonnes.map((c) => [c.court, c.debut, c.fin]), [['2027', '2027-01-01', '2028-01-01'], ['2028', '2028-01-01', '2029-01-01'], ['2029', '2029-01-01', '2030-01-01']]);
+  assert.deepEqual([p.du, p.au, p.colonnes[0].nom], ['2027-01-01', '2030-01-01', 'année 2027']);
+  assert.equal(pl.creerPlanning(BRAIN, { nom: 'Cinq ans', pas: 'annee', debut: '2026-09' }).longueur, 5);
+  assert.equal(pl.reglerPlanning(BRAIN, p.id, { debut: '2030', longueur: 2 }).colonnes[1].court, '2031');
+  refuse(() => pl.creerPlanning(BRAIN, { nom: 'X', pas: 'annee', debut: '1999' }), /année de départ/);
+  refuse(() => pl.creerPlanning(BRAIN, { nom: 'X', pas: 'annee', debut: '2027', longueur: 21 }), /de 1 à 20 années/);
+  refuse(() => pl.creerPlanning(BRAIN, { nom: 'X', pas: 'trimestre', debut: '2027' }), /par jour, par semaine, par mois ou par année/);
 });
 
 let ID;

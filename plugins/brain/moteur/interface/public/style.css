@@ -987,7 +987,9 @@ button.plan-cycle-bouton:hover, button.plan-cycle-bouton[aria-pressed="true"] { 
 .plan-detail { font-size: 11.5px; font-weight: 500; color: var(--doux); padding-left: 18px; }
 .plan-pastille { display: inline-block; width: 10px; height: 10px; border-radius: 4px; background: var(--c, #94a3b8); flex: none; }
 .plan-case { display: grid; place-items: center; width: 100%; min-width: 40px; height: 52px; padding: 2px; border-radius: 10px; border: 1px solid var(--trait); background: var(--creux); color: var(--texte); font: inherit; font-size: 11px; font-weight: 700; line-height: 1.15; text-align: center; overflow-wrap: break-word; word-break: break-word; hyphens: auto; overflow: hidden; }
-.plan-semaine .plan-case { min-width: 52px; }
+.plan-semaine .plan-case, .plan-jour .plan-case { min-width: 52px; }
+.plan-annee .plan-case { min-width: 64px; }
+.plan thead th.plan-repos { color: var(--discret); }
 button.plan-case { cursor: pointer; }
 .plan-case.plein { background: var(--c); border-color: transparent; color: #0b1024; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.18); }
 .plan-case.retrait { background: color-mix(in srgb, var(--c) 14%, transparent); border-color: color-mix(in srgb, var(--c) 34%, transparent); color: var(--doux); font-weight: 600; }

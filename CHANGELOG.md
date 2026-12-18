@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 1.30.1 — 18 décembre 2026
+
+Le planning stratégique, du jour à l'année.
+
+- **Découpage par jour** : une colonne par jour (1 à 92, 14 par défaut), départ au jour choisi, le jour de la semaine en tête et le week-end en demi-teinte. Dans Google Agenda, deux jours voisins au même mot font un seul bandeau.
+- **Découpage par année** : une colonne par année (1 à 20, 5 par défaut), du 1er janvier au 1er janvier suivant.
+- Une date de départ qui n'existe pas (30 février) est refusée au lieu d'être décalée.
+
 ## 1.30.0 — 18 décembre 2026
 
 Le cerveau : la mémoire du Brain en 3D, à explorer et à modifier depuis l'interface.

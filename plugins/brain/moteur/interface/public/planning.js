@@ -91,37 +91,53 @@
     const FORMES = [['bandeau', 'Bandeau sur toute la période'], ['repere', 'Repère le premier jour'], ['non', 'Ne pas envoyer']];
     const souci = (e) => bulle(e.message, true);
 
+    // Les quatre découpages : la longueur permise, et le champ qui dit où le planning commence.
+    const DECOUPAGES = {
+      jour: { max: 92, defaut: 14, unite: 'jours', de: 'de jours' },
+      semaine: { max: 53, defaut: 12, unite: 'semaines', de: 'de semaines' },
+      mois: { max: 36, defaut: 12, unite: 'mois', de: 'de mois' },
+      annee: { max: 20, defaut: 5, unite: 'années', de: 'd\'années' },
+    };
+    function champDebut(pas, valeur) {
+      if (pas === 'annee') return h('input', { class: 'champ mini', type: 'number', min: '2000', max: '2100', step: '1', value: valeur, 'aria-label': 'Année de départ' });
+      if (pas === 'mois') return h('input', { class: 'champ mini', type: 'month', value: valeur, 'aria-label': 'Mois de départ' });
+      return h('input', { class: 'champ mini', type: 'date', value: valeur, 'aria-label': pas === 'jour' ? 'Jour de départ' : 'Semaine de départ (n\'importe quel jour de la semaine)' });
+    }
+
     function formulaireNouveau(d, premier) {
       const auj = new Date();
       const nom = h('input', { class: 'champ', type: 'text', maxlength: '80', placeholder: 'Nom du planning (par exemple « Mon année 2027 »)', 'aria-label': 'Nom du planning' });
-      const pas = h('select', { class: 'champ mini', 'aria-label': 'Découpage' }, option('mois', 'Par mois', true), option('semaine', 'Par semaine'));
-      const debutMois = h('input', { class: 'champ mini', type: 'month', value: `${auj.getFullYear()}-${deux(auj.getMonth() + 1)}`, 'aria-label': 'Mois de départ' });
-      const debutJour = h('input', { class: 'champ mini', type: 'date', value: jourIso(auj), 'aria-label': 'Semaine de départ (n\'importe quel jour de la semaine)', hidden: true });
+      const pas = h('select', { class: 'champ mini', 'aria-label': 'Découpage' }, option('jour', 'Par jour'), option('semaine', 'Par semaine'), option('mois', 'Par mois', true), option('annee', 'Par année'));
+      let debut = champDebut('mois', `${auj.getFullYear()}-${deux(auj.getMonth() + 1)}`);
       const longueur = h('input', { class: 'champ mini', type: 'number', min: '1', max: '36', value: '12', 'aria-label': 'Nombre de mois' });
       const unite = h('span', { class: 'petit' }, 'mois');
       const domaine = d.domaines.length ? h('select', { class: 'champ mini', 'aria-label': 'Entreprise (facultatif)' }, option('', 'Toutes mes activités', true), d.domaines.map((x) => option(x.id, x.nom))) : null;
       const exemple = h('button', { class: 'bouton', type: 'button' }, 'Partir d\'un exemple');
-      pas.addEventListener('change', () => { const s = pas.value === 'semaine'; debutMois.hidden = s; debutJour.hidden = !s; longueur.max = s ? '53' : '36'; longueur.setAttribute('aria-label', s ? 'Nombre de semaines' : 'Nombre de mois'); unite.textContent = s ? 'semaines' : 'mois'; exemple.hidden = s; });
+      pas.addEventListener('change', () => {
+        const u = DECOUPAGES[pas.value];
+        const neuf = champDebut(pas.value, pas.value === 'annee' ? String(auj.getFullYear()) : pas.value === 'mois' ? `${auj.getFullYear()}-${deux(auj.getMonth() + 1)}` : jourIso(auj));
+        debut.replaceWith(neuf); debut = neuf;
+        longueur.max = String(u.max); longueur.value = String(u.defaut); longueur.setAttribute('aria-label', `Nombre ${u.de}`); unite.textContent = u.unite; exemple.hidden = pas.value !== 'mois';
+      });
       const creer = async (avecExemple) => {
-        const semaine = pas.value === 'semaine';
         try {
-          const p = await appel(`${R}/creer`, { nom: nom.value.trim() || (avecExemple ? 'Mon année' : ''), pas: pas.value, debut: semaine ? debutJour.value : debutMois.value, longueur: Number(longueur.value), domaine: domaine ? domaine.value : '', exemple: avecExemple });
+          const p = await appel(`${R}/creer`, { nom: nom.value.trim() || (avecExemple ? 'Mon année' : ''), pas: pas.value, debut: debut.value, longueur: Number(longueur.value), domaine: domaine ? domaine.value : '', exemple: avecExemple });
           etat.planId = p.id; etat.planNouveau = false; etat.planCase = null; etat.planCycle = ''; etat.planEnvoi = false;
           bulle(avecExemple ? 'Planning créé avec un exemple : adapte-le.' : 'Planning créé : ajoute ton premier cycle.'); await page();
         } catch (e) { souci(e); if (!nom.value.trim()) nom.focus(); }
       };
       exemple.addEventListener('click', () => creer(true));
       const f = h('form', { class: 'pile' }, nom,
-        h('div', { class: 'formulaire large' }, pas, debutMois, debutJour, longueur, unite, domaine),
+        h('div', { class: 'formulaire large' }, pas, debut, longueur, unite, domaine),
         h('div', { class: 'bas' }, h('button', { class: 'bouton plein', type: 'submit' }, 'Créer le planning'), exemple, premier ? null : h('button', { class: 'bouton', type: 'button', onclick: () => { etat.planNouveau = false; page().catch(souci); } }, 'Annuler')));
       f.addEventListener('submit', (e) => { e.preventDefault(); creer(false); });
       return h('section', { class: 'carte' }, h('h2', null, premier ? 'Ton premier planning' : 'Nouveau planning'),
-        h('p', { class: 'petit' }, 'Un planning, c\'est ton année (ou un lancement) vue d\'en haut : une ligne par cycle — saison commerciale, challenge, webinaire, lancement de produit — et une case par mois ou par semaine.'), f);
+        h('p', { class: 'petit' }, 'Un planning, c\'est ton année (ou un lancement) vue d\'en haut : une ligne par cycle — saison commerciale, challenge, webinaire, lancement de produit — et une case par jour, par semaine, par mois ou par année.'), f);
     }
 
     function grillePlanning(p, modifiable, redessiner) {
       const tete = h('tr', null, h('th', { class: 'plan-coin', scope: 'col' }, 'Cycles'),
-        p.colonnes.map((c) => h('th', { scope: 'col', title: majuscule(c.nom) }, h('span', { class: 'plan-col' }, c.court), h('span', { class: 'plan-sous' }, c.sous || ' '))));
+        p.colonnes.map((c) => h('th', { scope: 'col', class: c.repos ? 'plan-repos' : null, title: majuscule(c.nom) }, h('span', { class: 'plan-col' }, c.court), h('span', { class: 'plan-sous' }, c.sous || ' '))));
       const lignes = p.cycles.map((c) => {
         const titre = [h('span', { class: 'plan-nom' }, pastilleCycle(c.couleur), c.nom), c.detail ? h('span', { class: 'plan-detail' }, c.detail) : null];
         const nom = modifiable
@@ -201,10 +217,11 @@
     }
     function reglages(p, redessiner) {
       const nom = h('input', { class: 'champ', type: 'text', maxlength: '80', value: p.nom, 'aria-label': 'Nom du planning' });
-      const debut = p.pas === 'mois' ? h('input', { class: 'champ mini', type: 'month', value: p.debut, 'aria-label': 'Mois de départ' }) : h('input', { class: 'champ mini', type: 'date', value: p.debut, 'aria-label': 'Semaine de départ' });
-      const longueur = h('input', { class: 'champ mini', type: 'number', min: '1', max: p.pas === 'mois' ? '36' : '53', value: String(p.longueur), 'aria-label': p.pas === 'mois' ? 'Nombre de mois' : 'Nombre de semaines' });
+      const u = DECOUPAGES[p.pas] || DECOUPAGES.mois;
+      const debut = champDebut(p.pas, p.debut);
+      const longueur = h('input', { class: 'champ mini', type: 'number', min: '1', max: String(u.max), value: String(p.longueur), 'aria-label': `Nombre ${u.de}` });
       const valide = p.statut === 'valide'; debut.disabled = valide; longueur.disabled = valide;
-      const f = h('form', { class: 'pile serre' }, nom, h('div', { class: 'formulaire large' }, debut, longueur, h('span', { class: 'petit' }, p.pas === 'mois' ? 'mois' : 'semaines')),
+      const f = h('form', { class: 'pile serre' }, nom, h('div', { class: 'formulaire large' }, debut, longueur, h('span', { class: 'petit' }, u.unite)),
         h('div', { class: 'bas' }, h('button', { class: 'bouton', type: 'submit' }, 'Enregistrer'),
           h('button', { class: 'bouton', type: 'button', onclick: async () => {
             if (!window.confirm(`Retirer le planning « ${p.nom} » ?\n\nIl part dans la corbeille de ton Brain : ton assistant peut le retrouver.`)) return;
