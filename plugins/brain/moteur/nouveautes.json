@@ -1,5 +1,33 @@
 [
   {
+    "version": "1.29.0",
+    "date": "2026-12-18",
+    "resume": "Ton agenda se regarde mois par mois, et tu dessines ton année dans un planning stratégique que tu peux envoyer dans Google Agenda.",
+    "elements": [
+      {
+        "id": "agenda-mois",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "L'agenda a une vue par mois : passe de « Semaine » à « Mois », change de mois et d'année, touche un jour pour voir ses rendez-vous. Elle va aussi loin que tu veux, dans le passé comme dans le futur.",
+        "actions": []
+      },
+      {
+        "id": "planning-strategique",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Un nouvel espace « Planning stratégique » (à côté de l'Agenda) : une ligne par cycle — saison commerciale, challenge, webinaire, lancement de produit — et une case par mois ou par semaine. Tu choisis le mois de départ, tu peux partir d'un exemple, et avoir plusieurs plannings.",
+        "actions": []
+      },
+      {
+        "id": "planning-vers-google",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Une fois ton planning validé, tu peux l'envoyer dans ton agenda Google : tu vois d'abord la liste exacte de ce qui sera créé, et rien ne part sans ton clic. Ce sont des repères sur la journée, qui ne bloquent aucun créneau. Un planning retouché se met à jour sans doublon, et se retire d'un clic.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.28.0",
     "date": "2026-12-18",
     "resume": "Retrouve n'importe quelle idée en quelques lettres, et repère celles que tu as notées deux fois.",

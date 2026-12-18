@@ -937,3 +937,89 @@ kbd { font: inherit; font-size: 10.5px; font-weight: 700; padding: 1px 6px; bord
 /* Les messages (micro refusé, dictée muette…) passent devant la fenêtre vocale. */
 .bulle-etat { z-index: 60; }
 .holo-aide.souci { color: #fda4af; max-width: 44ch; }
+
+/* ---------- Agenda : la bascule Semaine / Mois et la vue par mois ---------- */
+.agenda-vues { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: -10px 0 16px; }
+.mois-choix { align-items: center; }
+.mois-choix .champ { flex: none; }
+.mois-deux { grid-template-columns: 1fr; }
+@media (min-width: 1500px) { .mois-deux { grid-template-columns: 2.4fr 1fr; } }
+.mois-agenda .jour { font: inherit; color: inherit; text-align: left; cursor: pointer; min-width: 0; align-content: start; }
+.mois-agenda .jour:hover { background: var(--survol); }
+.mois-agenda .jour.hors { opacity: 0.45; border-color: var(--trait); background: transparent; }
+.mois-agenda .jour[aria-pressed="true"] { border-color: var(--debut); box-shadow: 0 0 0 1px var(--debut) inset; }
+.mois-agenda .jour.aujourdhui .numero { color: var(--debut); }
+.mois-agenda .evenement { display: block; font-size: 11.5px; padding: 2px 6px; }
+.mois-agenda .evenement.journee { font-weight: 600; }
+.mois-agenda .evenement.suite { height: 7px; padding: 0; margin: 6px 0; opacity: 0.8; }
+.mois-agenda .encore { font-size: 11px; color: var(--discret); }
+.mois-agenda .points { display: none; gap: 3px; }
+.mois-agenda .points i { width: 6px; height: 6px; border-radius: 50%; background: var(--milieu); }
+@media (max-width: 920px) {
+  .mois-agenda { gap: 3px; }
+  .mois-agenda .jour { min-height: 52px; padding: 5px 4px; border-radius: 9px; justify-items: center; }
+  .mois-agenda .jour-nom { padding: 4px 0; text-align: center; font-size: 10.5px; }
+  .mois-agenda .evenement, .mois-agenda .encore { display: none; }
+  .mois-agenda .points { display: flex; flex-wrap: wrap; justify-content: center; }
+  .carte:has(> .mois-agenda) { padding: 10px; }
+}
+
+/* ---------- Le planning stratégique : une ligne par cycle, une case par mois ou par semaine ---------- */
+.plan-etat { display: flex; gap: 14px 20px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 16px; }
+.plan-etat.valide { border-color: color-mix(in srgb, var(--ok) 45%, var(--trait)); }
+.plan-etat-texte { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; flex: 1 1 320px; }
+.plan-etat .bas { display: flex; gap: 10px; flex-wrap: wrap; }
+.plan-carte { margin-bottom: 16px; padding: 14px; }
+.plan-zone { overflow-x: auto; border-radius: 14px; scrollbar-width: thin; }
+.plan-zone:focus-visible { outline: 2px solid var(--milieu); outline-offset: 2px; }
+.plan { border-collapse: separate; border-spacing: 3px; width: 100%; table-layout: auto; }
+.plan th, .plan td { padding: 0; }
+.plan thead th { font-size: 12.5px; font-weight: 800; text-align: center; white-space: nowrap; padding: 4px 2px 2px; }
+.plan-col { display: block; }
+.plan-sous { display: block; font-size: 10.5px; font-weight: 600; color: var(--discret); min-height: 14px; }
+.plan .plan-coin { text-align: left; color: var(--discret); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; vertical-align: bottom; padding-left: 8px; }
+.plan .plan-coin, .plan .plan-cycle { position: sticky; left: 0; z-index: 1; background: var(--bulle); border-radius: 12px; }
+.plan-cycle { text-align: left; width: 150px; min-width: 132px; }
+.plan-cycle-bouton { display: grid; gap: 2px; width: 100%; text-align: left; border: 0; background: transparent; color: inherit; font: inherit; padding: 8px; border-radius: 12px; }
+button.plan-cycle-bouton { cursor: pointer; }
+button.plan-cycle-bouton:hover, button.plan-cycle-bouton[aria-pressed="true"] { background: var(--survol); }
+.plan-nom { font-weight: 800; font-size: 13px; display: flex; gap: 8px; align-items: center; }
+.plan-detail { font-size: 11.5px; font-weight: 500; color: var(--doux); padding-left: 18px; }
+.plan-pastille { display: inline-block; width: 10px; height: 10px; border-radius: 4px; background: var(--c, #94a3b8); flex: none; }
+.plan-case { display: grid; place-items: center; width: 100%; min-width: 40px; height: 52px; padding: 2px; border-radius: 10px; border: 1px solid var(--trait); background: var(--creux); color: var(--texte); font: inherit; font-size: 11px; font-weight: 700; line-height: 1.15; text-align: center; overflow-wrap: break-word; word-break: break-word; hyphens: auto; overflow: hidden; }
+.plan-semaine .plan-case { min-width: 52px; }
+button.plan-case { cursor: pointer; }
+.plan-case.plein { background: var(--c); border-color: transparent; color: #0b1024; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.18); }
+.plan-case.retrait { background: color-mix(in srgb, var(--c) 14%, transparent); border-color: color-mix(in srgb, var(--c) 34%, transparent); color: var(--doux); font-weight: 600; }
+.plan-plus { color: var(--discret); opacity: 0; font-size: 16px; font-weight: 500; }
+button.plan-case:hover .plan-plus, button.plan-case:focus-visible .plan-plus { opacity: 1; }
+button.plan-case:hover { filter: brightness(1.12); }
+button.plan-case[aria-pressed="true"] { outline: 2px solid var(--texte); outline-offset: 1px; }
+.plan-legende { display: flex; gap: 8px 18px; flex-wrap: wrap; padding: 12px 8px 2px; font-size: 12.5px; color: var(--doux); }
+.plan-legende span { display: inline-flex; gap: 7px; align-items: center; }
+.plan-editeur { margin-bottom: 16px; border-color: color-mix(in srgb, var(--milieu) 45%, var(--trait)); }
+.plan-editeur .formulaire .champ { flex: 1 1 180px; min-width: 0; }
+.plan-couleurs { display: flex; gap: 8px; flex-wrap: wrap; }
+.plan-couleurs button { width: 30px; height: 30px; border-radius: 9px; border: 2px solid transparent; background: var(--c); cursor: pointer; }
+.plan-couleurs button[aria-pressed="true"] { border-color: var(--texte); box-shadow: 0 0 0 2px var(--fond); }
+.plan-editeur .bas, .plan-envoi .bas, .plan-reglages .bas { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.plan-envoi { margin-bottom: 16px; border-color: color-mix(in srgb, var(--debut) 45%, var(--trait)); }
+.plan-envoi h3 { font-size: 13px; font-weight: 800; margin-bottom: 4px; }
+.plan-envoi .titre { display: flex; gap: 8px; align-items: center; }
+.plan-envoi .champ { max-width: 100%; }
+.plan-forme .champ { flex: none; }
+.plan-reglages { margin-top: 16px; }
+.plan-reglages summary { cursor: pointer; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--doux); }
+.plan-reglages .champ:not(.mini) { width: 100%; }
+.carte:has(> form.formulaire.large) { margin-bottom: 16px; }
+@media (max-width: 920px) {
+  /* La grille défile dans sa carte : elle ne doit pas élargir toute la page. */
+  .scene { min-width: 0; }
+  /* Dans la barre du bas, un nom long (« Planning stratégique ») est coupé plutôt que de déborder sur son voisin. */
+  .onglet .nom-onglet { max-width: 78px; flex: none; }
+  .plan-cycle { width: 132px; min-width: 132px; }
+  .plan-detail { display: none; }
+  .plan-case { min-width: 54px; height: 48px; }
+  .plan-forme { flex-wrap: wrap; }
+  .plan-etat .bas .bouton { flex: 1 1 auto; }
+}

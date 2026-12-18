@@ -36,6 +36,7 @@ function normaliser(e, cal, email) {
   // Le lien pour se connecter : celui de Google Meet, sinon le lien rangé dans le lieu (un webinaire, un Zoom…).
   const marque = (e.extendedProperties && e.extendedProperties.private && e.extendedProperties.private.brain_type) || '';
   const type = marque === 'webinaire' ? 'webinaire' : e.hangoutLink ? 'meet' : 'rendez-vous';
+  const planning = (e.extendedProperties && e.extendedProperties.private && e.extendedProperties.private.brain_planning) || '';
   return {
     id: e.id, ical: e.iCalUID || e.id, calendrier: cal.id, calendrier_nom: cal.nom, couleur: cal.couleur, compte: email,
     titre: String(e.summary || '(sans titre)').slice(0, 300), debut: (e.start && (e.start.dateTime || e.start.date)) || '', fin: (e.end && (e.end.dateTime || e.end.date)) || '',
@@ -45,7 +46,7 @@ function normaliser(e, cal, email) {
     description: String(e.description || '').replace(ENTETE_WEBINAIRE, '').slice(0, 4000),
     invites: (e.attendees || []).filter((a) => a.email && !a.self).slice(0, INVITES_MAX).map((a) => ({ email: String(a.email).slice(0, 254), nom: String(a.displayName || '').slice(0, 120), reponse: String(a.responseStatus || '') })),
     organisateur: (e.organizer && e.organizer.email) || '', moi_organisateur: Boolean(e.organizer && e.organizer.self) || !(e.attendees || []).length,
-    recurrent: Boolean(e.recurringEventId), modifiable: ['owner', 'writer'].includes(cal.acces), maj: e.updated || '',
+    planning: String(planning).slice(0, 40), recurrent: Boolean(e.recurringEventId), modifiable: ['owner', 'writer'].includes(cal.acces), maj: e.updated || '',
   };
 }
 
@@ -76,6 +77,7 @@ export async function synchroniserAgenda(email, { maintenant = new Date() } = {}
       p = r.nextPageToken;
     } while (p);
   }
+  enDirect.clear();
   ecrirePrive(fichier(email), { email, calendriers, choix, evenements, fenetre: { debut: debut.toISOString(), fin: fin.toISOString() }, derniere: new Date().toISOString() });
   return { email, calendriers: calendriers.length, suivis: calendriers.filter((c) => c.suivi).length, evenements: evenements.length };
 }
@@ -110,10 +112,12 @@ export function etatAgendas() {
 export function evenements({ du, au } = {}) {
   const a = du ? local(du) : new Date(new Date().setHours(0, 0, 0, 0));
   const b = au ? local(au) : new Date(a.getTime() + 86400000);
+  return fusionner(a, b, (c) => { const d = lireJson(fichier(c.email), null); return (d && d.evenements) || []; });
+}
+function fusionner(a, b, source) {
   const vus = new Map();
   for (const c of listerComptes().filter((x) => sert(x, 'agenda'))) {
-    const d = lireJson(fichier(c.email), null);
-    for (const e of (d && d.evenements) || []) {
+    for (const e of source(c)) {
       if (!(local(e.debut) < b && local(e.fin) > a)) continue;
       const cle = `${e.ical}|${e.debut}`;
       const deja = vus.get(cle);
@@ -124,6 +128,46 @@ export function evenements({ du, au } = {}) {
   // Les agendas des cockpits d'entreprise (lecture seule), recopiés par synchroniserAgendasCockpits.
   for (const e of evenementsCockpits()) if (local(e.debut) < b && local(e.fin) > a && !vus.has(e.ical)) vus.set(e.ical, { ...e, aussi: [] });
   return [...vus.values()].sort((x, y) => local(x.debut) - local(y.debut) || Number(y.journee) - Number(x.journee));
+}
+
+const enDirect = new Map(); // « compte|du|au » → { quand, liste } : une lecture en direct est gardée 5 minutes, en mémoire seulement
+const DUREE_DIRECT = 5 * 60 * 1000;
+/**
+ * Les rendez-vous d'une période quelconque (un mois de l'an prochain, par exemple).
+ * La copie locale ne couvre que 7 jours avant et 90 jours après aujourd'hui : au-delà, on lit Google en direct, sans rien écrire.
+ * Rend { evenements, incomplet } : « incomplet » liste les comptes que Google n'a pas pu donner (hors ligne, accès expiré).
+ */
+export async function evenementsPeriode({ du, au }) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(du || '')) || !/^\d{4}-\d{2}-\d{2}$/.test(String(au || '')) || au <= du) erreur('Période invalide.');
+  const a = local(du); const b = local(au);
+  if ((b - a) / 86400000 > 62) erreur('Pas plus de deux mois à la fois.');
+  const listes = new Map(); const incomplet = [];
+  for (const c of listerComptes().filter((x) => sert(x, 'agenda'))) {
+    const d = lireJson(fichier(c.email), null);
+    if (!d) { listes.set(c.email, []); continue; }
+    const couvert = d.fenetre && new Date(d.fenetre.debut) <= a && new Date(d.fenetre.fin) >= b;
+    if (couvert) { listes.set(c.email, d.evenements || []); continue; }
+    const cle = `${c.email}|${du}|${au}`; const garde = enDirect.get(cle);
+    if (garde && Date.now() - garde.quand < DUREE_DIRECT) { listes.set(c.email, garde.liste); continue; }
+    try {
+      const liste = [];
+      for (const cal of (d.calendriers || []).filter((x) => x.suivi)) {
+        let p;
+        do {
+          const r = await appelGoogle(c.email, 'GET', `${URLS.agenda}/calendars/${encodeURIComponent(cal.id)}/events`, {
+            params: { timeMin: a.toISOString(), timeMax: b.toISOString(), singleEvents: 'true', orderBy: 'startTime', maxResults: 250, pageToken: p },
+          });
+          for (const e of r.items || []) if (e.status !== 'cancelled' && e.start) liste.push(normaliser(e, cal, c.email));
+          p = r.nextPageToken;
+        } while (p);
+      }
+      enDirect.set(cle, { quand: Date.now(), liste }); listes.set(c.email, liste);
+    } catch (e) {
+      // Google ne répond pas : on montre ce que la copie locale contient, et on le dit.
+      incomplet.push({ email: c.email, erreur: e.message }); listes.set(c.email, d.evenements || []);
+    }
+  }
+  return { evenements: fusionner(a, b, (c) => listes.get(c.email) || []), incomplet };
 }
 
 /** Les chevauchements : deux rendez-vous à heure fixe, où je suis occupé et que je n'ai pas refusés, qui se recouvrent. */
@@ -194,7 +238,7 @@ export function lireInvites(valeur) {
   return [...vus];
 }
 /** Envoyer une invitation, c'est écrire à quelqu'un au nom de la personne : seulement quand elle est là. */
-function envoiPermis(quoi) {
+export function envoiPermis(quoi) {
   if (process.env.BRAIN_OS_AUTOMATIQUE) erreur(`${quoi} seulement quand tu es là : jamais depuis une routine, la voix ou le téléphone.`);
 }
 function corpsWebinaire(lien, description) {
@@ -308,4 +352,36 @@ export async function annulerEvenement(email, calendrier, id) {
   await appelGoogle(email, 'DELETE', `${URLS.agenda}/calendars/${encodeURIComponent(calendrier)}/events/${encodeURIComponent(id)}`, { params: { sendUpdates: 'all' } });
   await synchroniserAgenda(email);
   return { supprime: id };
+}
+
+// ---------- Le planning stratégique : des repères sur la journée, sans invité, qui n'occupent pas ----------
+
+/**
+ * Pose un repère « toute la journée » (un jour ou plusieurs) : `debut` inclus, `fin` exclue, au format AAAA-MM-JJ.
+ * Il est marqué « libre » (il ne bloque aucun créneau) et porte la marque du planning d'où il vient.
+ * Ne resynchronise pas : celui qui en pose plusieurs resynchronise une fois à la fin.
+ */
+export async function poserRepere(email, calendrier, { titre, debut, fin, description = '', planning = '', cle = '' }) {
+  calendrierModifiable(email, calendrier);
+  const jour = /^\d{4}-\d{2}-\d{2}$/;
+  if (!jour.test(String(debut || '')) || !jour.test(String(fin || '')) || fin <= debut) erreur('Dates du repère invalides.');
+  if (!String(titre || '').trim()) erreur('Donne un titre au repère.');
+  const e = await appelGoogle(email, 'POST', URLS.agenda + '/calendars/' + encodeURIComponent(calendrier) + '/events', {
+    params: { sendUpdates: 'none' },
+    corps: { summary: String(titre).slice(0, 300), description: String(description).slice(0, 4000), start: { date: debut }, end: { date: fin }, transparency: 'transparent',
+      extendedProperties: { private: { brain_planning: String(planning).slice(0, 40), brain_cle: String(cle).slice(0, 120) } } },
+  });
+  return { cree: e.id, titre: e.summary };
+}
+/** Retire un repère posé par le planning. S'il a déjà disparu de Google, ce n'est pas une erreur. */
+export async function retirerRepere(email, calendrier, id) {
+  calendrierModifiable(email, calendrier);
+  try {
+    await appelGoogle(email, 'DELETE', `${URLS.agenda}/calendars/${encodeURIComponent(calendrier)}/events/${encodeURIComponent(id)}`, { params: { sendUpdates: 'none' } });
+  } catch (e) { if (e.statut !== 404 && e.statut !== 410) throw e; return { supprime: id, deja: true }; }
+  return { supprime: id };
+}
+/** Les agendas où la personne peut écrire, tous comptes confondus. */
+export function agendasModifiables() {
+  return etatAgendas().filter((c) => c.statut !== 'a-reconnecter').flatMap((c) => c.calendriers.filter((x) => ['owner', 'writer'].includes(x.acces)).map((x) => ({ compte: c.email, id: x.id, nom: x.nom, principal: Boolean(x.principal) })));
 }

@@ -19,6 +19,7 @@ import {
   ErreurBrain, comparerVersions, config, dateLocale, dossierPrive, enTete, etat, existe, heureLocale, lire, lireArgs, lireJson, slug, trouverBrain, versionMoteur,
 } from '../lib/base.mjs';
 import { ajouter, budget, lister, modifier, tables } from '../lib/donnees.mjs';
+import { RACINE_PLANNING, ecrirePlannings, lirePlannings } from './routes/planning.mjs';
 import { DEPOT_PIECE, TAILLE_DEPOT, deposerPiece, RACINE_IDEES, ecrireIdees, lireIdees, resumeIdees } from './routes/idees.mjs';
 import { listerAgents, listerCasquettes, listerDomaines, listerOutils, listerProjets } from '../lib/registre.mjs';
 import { lancerClaudeAsync, listerRoutines } from '../lib/routines.mjs';
@@ -34,7 +35,7 @@ import { CATEGORIES as CATEGORIES_STACK, ajouterOutil, audit as auditStack, cher
 import { chercherFactures, deposerFacture, fichierFacture, modifierFacture, recupererFactures, retirerFacture } from '../lib/stack-factures.mjs';
 import { ajouterCockpit, etatCockpits, listerCockpits, retirerCockpit, synchroniserAgendasCockpits, vueDirigeant } from '../lib/cockpits.mjs';
 import { clientConfigure, deconnecter as deconnecterGoogle, demarrerConnexion, enregistrerClient, listerComptes, reglerCompte } from '../lib/google.mjs';
-import { annulerEvenement, conflits, creerEvenement, modifierEvenement, creneaux, deplacerEvenement, etatAgendas, evenements, suivreCalendrier, synchroniserTousLesAgendas } from '../lib/agenda.mjs';
+import { annulerEvenement, conflits, creerEvenement, modifierEvenement, creneaux, deplacerEvenement, etatAgendas, evenements, evenementsPeriode, suivreCalendrier, synchroniserTousLesAgendas } from '../lib/agenda.mjs';
 import {
   ACTIONS as GESTES_COURRIER, VUES as VUES_COURRIER, agirCourrier, analyserCourrier, creerBrouillon, listerCourrier, lireMessage, propositions, proposerReponse,
   reglagesCourrier, reglerCourrier, resumeCourrier, synchroniserTousLesCourriers,
@@ -63,7 +64,7 @@ import { MODELES as MODELES_MINIATURE, creerMiniature, variantes as variantesMin
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ICI, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
-const FICHIERS = new Set(['/index.html', '/style.css', '/idees.js', '/app.js', '/icone.svg', '/polices/plus-jakarta-sans.woff2']);
+const FICHIERS = new Set(['/index.html', '/style.css', '/idees.js', '/planning.js', '/app.js', '/icone.svg', '/polices/plus-jakarta-sans.woff2']);
 const COULEUR = /^#[0-9a-fA-F]{6}$/;
 
 const { opt } = lireArgs(process.argv.slice(2));
@@ -382,6 +383,7 @@ async function api(req, res, url) {
   if (req.method === 'GET') {
     if (chemin === '/api/etat') return repondre(res, 200, etatGeneral());
     if (chemin.startsWith(RACINE_IDEES)) { const r = lireIdees(brain, chemin, url.searchParams); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
+    if (chemin.startsWith(RACINE_PLANNING)) { const r = lirePlannings(brain, chemin, url.searchParams); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
     if (chemin === '/api/tables') return repondre(res, 200, tables(brain));
     if (chemin === '/api/table') {
       const nom = url.searchParams.get('nom') || '';
@@ -428,6 +430,17 @@ async function api(req, res, url) {
       const jours = Math.min(42, Math.max(1, Number(url.searchParams.get('jours')) || 7));
       const l = evenements({ du, au: jourPlus(du, jours) });
       return repondre(res, 200, { du, au: jourPlus(du, jours), evenements: l, conflits: conflits(l), agendas: etatAgendas(), synchro: synchro.etat });
+    }
+    // La vue par mois : la grille va du lundi de la première semaine au dimanche de la dernière.
+    if (chemin === '/api/agenda/mois') {
+      const voulu = /^\d{4}-\d{2}$/.test(url.searchParams.get('mois') || '') ? url.searchParams.get('mois') : dateLocale().slice(0, 7);
+      const an = Number(voulu.slice(0, 4)); const m = Number(voulu.slice(5, 7));
+      if (an < 2000 || an > 2100 || m < 1 || m > 12) return refuser(res, 400, 'Mois invalide.');
+      const premier = `${voulu}-01`; const decalage = (new Date(`${premier}T12:00:00`).getDay() + 6) % 7;
+      const jours = Math.ceil((decalage + new Date(an, m, 0).getDate()) / 7) * 7;
+      const du = jourPlus(premier, -decalage); const au = jourPlus(du, jours);
+      const r = await evenementsPeriode({ du, au });
+      return repondre(res, 200, { mois: voulu, du, au, jours, aujourdhui: dateLocale(), evenements: r.evenements, incomplet: r.incomplet, agendas: etatAgendas(), synchro: synchro.etat });
     }
     if (chemin === '/api/agenda/creneaux') return repondre(res, 200, creneaux({ date: url.searchParams.get('date') || dateLocale(), duree: Number(url.searchParams.get('duree')) || 30 }));
     if (chemin === '/api/courrier') {
@@ -513,6 +526,7 @@ async function api(req, res, url) {
   }
   const corps = await lireJsonCorps(req);
   if (chemin.startsWith(RACINE_IDEES)) { const r = await ecrireIdees(brain, chemin, corps); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
+  if (chemin.startsWith(RACINE_PLANNING)) { const r = await ecrirePlannings(brain, chemin, corps); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
   if (chemin === '/api/demande') {
     const texte = String(corps.texte || '').trim();
     if (!texte) throw new ErreurBrain('Le message est vide.');

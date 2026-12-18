@@ -25,6 +25,7 @@
     maj: 'M12 4v11 M7 11l5 5 5-5 M5 20h14',
     webinaire: 'M3 4h18v12H3z M10 7.5l5 2.5-5 2.5z M8 20h8 M12 16v4',
     agenda: 'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5 M8 14h3 M13 14h3 M8 17h3',
+    strategie: 'M3 4v16h18 M7 7h6 M10 11h8 M7 15h5 M15 15h4',
     mail: 'M3 6h18v12H3z M3 7l9 6 9-6',
     contacts: 'M5 3h13a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5z M5 3v18 M12 11a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M8 17a4 4 0 0 1 8 0 M2 7h3 M2 12h3 M2 17h3',
     croissance: 'M4 20V10 M10 20V4 M16 20v-7 M22 20H2 M15 6l3-3 3 3 M18 3v7',
@@ -123,9 +124,9 @@
   }
 
   // ---------- L'état ----------
-  const etat = { onglet: 'aujourdhui', agendaDu: '', vueMails: '', compteMails: '', rechercheMails: '', mailOuvert: null, packNeuf: '', general: null, session: '', fil: [], sousIdees: 'idees', vue: '', question: '', moisVue: null, registre: null };
+  const etat = { onglet: 'aujourdhui', agendaDu: '', vueMails: '', compteMails: '', rechercheMails: '', mailOuvert: null, packNeuf: '', general: null, session: '', fil: [], sousIdees: 'idees', vue: '', question: '', moisVue: null, registre: null, agendaVue: garde.lire('agenda-vue', 'semaine') === 'mois' ? 'mois' : 'semaine', agendaMois: '', agendaJour: '' };
   const ONGLETS = [
-    ['aujourdhui', 'Aujourd\'hui', 'accueil'], ['agenda', 'Agenda', 'agenda'], ['contacts', 'Contacts', 'contacts'], ['webinaires', 'Webinaires', 'webinaire'], ['mails', 'Mails', 'mail'], ['dirigeant', 'Dirigeant', 'dirigeant'], ['parler', 'Parler', 'micro'], ['idees', 'Idées', 'idee'], ['taches', 'Tâches', 'tache'], ['croissance', 'Croissance', 'croissance'],
+    ['aujourdhui', 'Aujourd\'hui', 'accueil'], ['agenda', 'Agenda', 'agenda'], ['strategie', 'Planning stratégique', 'strategie'], ['contacts', 'Contacts', 'contacts'], ['webinaires', 'Webinaires', 'webinaire'], ['mails', 'Mails', 'mail'], ['dirigeant', 'Dirigeant', 'dirigeant'], ['parler', 'Parler', 'micro'], ['idees', 'Idées', 'idee'], ['taches', 'Tâches', 'tache'], ['croissance', 'Croissance', 'croissance'],
     ['vues', 'Vues', 'vues'], ['equipe', 'Équipe', 'equipe'], ['routines', 'Routines', 'routine'], ['outils', 'Outils', 'outil'], ['confiance', 'Confiance', 'bouclier'], ['packs', 'Packs', 'paquet'], ['h24', '24 h sur 24', 'serveur'], ['maj', 'Mises à jour', 'maj'], ['reglages', 'Réglages', 'reglage'],
     ['projets', 'Projets', 'dossier'], ['life', 'Life', 'coeur'], ['skools', 'Skools', 'ecole'], ['coaching', 'Coaching', 'boussole'],
   ];
@@ -142,7 +143,7 @@
     ['clients', 'Clients', ['contacts']],
     ['skools', 'Skools', ['skools']],
     ['ideas', 'Ideas', ['idees']],
-    ['planning', 'Planning', ['agenda']],
+    ['planning', 'Planning', ['agenda', 'strategie']],
     ['coaching', 'Coaching', ['coaching']],
     ['systeme', 'Système', ['packs', 'h24', 'maj', 'reglages']],
   ];
@@ -153,6 +154,8 @@
   const SOUS_MENUS = {};
   // La capture rapide d'une idée (apportée par idees.js) : ouvrable de partout.
   let capture = null;
+  // La vue par mois de l'agenda (apportée par planning.js).
+  let agendaMois = null;
   const replies = () => { const l = garde.lire('menu-replie', []); return Array.isArray(l) ? l : []; };
   const scene = () => document.getElementById('scene');
 
@@ -933,6 +936,11 @@
       poser(entete('Agenda', 'Tous tes agendas dans une seule vue.'), await carteGoogle(pageAgenda));
       return;
     }
+    // Deux vues : la semaine (pour ajouter et modifier) et le mois (pour voir loin). Le planning stratégique est à un clic.
+    const choixVue = () => h('div', { class: 'agenda-vues' },
+      h('div', { class: 'sous-onglets', role: 'group', 'aria-label': 'Vue de l\'agenda' }, [['semaine', 'Semaine'], ['mois', 'Mois']].map(([v, n]) => h('button', { type: 'button', 'aria-pressed': String(etat.agendaVue === v), onclick: () => { etat.agendaVue = v; garde.ecrire('agenda-vue', v); pageAgenda().catch((e) => bulle(e.message, true)); } }, n))),
+      h('button', { class: 'bouton', type: 'button', onclick: () => aller('strategie') }, icone('strategie'), 'Planning stratégique'));
+    if (etat.agendaVue === 'mois' && agendaMois) { await agendaMois({ choixVue, retour: pageAgenda }); return; }
     const naviguer = (n) => { etat.agendaDu = n === 0 ? jourIso(new Date()) : ajouterJours(debut, n); pageAgenda().catch((e) => bulle(e.message, true)); };
     const parJour = new Map();
     for (let i = 0; i < 7; i += 1) parJour.set(ajouterJours(debut, i), []);
@@ -1098,6 +1106,7 @@
     poser(
       entete('Agenda', `Du ${new Date(`${debut}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} au ${new Date(`${ajouterJours(debut, 6)}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`,
         h('div', { class: 'formulaire' }, h('button', { class: 'bouton', type: 'button', onclick: () => naviguer(-7) }, '‹ Semaine'), h('button', { class: 'bouton', type: 'button', onclick: () => naviguer(0) }, 'Aujourd\'hui'), h('button', { class: 'bouton', type: 'button', onclick: () => naviguer(7) }, 'Semaine ›'))),
+      choixVue(),
       ligneSynchro(d.synchro, pageAgenda),
       d.conflits.length ? h('section', { class: 'carte alerte' }, h('h2', null, `Chevauchements · ${d.conflits.length}`),
         h('ul', { class: 'liste' }, d.conflits.map((c) => h('li', { class: 'ligne' }, h('div', { class: 'corps' },
@@ -3270,7 +3279,7 @@
   // Les modules chargés avant ce fichier (idees.js) apportent leurs pages et le sous-menu de leur espace.
   for (const module of window.BrainModules || []) {
     const m = module({ h, appel, bulle, entete, scene, etat, aller, rafraichir, colonnes, jourLisible, icone });
-    Object.assign(PAGES, m.pages || {}); Object.assign(SOUS_MENUS, m.sousMenus || {}); if (m.capture) capture = m.capture;
+    Object.assign(PAGES, m.pages || {}); Object.assign(SOUS_MENUS, m.sousMenus || {}); if (m.capture) capture = m.capture; if (m.agendaMois) agendaMois = m.agendaMois;
   }
 
   // ---------- Départ ----------

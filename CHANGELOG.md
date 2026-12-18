@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 1.29.0 — 18 décembre 2026
+
+L'agenda vu de loin : le mois, et l'année en cycles.
+
+- **Vue par mois dans l'agenda** : une bascule « Semaine / Mois », les flèches, le choix du mois et de l'année. Un jour touché montre ses rendez-vous ; « Voir cette semaine » ramène à la vue où l'on ajoute et modifie. La copie locale ne couvre que 7 jours avant et 90 jours après aujourd'hui : au-delà, le mois est lu chez Google en direct (lecture seule, gardé 5 minutes en mémoire), et la page le dit si Google ne répond pas.
+- **Planning stratégique** (nouvel espace de l'univers Planning, bouton depuis l'Agenda) : une grille dont les colonnes sont des mois (1 à 36, départ au mois choisi) ou des semaines (1 à 53, départ au lundi), une ligne par cycle avec son nom, son sous-titre et sa couleur, un mot court par case, des cases « en retrait » pour les périodes creuses, une légende. Plusieurs plannings possibles, un exemple d'année type pour démarrer. Rangé dans le tableau `plannings` du Brain.
+- **Brouillon, puis validé** : un planning se remplit en brouillon ; validé, sa grille est figée (on le repasse en brouillon pour le retoucher).
+- **Envoi dans Google Agenda, seulement validé et d'un clic** : l'aperçu liste ce qui sera créé et retiré ; l'envoi redemande l'empreinte de cet aperçu et refuse si le planning a changé entre-temps. Par cycle : un bandeau sur toute la période (les cases voisines identiques fusionnent), un repère le premier jour, ou rien. Les repères sont sur la journée, marqués « libre », sans invité ni mail. Brain OS retient ce qu'il a posé : pas de doublon au deuxième envoi, reprise possible si Google lâche en route, et « Retirer de Google Agenda » n'enlève que ses propres repères. Jamais depuis une routine, la voix ou le téléphone.
+
 ## 1.28.0 — 18 décembre 2026
 
 Retrouver une idée et repérer les jumelles (huitième lot d'IDEAS ENGINE).
