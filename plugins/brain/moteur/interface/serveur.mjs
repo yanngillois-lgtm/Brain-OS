@@ -6,6 +6,7 @@
 // - chaque appel aux données demande le code d'accès tiré au hasard à chaque démarrage ;
 // - l'en-tête Host est vérifié (contre les attaques par changement d'adresse DNS), l'origine aussi ;
 // - depuis l'interface, l'assistant lit le Brain et range une idée ou une tâche, rien de plus (reglages/voix.json) ;
+// - la vue « cerveau » laisse le dirigeant lire et modifier ses fichiers Markdown : chaque chemin est vérifié (lib/cerveau.mjs) ;
 // - les parties sensibles du Brain ne sont jamais servies ici ;
 // - aucune ressource n'est chargée depuis internet (police et scripts embarqués).
 import http from 'node:http';
@@ -21,6 +22,7 @@ import {
 import { ajouter, budget, lister, modifier, tables } from '../lib/donnees.mjs';
 import { RACINE_PLANNING, ecrirePlannings, lirePlannings } from './routes/planning.mjs';
 import { DEPOT_PIECE, TAILLE_DEPOT, deposerPiece, RACINE_IDEES, ecrireIdees, lireIdees, resumeIdees } from './routes/idees.mjs';
+import { RACINE_CERVEAU, ecrireCerveau, lireCerveau } from './routes/cerveau.mjs';
 import { listerAgents, listerCasquettes, listerDomaines, listerOutils, listerProjets } from '../lib/registre.mjs';
 import { lancerClaudeAsync, listerRoutines } from '../lib/routines.mjs';
 import { associer, enregistrerJeton, envoyerTelegram, telegramConfigure, telegramExiste } from '../lib/telegram.mjs';
@@ -64,7 +66,7 @@ import { MODELES as MODELES_MINIATURE, creerMiniature, variantes as variantesMin
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ICI, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
-const FICHIERS = new Set(['/index.html', '/style.css', '/idees.js', '/planning.js', '/app.js', '/icone.svg', '/polices/plus-jakarta-sans.woff2']);
+const FICHIERS = new Set(['/index.html', '/style.css', '/cerveau.css', '/idees.js', '/planning.js', '/cerveau.js', '/cerveau-scene.js', '/vendor/three.min.js', '/app.js', '/icone.svg', '/polices/plus-jakarta-sans.woff2']);
 const COULEUR = /^#[0-9a-fA-F]{6}$/;
 
 const { opt } = lireArgs(process.argv.slice(2));
@@ -384,6 +386,7 @@ async function api(req, res, url) {
     if (chemin === '/api/etat') return repondre(res, 200, etatGeneral());
     if (chemin.startsWith(RACINE_IDEES)) { const r = lireIdees(brain, chemin, url.searchParams); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
     if (chemin.startsWith(RACINE_PLANNING)) { const r = lirePlannings(brain, chemin, url.searchParams); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
+    if (chemin.startsWith(RACINE_CERVEAU)) { const r = lireCerveau(brain, chemin, url.searchParams); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
     if (chemin === '/api/tables') return repondre(res, 200, tables(brain));
     if (chemin === '/api/table') {
       const nom = url.searchParams.get('nom') || '';
@@ -527,6 +530,7 @@ async function api(req, res, url) {
   const corps = await lireJsonCorps(req);
   if (chemin.startsWith(RACINE_IDEES)) { const r = await ecrireIdees(brain, chemin, corps); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
   if (chemin.startsWith(RACINE_PLANNING)) { const r = await ecrirePlannings(brain, chemin, corps); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
+  if (chemin.startsWith(RACINE_CERVEAU)) { const r = ecrireCerveau(brain, chemin, corps); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
   if (chemin === '/api/demande') {
     const texte = String(corps.texte || '').trim();
     if (!texte) throw new ErreurBrain('Le message est vide.');

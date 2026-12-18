@@ -156,6 +156,8 @@
   let capture = null;
   // La vue par mois de l'agenda (apportée par planning.js).
   let agendaMois = null;
+  // Le cerveau (apporté par cerveau.js) : le voyage en 3D dans les fichiers du Brain.
+  let cerveau = null;
   const replies = () => { const l = garde.lire('menu-replie', []); return Array.isArray(l) ? l : []; };
   const scene = () => document.getElementById('scene');
 
@@ -274,6 +276,7 @@
     });
     const prenom = g && g.prenom && !/^à remplir$/i.test(g.prenom) ? g.prenom : '';
     haut.replaceChildren(onglets, h('div', { class: 'haut-actions' },
+      cerveau ? h('button', { class: 'haut-rond raccourci-cerveau', type: 'button', title: 'Second cerveau : explorer ton Brain en 3D', 'aria-label': 'Ouvrir le second cerveau', onclick: () => cerveau.ouvrir() }, cerveau.icone(true)) : null,
       capture ? h('button', { class: 'haut-rond', type: 'button', title: 'Noter une idée (Ctrl+I)', 'aria-label': 'Noter une idée', onclick: () => capture.ouvrir() }, icone('idee')) : null,
       h('button', { class: 'haut-rond', type: 'button', title: 'Aller à…', 'aria-label': 'Aller à un espace', onclick: ouvrirPalette }, icone('loupe')),
       h('button', { class: 'haut-rond vif micro-tel', type: 'button', title: `Parler à ${(g && g.assistant) || 'ton assistant'}`, 'aria-label': `Parler à ${(g && g.assistant) || 'ton assistant'}`, 'aria-current': etat.onglet === 'parler' ? 'page' : null, onclick: () => aller('parler') }, icone('micro')),
@@ -3278,8 +3281,8 @@
   const PAGES = { projets: pageProjets, life: pageAVenir, skools: pageAVenir, coaching: pageAVenir, aujourdhui: pageAujourdhui, agenda: pageAgenda, contacts: pageContacts, webinaires: pageWebinaires, mails: pageMails, dirigeant: pageDirigeant, parler: pageAujourdhui, taches: pageTaches, croissance: pageCroissance, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, confiance: pageConfiance, packs: pagePacks, h24: page24h, maj: pageMaj, reglages: pageReglages };
   // Les modules chargés avant ce fichier (idees.js) apportent leurs pages et le sous-menu de leur espace.
   for (const module of window.BrainModules || []) {
-    const m = module({ h, appel, bulle, entete, scene, etat, aller, rafraichir, colonnes, jourLisible, icone });
-    Object.assign(PAGES, m.pages || {}); Object.assign(SOUS_MENUS, m.sousMenus || {}); if (m.capture) capture = m.capture; if (m.agendaMois) agendaMois = m.agendaMois;
+    const m = module({ h, appel, bulle, entete, scene, etat, aller, rafraichir, colonnes, jourLisible, icone, prose });
+    Object.assign(PAGES, m.pages || {}); Object.assign(SOUS_MENUS, m.sousMenus || {}); if (m.capture) capture = m.capture; if (m.agendaMois) agendaMois = m.agendaMois; if (m.cerveau) cerveau = m.cerveau;
   }
 
   // ---------- Départ ----------
@@ -3287,6 +3290,7 @@
   else {
     dessinerBarre();
     if (capture) document.body.append(h('button', { class: 'capture-flottante', type: 'button', title: 'Noter une idée', 'aria-label': 'Noter une idée', onclick: () => capture.ouvrir() }, icone('idee')));
+    if (cerveau) document.body.append(h('button', { class: 'cerveau-flottant', type: 'button', title: 'Second cerveau', 'aria-label': 'Ouvrir le second cerveau', onclick: () => cerveau.ouvrir() }, cerveau.icone(true)));
     rafraichir().then(() => { const voulu = location.hash.slice(1); return aller(garde.lire('apres-maj', null) ? 'maj' : PAGES[voulu] ? voulu : 'aujourdhui', true); }).catch((e) => { if (document.getElementById('scene')) scene().replaceChildren(h('div', { class: 'carte' }, h('h2', null, 'Un souci'), h('p', null, e.message))); });
     // Les nouvelles notifications arrivent sans recharger la page.
     setInterval(() => { if (document.visibilityState === 'visible' && etat.onglet === 'aujourdhui') pageAujourdhui().catch(() => {}); }, 60000);

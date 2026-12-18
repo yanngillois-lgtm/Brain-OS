@@ -1,0 +1,148 @@
+/* Brain OS — le cerveau : le raccourci animé et le voyage en 3D plein écran.
+   La vue reste sombre dans les deux modes (c'est un ciel de nuit) ; seule l'icône du raccourci suit le mode clair. */
+:root { --sc-1: #818cf8; --sc-2: #e879f9; --sc-3: #22d3ee; --sc-lueur: rgba(167, 139, 250, 0.55); }
+:root[data-mode="clair"] { --sc-1: #4f46e5; --sc-2: #c026d3; --sc-3: #0891b2; --sc-lueur: rgba(79, 70, 229, 0.25); }
+
+/* ---------- Le raccourci ---------- */
+.cerveau-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.cerveau-defs .c1 { stop-color: var(--sc-1); }
+.cerveau-defs .c2 { stop-color: var(--sc-2); }
+.cerveau-defs .c3 { stop-color: var(--sc-3); }
+.cerveau-icone { overflow: visible; transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); animation: cerveau-lueur 3.2s ease-in-out infinite; }
+.haut-rond.raccourci-cerveau svg { width: 21px; height: 21px; }
+.raccourci-cerveau:hover .cerveau-icone, .raccourci-cerveau:focus-visible .cerveau-icone, .cerveau-flottant:hover .cerveau-icone { transform: scale(1.14) rotate(-4deg); }
+@keyframes cerveau-lueur {
+  0%, 100% { filter: drop-shadow(0 0 1px var(--sc-lueur)); }
+  50% { filter: drop-shadow(0 0 6px var(--sc-lueur)); }
+}
+/* Sur téléphone le menu du haut n'existe pas : le raccourci flotte au-dessus du bouton des idées. */
+.cerveau-flottant { display: none; position: fixed; right: 16px; bottom: calc(186px + env(safe-area-inset-bottom, 0px)); z-index: 6; width: 52px; height: 52px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 50%; place-items: center; background: #0b0b1e; cursor: pointer; box-shadow: 0 10px 28px rgba(79, 70, 229, 0.35); --sc-1: #818cf8; --sc-2: #e879f9; --sc-3: #22d3ee; }
+.cerveau-flottant svg { width: 26px; height: 26px; }
+@media (max-width: 920px) { .cerveau-flottant { display: grid; } }
+body.cerveau-ouvert { overflow: hidden; }
+body.cerveau-ouvert .cerveau-flottant, body.cerveau-ouvert .capture-flottante { display: none; }
+
+/* ---------- Le voyage plein écran ---------- */
+.cerveau { position: fixed; inset: 0; z-index: 50; overflow: hidden; background: #03030a; color: #fff; font-size: 14px; animation: cerveau-entree 0.6s ease-out; }
+@keyframes cerveau-entree { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+.cerveau-lueur { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(99, 102, 241, 0.22), transparent 65%); }
+.cerveau-espace { position: absolute; inset: 0; touch-action: none; }
+.cerveau-toile { display: block; cursor: grab; }
+.cerveau-toile.vise { cursor: pointer; }
+.cerveau-attente, .cerveau-sans-3d { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; max-width: 34ch; text-align: center; color: rgba(255, 255, 255, 0.8); pointer-events: none; }
+.cerveau-infobulle { position: absolute; z-index: 2; max-width: 16rem; transform: translate(-50%, -100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 10px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px; background: rgba(0, 0, 0, 0.85); font-size: 12px; font-weight: 600; pointer-events: none; }
+.cerveau svg { width: 16px; height: 16px; flex: none; }
+.cerveau button { font: inherit; color: inherit; cursor: pointer; }
+.cerveau button:focus-visible, .cerveau-champ:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 2px; }
+.cerveau [hidden] { display: none !important; }
+
+.cerveau-tete { position: absolute; inset: 0 0 auto 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 22px 24px 40px; background: linear-gradient(to bottom, rgba(0, 0, 0, 0.85), transparent); pointer-events: none; }
+.cerveau-titre h2 { margin: 4px 0 0; font-size: clamp(19px, 2.4vw, 24px); font-weight: 700; letter-spacing: -0.01em; }
+.cerveau-surtitre { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; background: none; font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(255, 255, 255, 0.72); text-align: left; }
+.cerveau-titre .cerveau-surtitre { letter-spacing: 0.3em; color: #c7d2fe; }
+.cerveau-surtitre.vers-zone:hover { color: #fff; }
+.cerveau-compte { margin: 4px 0 0; color: rgba(255, 255, 255, 0.8); }
+.cerveau-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; pointer-events: auto; }
+.cerveau-verre, .cerveau-plein { display: flex; align-items: center; gap: 6px; min-height: 38px; padding: 8px 13px; border-radius: 999px; }
+.cerveau-verre { border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.cerveau-verre:hover { background: rgba(255, 255, 255, 0.1); }
+.cerveau-plein { border: 0; padding-inline: 16px; background: #4f46e5; font-weight: 600; box-shadow: 0 10px 24px rgba(79, 70, 229, 0.3); }
+.cerveau-plein:hover { background: #6366f1; }
+.cerveau-chercher { position: relative; }
+.cerveau-recherche { width: 210px; border-radius: 999px; padding-inline: 14px; }
+.cerveau-trouves { position: absolute; right: 0; top: calc(100% + 6px); width: min(360px, 86vw); max-height: 50vh; overflow-y: auto; padding: 6px; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 14px; background: rgba(6, 6, 18, 0.96); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6); }
+
+.cerveau-champ { width: 100%; min-height: 38px; padding: 8px 12px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 12px; background: rgba(0, 0, 0, 0.55); color: #fff; font: inherit; color-scheme: dark; }
+.cerveau-champ::placeholder { color: rgba(255, 255, 255, 0.5); }
+select.cerveau-champ option, select.cerveau-champ optgroup { background: #0b0b1e; color: #fff; }
+.cerveau-texte-long { min-height: min(52vh, 520px); resize: vertical; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; line-height: 1.55; }
+.cerveau-texte-moyen { min-height: 130px; resize: vertical; line-height: 1.5; }
+
+/* La barre des lobes et des zones, en bas tant que rien n'est choisi. */
+.cerveau-bas { position: absolute; inset: auto 0 0 0; z-index: 3; }
+.cerveau-rail { padding: 40px 12px calc(16px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to top, rgba(0, 0, 0, 0.9), transparent); animation: cerveau-monte 0.6s ease-out 1.2s backwards; }
+@keyframes cerveau-monte { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+.cerveau-aide { margin: 0 0 12px; text-align: center; color: rgba(255, 255, 255, 0.85); }
+.cerveau-lobes, .cerveau-zones { display: flex; gap: 7px; max-width: 1100px; margin: 0 auto 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.cerveau-lobes::-webkit-scrollbar, .cerveau-zones::-webkit-scrollbar { display: none; }
+.cerveau-lobe, .cerveau-zone { flex: none; display: flex; align-items: center; gap: 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.15); background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.cerveau-lobe { padding: 6px 12px; font-size: 12px; font-weight: 700; color: rgba(255, 255, 255, 0.72); }
+.cerveau-lobe:hover { color: #fff; }
+.cerveau-lobe[aria-selected="true"] { color: #fff; background: rgba(255, 255, 255, 0.15); border-color: var(--c); box-shadow: 0 0 16px -4px var(--c); }
+.cerveau-zone { padding: 8px 13px; border-color: rgba(255, 255, 255, 0.2); transition: transform 0.2s, border-color 0.2s; }
+.cerveau-zone:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.4); }
+.cerveau-nombre { color: rgba(255, 255, 255, 0.62); font-weight: 500; }
+.cerveau-point { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.cerveau-point.brille { box-shadow: 0 0 10px var(--c); }
+@media (min-width: 640px) { .cerveau-lobes, .cerveau-zones { justify-content: center; flex-wrap: wrap; overflow: visible; } }
+
+/* Le panneau d'une zone ou d'un neurone : à droite sur grand écran, en bas sur téléphone. */
+.cerveau-bas.panneau { inset: auto 12px calc(12px + env(safe-area-inset-bottom, 0px)) 12px; }
+.cerveau-panneau { position: relative; max-height: 52vh; overflow-y: auto; padding: 20px; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 18px; background: rgba(4, 4, 14, 0.84); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); animation: cerveau-monte 0.3s ease-out; }
+@media (min-width: 1024px) {
+  .cerveau-bas.panneau { inset: 128px 24px 24px auto; width: 400px; }
+  .cerveau-panneau { max-height: 100%; }
+}
+.cerveau-panneau-fermer { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: rgba(255, 255, 255, 0.8); }
+.cerveau-panneau-fermer:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.cerveau-fiche { display: grid; gap: 12px; min-width: 0; }
+.cerveau-fiche h3 { margin: 0; padding-right: 28px; font-size: 18px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.cerveau-texte { margin: 0; color: rgba(255, 255, 255, 0.86); line-height: 1.5; }
+.cerveau-vide { margin: 0; color: rgba(255, 255, 255, 0.66); font-size: 13px; }
+.cerveau-chemin { margin: 0; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 11.5px; color: #a5b4fc; overflow-wrap: anywhere; }
+.cerveau-liste { display: grid; gap: 2px; max-height: 210px; overflow-y: auto; padding-right: 4px; }
+.cerveau-ligne { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 8px 10px; border: 0; border-radius: 9px; background: none; color: rgba(255, 255, 255, 0.84); text-align: left; }
+.cerveau-ligne:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
+.cerveau-ligne-titre { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cerveau-ligne-detail { flex: 0 1 45%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: rgba(255, 255, 255, 0.5); }
+.cerveau-puces { display: flex; flex-wrap: wrap; gap: 6px; }
+.cerveau-puce { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 999px; background: none; font-size: 12px; color: rgba(255, 255, 255, 0.8); }
+.cerveau-puce:hover { border-color: rgba(255, 255, 255, 0.4); color: #fff; }
+.cerveau-puce.tirets { border-style: dashed; border-color: rgba(255, 255, 255, 0.3); }
+.cerveau-puce svg { width: 12px; height: 12px; }
+.cerveau-etiquette { padding: 2px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); font-size: 11.5px; color: rgba(255, 255, 255, 0.78); }
+.cerveau-contenu { max-height: 240px; overflow-y: auto; padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); line-height: 1.55; overflow-wrap: anywhere; }
+.cerveau-contenu .prose > :first-child { margin-top: 0; }
+.cerveau-contenu .prose > :last-child { margin-bottom: 0; }
+.cerveau-contenu h3 { margin: 12px 0 4px; font-size: 14px; }
+.cerveau-contenu p, .cerveau-contenu ul { margin: 6px 0; color: rgba(255, 255, 255, 0.9); }
+.cerveau-contenu ul { padding-left: 18px; }
+.cerveau-boutons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cerveau-bouton { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 9px 15px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 12px; background: transparent; font-weight: 600; }
+.cerveau-bouton:hover { background: rgba(255, 255, 255, 0.07); }
+.cerveau-bouton.plein { border: 0; background: #4f46e5; }
+.cerveau-bouton.plein:hover { background: #4338ca; }
+.cerveau-bouton.danger { border: 0; background: #be123c; }
+.cerveau-bouton.danger:hover { background: #9f1239; }
+.cerveau-bouton:disabled { opacity: 0.5; cursor: default; }
+
+/* Les fenêtres : modifier, créer, confirmer. */
+.cerveau-voile { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 14px; background: rgba(2, 2, 10, 0.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.cerveau-fenetre { width: min(520px, 100%); max-height: calc(100dvh - 28px); overflow-y: auto; padding: 20px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 20px; background: #0a0a1c; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7); animation: cerveau-monte 0.25s ease-out; }
+.cerveau-fenetre.large { width: min(860px, 100%); }
+.cerveau-fenetre-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.cerveau-fenetre-tete h3 { margin: 0; font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
+.cerveau-fenetre-tete .cerveau-verre { padding: 8px; min-width: 38px; justify-content: center; }
+.cerveau-formulaire { display: grid; gap: 14px; min-width: 0; }
+.cerveau-etiquette-champ { display: grid; gap: 6px; min-width: 0; }
+.cerveau-etiquette-champ > span:first-child { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255, 255, 255, 0.7); }
+.cerveau-aide-champ { margin: 0; font-size: 12.5px; color: rgba(255, 255, 255, 0.62); line-height: 1.45; }
+
+@media (max-width: 720px) {
+  .cerveau-tete { padding: 14px 14px 30px; }
+  .cerveau-compte { font-size: 12.5px; }
+  .cerveau-actions { width: 100%; justify-content: flex-start; }
+  .cerveau-chercher { flex: 1 1 120px; }
+  .cerveau-recherche { width: 100%; }
+  .cerveau-verre span, .cerveau-plein span { display: none; }
+  .cerveau-plein { padding-inline: 13px; }
+  .cerveau-trouves { left: 0; right: auto; }
+  .cerveau-aide { display: none; }
+  .cerveau-panneau { max-height: 48vh; padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cerveau, .cerveau-rail, .cerveau-panneau, .cerveau-fenetre, .cerveau-icone { animation: none; transition: none; }
+  .cerveau-zone, .cerveau-zone:hover, .raccourci-cerveau:hover .cerveau-icone, .cerveau-flottant:hover .cerveau-icone { transition: none; transform: none; }
+}
+
+.cerveau-fiche > .cerveau-surtitre:first-child { padding-right: 30px; }
