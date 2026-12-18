@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 1.30.0 — 18 décembre 2026
+
+Le cerveau : la mémoire du Brain en 3D, à explorer et à modifier depuis l'interface.
+
+- **Bouton « cerveau »** : dans la barre du haut, et en bouton rond sur téléphone. Il ouvre une vue plein écran reprise de l'incubateur : le cerveau en particules, ses 6 lobes et ses 27 zones, les synapses et leurs influx. Chaque neurone est un fichier Markdown du Brain ; sa zone vient de son dossier, ou de la ligne `zone:` de son en-tête. Deux fichiers qui se citent (lien Markdown, chemin entre accents graves, `[[nom]]`) sont reliés.
+- **Lire, modifier, ajouter, retirer** : un neurone touché montre son fichier ; « Modifier » change le texte et la zone (un fichier changé entre-temps n'est pas écrasé). « Nouveau neurone » crée une note dans un dossier du Brain ; un agent, un projet ou une casquette passent par le moteur, pour que le registre suive. « Retirer » déplace le fichier dans `archives/cerveau/<date>/` après confirmation ; un agent part entier par le moteur. Les fichiers de structure (`domaine.md`, `role.md`, `memoire.md`, `decisions.md`…) ne se retirent pas.
+- **Tes propres zones** : en plus des 27 de l'incubateur, autant que tu veux, gardées dans `00_systeme/cerveau.json`.
+- **Garde-fous** : rien ne s'écrit hors du Brain (ni `..`, ni lien vers l'extérieur), jamais dans `00_systeme/moteur/`, `archives/`, les dossiers cachés ni les parties sensibles, qui ne sont pas non plus affichées. Le registre et `consentements.md` se lisent sans se modifier. Markdown seulement, 400 Ko au plus.
+- **Three.js embarqué** (`public/vendor/three.min.js`, licence MIT jointe, 520 Ko, chargé seulement à l'ouverture du cerveau) : rien ne vient d'internet, la règle `script-src 'self'` ne change pas. Sur téléphone et petites machines, la scène s'allège (pas de halo, moins de particules) ; avec « moins d'animations », elle ne bouge plus toute seule. Au-delà de 1 500 fichiers, seuls les 1 500 premiers sont affichés.
+- Non repris de l'incubateur : les sons, l'import Obsidian et les outils de prompts.
+
 ## 1.29.0 — 18 décembre 2026
 
 L'agenda vu de loin : le mois, et l'année en cycles.

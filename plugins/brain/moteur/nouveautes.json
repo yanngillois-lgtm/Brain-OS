@@ -1,5 +1,33 @@
 [
   {
+    "version": "1.30.0",
+    "date": "2026-12-18",
+    "resume": "Un bouton « cerveau » ouvre ton Brain en 3D : chaque fichier est un neurone que tu peux lire, modifier, ajouter ou ranger aux archives.",
+    "elements": [
+      {
+        "id": "cerveau-3d",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Un bouton « cerveau » en haut de l'interface (et un bouton rond sur téléphone) ouvre le voyage en 3D dans ton Brain : chaque fichier est un neurone, rangé dans l'une des 27 zones de l'incubateur (identité, offres, clients, contenu, agents IA…), et les fichiers qui se citent sont reliés.",
+        "actions": []
+      },
+      {
+        "id": "cerveau-modifier",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Touche un neurone pour lire son fichier, « Modifier » pour changer son texte ou sa zone, « Nouveau neurone » pour ajouter une note, un agent, un projet ou une casquette. « Retirer » range le fichier dans archives/ après ta confirmation : rien n'est jamais effacé.",
+        "actions": []
+      },
+      {
+        "id": "cerveau-zones",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Tu peux ajouter tes propres zones au cerveau, autant que tu veux, et les retirer. Les parties sensibles de ton Brain et le moteur n'y apparaissent jamais.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.29.0",
     "date": "2026-12-18",
     "resume": "Ton agenda se regarde mois par mois, et tu dessines ton année dans un planning stratégique que tu peux envoyer dans Google Agenda.",
