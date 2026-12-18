@@ -146,3 +146,45 @@ select.cerveau-champ option, select.cerveau-champ optgroup { background: #0b0b1e
 }
 
 .cerveau-fiche > .cerveau-surtitre:first-child { padding-right: 30px; }
+
+/* ---------- L'emplacement d'un fichier : le fil d'Ariane et la vue d'un dossier ---------- */
+.cerveau-emplacement { display: grid; gap: 8px; padding: 12px; border: 1px solid rgba(165, 180, 252, 0.22); border-radius: 12px; background: rgba(99, 102, 241, 0.08); min-width: 0; }
+.cerveau-fil { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; min-width: 0; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12px; }
+.cerveau-etage { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 3px 7px; border: 0; border-radius: 7px; background: rgba(255, 255, 255, 0.06); color: #c7d2fe; font: inherit; overflow-wrap: anywhere; text-align: left; }
+button.cerveau-etage:hover { background: rgba(165, 180, 252, 0.25); color: #fff; }
+.cerveau-etage.fichier { background: none; color: #fff; font-weight: 700; }
+.cerveau-etage svg, .cerveau-ligne > svg { flex: none; width: 14px; height: 14px; }
+.cerveau-ligne > svg { color: #a5b4fc; }
+.cerveau-etage-fleche { color: rgba(255, 255, 255, 0.45); }
+.cerveau-bouton.petit { min-height: 32px; padding: 6px 11px; font-size: 12px; }
+.cerveau-puce .cerveau-nombre { opacity: 0.7; }
+
+/* ---------- L'atelier : la fenêtre de modification, grande et centrée par-dessus le cerveau ---------- */
+.cerveau-fenetre.atelier { display: flex; flex-direction: column; width: min(1280px, 100%); height: calc(100dvh - 28px); max-height: 940px; overflow: hidden; padding: 22px 24px; }
+.cerveau-fenetre.atelier .cerveau-fenetre-tete h3 { font-size: 20px; }
+.cerveau-atelier { flex: 1 1 auto; display: flex; flex-direction: column; gap: 14px; min-height: 0; min-width: 0; }
+.cerveau-atelier-haut { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; }
+.cerveau-atelier-haut .cerveau-fil { flex: 1 1 320px; }
+.cerveau-atelier-reglages { display: flex; align-items: flex-end; gap: 12px; flex: 0 1 auto; min-width: 0; }
+.cerveau-atelier-reglages .cerveau-etiquette-champ { min-width: 220px; }
+.cerveau-onglets { display: none; gap: 4px; padding: 3px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 11px; }
+.cerveau-onglet { padding: 7px 12px; border: 0; border-radius: 8px; background: none; color: rgba(255, 255, 255, 0.75); font-size: 13px; font-weight: 600; }
+.cerveau-onglet[aria-pressed="true"] { background: rgba(99, 102, 241, 0.55); color: #fff; }
+.cerveau-atelier-corps { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; min-height: 0; }
+.cerveau-atelier-colonne { display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; }
+.cerveau-atelier-texte { flex: 1 1 auto; min-height: 0; width: 100%; resize: none; padding: 16px; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 14px; line-height: 1.65; }
+.cerveau-atelier-apercu { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; padding: 16px 18px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; background: rgba(255, 255, 255, 0.03); }
+.cerveau-atelier-bas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+.cerveau-atelier-notes { display: grid; gap: 3px; min-width: 0; flex: 1 1 260px; }
+.cerveau-atelier-etat { font-size: 12.5px; color: rgba(255, 255, 255, 0.7); }
+.cerveau-atelier-etat.attente { color: #fcd34d; }
+.cerveau-atelier-bas .cerveau-bouton { padding: 11px 20px; font-size: 14px; }
+@media (max-width: 900px) {
+  .cerveau-fenetre.atelier { height: calc(100dvh - 12px); max-height: none; padding: 14px; border-radius: 16px; }
+  .cerveau-onglets { display: flex; }
+  .cerveau-atelier-reglages { flex: 1 1 100%; justify-content: space-between; }
+  .cerveau-atelier-reglages .cerveau-etiquette-champ { min-width: 0; flex: 1 1 auto; }
+  .cerveau-atelier-corps { grid-template-columns: minmax(0, 1fr); }
+  .cerveau-atelier-corps[data-vue="ecrire"] .voir, .cerveau-atelier-corps[data-vue="voir"] .ecrire { display: none; }
+  .cerveau-atelier-notes .cerveau-aide-champ { display: none; }
+}

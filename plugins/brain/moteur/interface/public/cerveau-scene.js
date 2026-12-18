@@ -269,7 +269,7 @@ function bezier(a, c, b, t, vers) {
 
 /**
  * Crée la scène dans `conteneur`. `surChoix({ type: 'zone' | 'neurone' | 'fantome', id })` au clic, `surSurvol` au passage de la souris.
- * Rend { poser(donnees, suggestions), choisir(selection), liberer() }.
+ * Rend { poser(donnees, suggestions), choisir(selection), viser(zones), liberer() }.
  */
 export function creerScene(conteneur, lobes, surChoix, surSurvol = () => {}) {
   const bas = modeste();
@@ -564,9 +564,20 @@ export function creerScene(conteneur, lobes, surChoix, surSurvol = () => {}) {
   observe.observe(conteneur);
   mesurer();
 
+  /** Vole vers le milieu de plusieurs zones (un lobe entier), sans rien choisir. */
+  function viserZones(zones) {
+    choisir(null, true);
+    const bases = (zones || []).map((id) => parCle[`z:${id}`]).filter(Boolean).map((n) => n.base);
+    if (!bases.length) return;
+    cible.set(0, 0, 0); bases.forEach((b) => cible.add(b)); cible.multiplyScalar(0.9 / bases.length);
+    distanceVol = Math.min(distanceBase, 4.4);
+    vol = Math.max(vol, 80);
+  }
+
   return {
     poser,
     choisir,
+    viser: viserZones,
     liberer() {
       arrete = true;
       cancelAnimationFrame(image);

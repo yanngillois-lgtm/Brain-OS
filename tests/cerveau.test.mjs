@@ -135,6 +135,27 @@ test('ajouter : une note naît dans un dossier permis ; un agent, un projet, une
   assert.equal(k.cree, `${DOMAINE}/casquettes/jardinier/role.md`); assert.ok(la(k.cree));
 });
 
+test('ajouter dans un nouveau dossier : il naît sous un dossier permis, avec un nom simple, jamais un nom réservé au Brain', () => {
+  const dossier = `${DOMAINE}/departements/clients`;
+  const r = c.creerNeurone(BRAIN, { titre: 'Chantier Dupont', zone: 'clients', dossier, sous_dossier: 'Chantiers 2027 été' });
+  assert.equal(r.cree, `${dossier}/chantiers-2027-ete/chantier-dupont.md`); assert.equal(r.dossier_cree, `${dossier}/chantiers-2027-ete`);
+  assert.ok(la(r.cree)); assert.ok(fs.statSync(path.join(BRAIN, dossier, 'chantiers-2027-ete')).isDirectory());
+  const k = c.carte(BRAIN);
+  assert.equal(k.neurones.find((n) => n.id === r.cree).dossier, `${dossier}/chantiers-2027-ete`);
+  assert.ok(k.dossiers.includes(`${dossier}/chantiers-2027-ete`), 'le nouveau dossier est proposé ensuite');
+  assert.equal(k.brain, 'Mon Brain', 'la carte dit le nom du dossier du Brain, pas son chemin complet');
+  // Un deuxième neurone dans le même dossier : il existe déjà, rien n'est signalé comme créé.
+  const r2 = c.creerNeurone(BRAIN, { titre: 'Chantier Martin', zone: 'clients', dossier, sous_dossier: 'Chantiers 2027 été' });
+  assert.equal(r2.dossier_cree, undefined); assert.ok(la(r2.cree));
+  const avant = fs.readdirSync(path.join(BRAIN, dossier)).sort();
+  for (const mauvais of ['../dehors', 'a/b', 'a\\b', '..', 'agents', 'Missions', 'casquettes', 'archives', 'moteur', '***']) refuse(() => c.creerNeurone(BRAIN, { titre: 'Mal rangé', zone: 'autre', dossier, sous_dossier: mauvais }));
+  refuse(() => c.creerNeurone(BRAIN, { titre: 'Mal rangé', zone: 'autre', dossier: '00_systeme/moteur', sous_dossier: 'ici' }), /dossier/);
+  refuse(() => c.creerNeurone(BRAIN, { titre: 'Mal rangé', zone: 'autre', dossier: '01_domaines/vie-perso', sous_dossier: 'ici' }), /dossier/);
+  assert.deepEqual(fs.readdirSync(path.join(BRAIN, dossier)).sort(), avant, 'aucun refus n\'a créé de dossier');
+  assert.deepEqual(fs.readdirSync(DEHORS), ['ailleurs.md']);
+  for (const f of [r.cree, r2.cree]) c.archiverNeurone(BRAIN, f);
+});
+
 test('retirer : le fichier part dans archives/, rien n\'est effacé, la structure du Brain ne se retire pas', () => {
   const rel = `${DOMAINE}/departements/clients/objection-trop-cher.md`;
   const avant = lu(rel);

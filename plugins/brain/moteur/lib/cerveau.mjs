@@ -290,6 +290,7 @@ export function carte(brain) {
   const domaines = listerDomaines(brain).filter((d) => visible(d.chemin));
   return {
     lobes: LOBES, zones, liens_zones: LIENS_ZONES, neurones, liens, total, limite: LIMITE_NEURONES,
+    brain: path.basename(path.resolve(brain)),
     dossiers: dossiersDeNotes(brain),
     domaines: domaines.map((d) => ({ id: d.dossier, nom: d.nom })),
     casquettes: listerCasquettes(brain).filter((c) => visible(c.chemin)).map((c) => ({ id: c.id, nom: c.nom, domaine: c.domaine })),
@@ -354,6 +355,8 @@ export function ecrireNeurone(brain, rel, { contenu, empreinte: vue, zone } = {}
 }
 
 const propre = (v, max) => String(v ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
+/** Des noms de dossier que le moteur tient lui-même : on n'en crée pas à la main. */
+const DOSSIERS_RESERVES = new Set(['agents', 'missions', 'casquettes', 'archives', 'sauvegardes', 'moteur', 'node-modules']);
 function domaineOuvert(brain, id) {
   const d = listerDomaines(brain).find((x) => x.dossier === id);
   if (!d || !visible(d.chemin)) erreur('Entreprise inconnue.');
@@ -387,18 +390,26 @@ export function creerNeurone(brain, o = {}) {
   if (titre.length < 2) erreur('Donne un titre au neurone.');
   const zone = zones.find((x) => x.id === o.zone);
   if (!zone) erreur('Choisis la zone du cerveau où ranger ce neurone.');
-  const dossier = String(o.dossier || '');
-  if (!dossiersDeNotes(brain).includes(dossier)) erreur('Choisis un dossier du Brain où poser ce neurone.');
+  const parent = String(o.dossier || '');
+  if (!dossiersDeNotes(brain).includes(parent)) erreur('Choisis un dossier du Brain où poser ce neurone.');
+  // Un nouveau sous-dossier, si la personne en demande un : un seul niveau, sous un dossier permis, jamais un nom réservé au moteur.
+  const voulu = propre(o.sous_dossier, 60);
+  const nouveau = voulu ? slug(voulu) : '';
+  if (voulu && (nouveau === 'sans-nom' || /[\/\\]/.test(voulu))) erreur('Donne un nom simple au nouveau dossier (des lettres ou des chiffres, sans « / »).');
+  if (DOSSIERS_RESERVES.has(nouveau)) erreur(`Le nom « ${nouveau} » est réservé au Brain : choisis-en un autre pour ton dossier.`);
+  const dossier = nouveau ? `${parent}/${nouveau}` : parent;
   const nomFichier = slug(titre);
   if (nomFichier === 'sans-nom') erreur('Ce titre ne donne pas de nom de fichier : utilise des lettres ou des chiffres.');
   const rel = `${dossier}/${nomFichier}.md`;
   const abs = cheminSur(brain, rel, { ecriture: true });
   const corps = typeof o.contenu === 'string' ? o.contenu.replace(/\r\n/g, '\n').trim() : '';
   if (Buffer.byteLength(corps) > TAILLE_MAX || corps.includes('\0')) erreur('Ce texte est trop long ou illisible.');
+  const dossierCree = Boolean(nouveau) && !existe(path.dirname(abs));
   return avecVerrou(abs, () => {
     if (existe(abs)) erreur(`Un fichier « ${nomFichier}.md » existe déjà dans ce dossier : ouvre-le, ou change le titre.`);
+    if (nouveau) fs.mkdirSync(path.dirname(abs), { recursive: true });
     ecrireEntier(abs, `---\nzone: ${zone.id}\norigine: cerveau\ncree: ${dateLocale()}\n---\n\n# ${titre}\n\n${corps ? `${corps}\n` : ''}`);
-    return { cree: rel, genre };
+    return { cree: rel, genre, ...(dossierCree ? { dossier_cree: dossier } : {}) };
   });
 }
 

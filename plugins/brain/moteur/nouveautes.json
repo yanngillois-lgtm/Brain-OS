@@ -1,5 +1,40 @@
 [
   {
+    "version": "1.31.0",
+    "date": "2026-12-18",
+    "resume": "Le cerveau s'explore plus vite : un raccourci ouvre son lobe, chaque neurone montre où vit son fichier, et la modification se fait dans une grande fenêtre.",
+    "elements": [
+      {
+        "id": "cerveau-raccourcis",
+        "type": "amelioration",
+        "pack": "essentiel",
+        "titre": "Dans le cerveau, un clic sur un raccourci (Offre, Marketing…) ouvre directement ce lobe : la caméra y vole, et tu vois ses zones et tous ses neurones.",
+        "actions": []
+      },
+      {
+        "id": "cerveau-atelier",
+        "type": "amelioration",
+        "pack": "essentiel",
+        "titre": "« Modifier » ouvre maintenant une grande fenêtre centrée par-dessus le cerveau : ton texte à gauche, son aperçu à droite, et Ctrl + S pour enregistrer.",
+        "actions": []
+      },
+      {
+        "id": "cerveau-emplacement",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Chaque neurone montre l'emplacement de son fichier, dossier par dossier. Touche un dossier pour voir ce qu'il contient, comme dans l'explorateur.",
+        "actions": []
+      },
+      {
+        "id": "cerveau-dossiers",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "En ajoutant un neurone, tu peux créer un nouveau dossier dans ton Brain pour le ranger.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.30.1",
     "date": "2026-12-18",
     "resume": "Le planning stratégique se découpe aussi par jour et par année.",
@@ -97,7 +132,7 @@
     "elements": [
       {
         "id": "voix-silence",
-        "type": "ameliore",
+        "type": "amelioration",
         "pack": "essentiel",
         "titre": "Parle à ton assistant sans rien toucher : il comprend que tu as fini quand tu te tais. Si la dictée du navigateur est bloquée, la fenêtre te le dit.",
         "actions": []
@@ -111,7 +146,7 @@
     "elements": [
       {
         "id": "voix-salut",
-        "type": "ameliore",
+        "type": "amelioration",
         "pack": "essentiel",
         "titre": "À l'ouverture de la fenêtre vocale, ton assistant te dit bonjour puis t'écoute. Si le micro ou la dictée ne marche pas, la fenêtre te dit pourquoi.",
         "actions": []
@@ -139,7 +174,7 @@
     "elements": [
       {
         "id": "micro-dans-le-rond",
-        "type": "ameliore",
+        "type": "amelioration",
         "pack": "essentiel",
         "titre": "Pour parler à ton assistant, clique sur le rond à côté de son nom, en haut du menu de gauche. Le haut à droite est allégé.",
         "actions": []
@@ -153,14 +188,14 @@
     "elements": [
       {
         "id": "ideas-skill",
-        "type": "ameliore",
+        "type": "amelioration",
         "pack": "essentiel",
         "titre": "Le skill des idées connaît les catégories, la boîte « à trier », les sous-idées et les pièces jointes : « j'ai une idée… » la range et la rattache, « trie mes idées » vide la boîte, « où en sont mes idées ? » fait le point.",
         "actions": []
       },
       {
         "id": "ideas-voix-telephone",
-        "type": "ameliore",
+        "type": "amelioration",
         "pack": "essentiel",
         "titre": "À la voix et depuis le téléphone, ton assistant peut lire, noter et ranger tes idées. Joindre un fichier ou détacher une pièce reste à l'ordinateur.",
         "actions": []
@@ -256,7 +291,7 @@
       },
       {
         "id": "ideas-en-contenu",
-        "type": "ameliore",
+        "type": "amelioration",
         "pack": "essentiel",
         "titre": "Une idée peut devenir une idée de contenu : elle passe dans la banque de contenus de l'entreprise choisie.",
         "actions": []
@@ -746,7 +781,7 @@
       },
       {
         "id": "studio-validation",
-        "type": "ameliore",
+        "type": "amelioration",
         "pack": "essentiel",
         "titre": "L'approbation d'un contenu porte maintenant sur le fichier exact que tu as vu : si la vidéo change ensuite, l'accord tombe.",
         "actions": []

@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 1.31.0 — 18 décembre 2026
+
+Le cerveau : explorer plus vite, modifier à l'aise.
+
+- **Les raccourcis ouvrent leur lobe** : un clic sur « Offre », « Marketing »… fait voler la caméra vers ce lobe et ouvre son panneau, avec ses zones et tous ses neurones. Avant, le clic changeait seulement la rangée de zones.
+- **L'atelier de modification** : « Modifier » ouvre une grande fenêtre centrée par-dessus le cerveau (jusqu'à 1 280 px de large, toute la hauteur). Le texte Markdown à gauche, l'aperçu à droite, mis à jour pendant la frappe ; le nombre de mots et l'état « modifications non enregistrées » en bas ; Ctrl + S enregistre. Sur téléphone, deux onglets « Écrire / Aperçu ».
+- **L'emplacement du fichier** : chaque neurone affiche son chemin, étage par étage, avec « Voir le dossier » et « Copier le chemin ». Un dossier touché ouvre sa vue : ses sous-dossiers, ses fichiers, et « Ajouter un neurone ici » quand le dossier accepte des notes.
+- **Créer un dossier en ajoutant un neurone** : le champ « Nouveau sous-dossier » crée un dossier (un seul niveau, nom nettoyé) dans le dossier choisi. Toujours sous un dossier permis ; les noms que le Brain tient lui-même (`agents`, `missions`, `casquettes`, `archives`…) sont refusés.
+
 ## 1.30.1 — 18 décembre 2026
 
 Le planning stratégique, du jour à l'année.
