@@ -1,5 +1,26 @@
 [
   {
+    "version": "1.32.0",
+    "date": "2026-12-18",
+    "resume": "Le cerveau se filtre par entreprise, et la fenêtre de modification prend toute la page.",
+    "elements": [
+      {
+        "id": "cerveau-filtre-entreprise",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Dans le cerveau, un menu « Toutes les entreprises » te laisse n'en regarder qu'une : ses neurones, plus ceux qui servent à toutes (ton profil, tes règles, le partage). Ton choix est gardé pour la prochaine fois.",
+        "actions": []
+      },
+      {
+        "id": "cerveau-atelier-plein-ecran",
+        "type": "amelioration",
+        "pack": "essentiel",
+        "titre": "La fenêtre « Modifier » prend maintenant toute la page, centrée, quelle que soit la taille de ton écran.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.31.0",
     "date": "2026-12-18",
     "resume": "Le cerveau s'explore plus vite : un raccourci ouvre son lobe, chaque neurone montre où vit son fichier, et la modification se fait dans une grande fenêtre.",

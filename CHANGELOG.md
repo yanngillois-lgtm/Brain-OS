@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 1.32.0 — 18 décembre 2026
+
+Le cerveau : une entreprise à la fois, et un atelier vraiment plein écran.
+
+- **Filtre par entreprise** : dès que le Brain compte deux entreprises, un menu en haut du cerveau permet d'en choisir une. La vue, les compteurs, la recherche, les dossiers et la scène 3D ne montrent alors que ses neurones, plus ceux qui sont communs à toutes (tout ce qui n'est pas dans `01_domaines/<entreprise>/` : profil, règles, partage, journal). Chaque neurone porte une étiquette avec son entreprise, ou « Commun à toutes les entreprises ». Le choix est gardé dans le navigateur ; un nouvel agent, projet ou casquette se crée par défaut dans l'entreprise filtrée.
+- **Atelier plein écran** : la fenêtre « Modifier » était limitée à 1 280 × 940 px, donc petite sur un grand écran. Elle est maintenant posée à 16 px de chaque bord de la page (6 px sur téléphone), donc centrée et pleine quelle que soit la taille de l'écran.
+
 ## 1.31.0 — 18 décembre 2026
 
 Le cerveau : explorer plus vite, modifier à l'aise.

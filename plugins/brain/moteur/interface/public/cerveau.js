@@ -28,9 +28,28 @@
     const trace = (nom) => svg('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, svg('path', { d: TRACES[nom] }));
 
     // ---------- L'état de la vue ----------
-    let racine = null; let d = null; let sel = null; let scene3d = null; let lobeOuvert = null; let retourFocus = null; let jeton = 0;
+    let racine = null; let d = null; let brut = null; let filtre = '';
+    try { filtre = localStorage.getItem('brain.cerveau.entreprise') || ''; } catch { /* pas de mémoire locale : on montre tout */ } let sel = null; let scene3d = null; let lobeOuvert = null; let retourFocus = null; let jeton = 0;
     const fenetres = [];
     const NOM_GENRE = { agent: 'Agent', casquette: 'Casquette', projet: 'Projet', entreprise: 'Entreprise', memoire: 'Mémoire', decisions: 'Décisions', note: 'Note' };
+    // ---------- Le filtre par entreprise ----------
+    /** L'entreprise d'un fichier, d'après son dossier ; vide pour ce qui sert à toutes (profil, règles, partage, journal…). */
+    const entrepriseDe = (id) => { const m = /^01_domaines\/([^/]+)\//.exec(id); return m ? m[1] : ''; };
+    /** La carte telle qu'on la regarde : tout le Brain, ou une seule entreprise avec ce qui est commun à toutes. */
+    function vue(carte) {
+      if (!filtre || !carte.domaines.some((x) => x.id === filtre)) return carte;
+      const garde = (id) => { const e = entrepriseDe(id); return !e || e === filtre; };
+      const neurones = carte.neurones.filter((n) => garde(n.id)); const ids = new Set(neurones.map((n) => n.id));
+      return { ...carte, neurones, liens: carte.liens.filter(([a, b]) => ids.has(a) && ids.has(b)), dossiers: carte.dossiers.filter((x) => garde(`${x}/`)) };
+    }
+    function filtrer(id) {
+      filtre = id;
+      try { if (id) localStorage.setItem('brain.cerveau.entreprise', id); else localStorage.removeItem('brain.cerveau.entreprise'); } catch { /* le choix vaudra pour cette visite */ }
+      d = vue(brut);
+      if (sel && (sel.type === 'dossier' ? entrepriseDe(`${sel.id}/`) && entrepriseDe(`${sel.id}/`) !== filtre && filtre : !existeEncore(sel))) sel = null;
+      if (scene3d) { scene3d.poser(d, suggestions()); montrer(); }
+      dessiner();
+    }
     const zoneDe = (id) => d.zones.find((z) => z.id === id) || d.zones.find((z) => z.id === 'autre') || d.zones[0];
     const neuroneDe = (id) => d.neurones.find((n) => n.id === id);
     const deLaZone = (id) => d.neurones.filter((n) => zoneDe(n.zone).id === id);
@@ -59,7 +78,7 @@
       document.addEventListener('keydown', surTouche, true);
       const moi = (jeton += 1);
       try {
-        d = await appel('/api/v1/cerveau');
+        brut = await appel('/api/v1/cerveau'); d = vue(brut);
         if (!racine || moi !== jeton) return;
         lobeOuvert = lobeOuvert && d.lobes.some((l) => l.id === lobeOuvert) ? lobeOuvert : d.lobes[0].id;
         dessiner();
@@ -93,7 +112,7 @@
       else fermer();
     }
     async function recharger() {
-      d = await appel('/api/v1/cerveau');
+      brut = await appel('/api/v1/cerveau'); d = vue(brut);
       if (!racine) return;
       if (sel && !existeEncore(sel)) sel = null;
       if (scene3d) { scene3d.poser(d, suggestions()); montrer(); }
@@ -134,6 +153,10 @@
       if (!racine || !d) return;
       const actives = new Set(d.neurones.map((n) => zoneDe(n.zone).id)).size;
       const connexions = d.liens.length + d.liens_zones.length + d.neurones.length;
+      const choisie = filtre && brut.domaines.find((x) => x.id === filtre);
+      const communs = choisie ? d.neurones.filter((n) => !entrepriseDe(n.id)).length : 0;
+      const entreprises = brut.domaines.length > 1 ? choix('Voir une seule entreprise', [['', 'Toutes les entreprises'], ...brut.domaines.map((x) => [x.id, x.nom])], choisie ? filtre : '') : null;
+      if (entreprises) { entreprises.classList.add('cerveau-filtre'); entreprises.classList.toggle('actif', Boolean(choisie)); entreprises.addEventListener('change', () => filtrer(entreprises.value)); }
       const recherche = h('input', { class: 'cerveau-champ cerveau-recherche', type: 'search', placeholder: 'Chercher un neurone…', 'aria-label': 'Chercher un neurone', maxlength: '80' });
       const trouves = h('div', { class: 'cerveau-trouves', hidden: true });
       recherche.addEventListener('input', () => {
@@ -147,8 +170,10 @@
           h('p', { class: 'cerveau-surtitre' }, iconeCerveau(false), 'Second cerveau'),
           h('h2', null, 'Voyage dans ton Brain'),
           h('p', { class: 'cerveau-compte' }, `${d.neurones.length} neurone${d.neurones.length > 1 ? 's' : ''} · ${connexions} connexion${connexions > 1 ? 's' : ''} · ${actives}/${d.zones.length} zones actives`),
-          d.total > d.neurones.length ? h('p', { class: 'cerveau-compte' }, `Ton Brain compte ${d.total} fichiers : les ${d.neurones.length} premiers sont affichés.`) : null),
+          choisie ? h('p', { class: 'cerveau-compte cerveau-filtre-dit' }, `${choisie.nom} seulement, avec ${communs} neurone${communs > 1 ? 's' : ''} commun${communs > 1 ? 's' : ''} à toutes tes entreprises.`) : null,
+          brut.total > brut.neurones.length ? h('p', { class: 'cerveau-compte' }, `Ton Brain compte ${brut.total} fichiers : les ${brut.neurones.length} premiers sont affichés.`) : null),
         h('div', { class: 'cerveau-actions' },
+          entreprises,
           h('div', { class: 'cerveau-chercher' }, recherche, trouves),
           h('button', { class: 'cerveau-verre', type: 'button', title: 'Ajouter une zone à toi', onclick: nouvelleZone }, trace('etincelle'), h('span', null, 'Zone')),
           h('button', { class: 'cerveau-plein', type: 'button', onclick: () => creation(contexte()) }, trace('plus'), h('span', null, 'Nouveau neurone')),
@@ -281,7 +306,7 @@
       return h('div', { class: 'cerveau-fiche' },
         h('button', { type: 'button', class: 'cerveau-surtitre vers-zone', onclick: () => choisir({ type: 'zone', id: z.id }) }, point(z.couleur), z.nom),
         h('h3', null, n.titre),
-        h('div', { class: 'cerveau-puces' }, h('span', { class: 'cerveau-etiquette' }, NOM_GENRE[n.genre] || 'Note'), n.modifie ? h('span', { class: 'cerveau-etiquette' }, `Modifié le ${ui.jourLisible(n.modifie)}`) : null, n.lecture_seule ? h('span', { class: 'cerveau-etiquette' }, 'Lecture seule') : null),
+        h('div', { class: 'cerveau-puces' }, h('span', { class: 'cerveau-etiquette' }, NOM_GENRE[n.genre] || 'Note'), h('span', { class: 'cerveau-etiquette' }, entrepriseDe(n.id) ? (brut.domaines.find((x) => x.id === entrepriseDe(n.id)) || { nom: entrepriseDe(n.id) }).nom : 'Commun à toutes les entreprises'), n.modifie ? h('span', { class: 'cerveau-etiquette' }, `Modifié le ${ui.jourLisible(n.modifie)}`) : null, n.lecture_seule ? h('span', { class: 'cerveau-etiquette' }, 'Lecture seule') : null),
         emplacement(n),
         corps,
         h('p', { class: 'cerveau-surtitre' }, `Connexions · ${liens.length}`),
@@ -403,7 +428,7 @@
           lire = () => ({ genre: 'note', titre: t.value, zone: z.value, dossier: dossier.value, ...(sousDossier.value.trim() ? { sous_dossier: sousDossier.value } : {}), contenu: c.value });
           return;
         }
-        const entreprise = choix('Entreprise', d.domaines.map((x) => [x.id, x.nom]));
+        const entreprise = choix('Entreprise', d.domaines.map((x) => [x.id, x.nom]), filtre && d.domaines.some((x) => x.id === filtre) ? filtre : undefined);
         const nom = h('input', { class: 'cerveau-champ', type: 'text', maxlength: '80', placeholder: genre.value === 'agent' ? 'Par exemple : veille-pubs' : 'Son nom', 'aria-label': 'Nom' });
         if (genre.value !== 'agent') {
           champs.replaceChildren(etiquetteChamp('Entreprise', entreprise), etiquetteChamp('Nom', nom), h('p', { class: 'cerveau-aide-champ' }, 'Créé par le moteur, avec ses fichiers et son inscription au registre.'));

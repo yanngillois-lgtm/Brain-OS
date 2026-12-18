@@ -160,7 +160,8 @@ button.cerveau-etage:hover { background: rgba(165, 180, 252, 0.25); color: #fff;
 .cerveau-puce .cerveau-nombre { opacity: 0.7; }
 
 /* ---------- L'atelier : la fenêtre de modification, grande et centrée par-dessus le cerveau ---------- */
-.cerveau-fenetre.atelier { display: flex; flex-direction: column; width: min(1280px, 100%); height: calc(100dvh - 28px); max-height: 940px; overflow: hidden; padding: 22px 24px; }
+/* Elle prend toute la page, à 16 px des bords : posée par rapport à l'écran, elle est centrée quelle que soit sa taille. */
+.cerveau-fenetre.atelier { position: fixed; inset: 16px; display: flex; flex-direction: column; width: auto; height: auto; max-width: none; max-height: none; margin: 0; overflow: hidden; padding: 22px 26px; }
 .cerveau-fenetre.atelier .cerveau-fenetre-tete h3 { font-size: 20px; }
 .cerveau-atelier { flex: 1 1 auto; display: flex; flex-direction: column; gap: 14px; min-height: 0; min-width: 0; }
 .cerveau-atelier-haut { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; }
@@ -180,7 +181,7 @@ button.cerveau-etage:hover { background: rgba(165, 180, 252, 0.25); color: #fff;
 .cerveau-atelier-etat.attente { color: #fcd34d; }
 .cerveau-atelier-bas .cerveau-bouton { padding: 11px 20px; font-size: 14px; }
 @media (max-width: 900px) {
-  .cerveau-fenetre.atelier { height: calc(100dvh - 12px); max-height: none; padding: 14px; border-radius: 16px; }
+  .cerveau-fenetre.atelier { inset: 6px; padding: 14px; border-radius: 16px; }
   .cerveau-onglets { display: flex; }
   .cerveau-atelier-reglages { flex: 1 1 100%; justify-content: space-between; }
   .cerveau-atelier-reglages .cerveau-etiquette-champ { min-width: 0; flex: 1 1 auto; }
@@ -188,3 +189,9 @@ button.cerveau-etage:hover { background: rgba(165, 180, 252, 0.25); color: #fff;
   .cerveau-atelier-corps[data-vue="ecrire"] .voir, .cerveau-atelier-corps[data-vue="voir"] .ecrire { display: none; }
   .cerveau-atelier-notes .cerveau-aide-champ { display: none; }
 }
+
+/* ---------- Le filtre par entreprise ---------- */
+.cerveau-filtre { width: auto; max-width: 230px; border-radius: 999px; padding-inline: 14px; }
+.cerveau-filtre.actif { border-color: #a5b4fc; background: rgba(99, 102, 241, 0.3); color: #fff; }
+.cerveau-filtre-dit { color: #c7d2fe; }
+@media (max-width: 720px) { .cerveau-filtre { flex: 1 1 100%; max-width: none; } }

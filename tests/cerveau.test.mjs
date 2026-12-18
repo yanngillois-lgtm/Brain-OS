@@ -240,4 +240,9 @@ test('la vue : rien ne vient d\'internet, la bibliothèque 3D est embarquée ave
   assert.match(scene, /prefers-reduced-motion: reduce/); assert.match(style, /@media \(prefers-reduced-motion: reduce\)/); assert.match(vue, /prefers-reduced-motion: reduce/);
   assert.match(fs.readFileSync(path.join(PUBLIC, 'vendor/three.LICENCE.txt'), 'utf8'), /The MIT License[\s\S]*three\.js authors/);
   assert.ok(fs.statSync(path.join(PUBLIC, 'vendor/three.min.js')).size < 700 * 1024, 'la bibliothèque reste sous 700 Ko');
+  // Le filtre par entreprise se fait dans la page, sur la carte déjà reçue : ce qui n'est dans aucune entreprise reste visible.
+  assert.match(vue, /const entrepriseDe = \(id\) => \{ const m = \/\^01_domaines\\\/\(\[\^\/\]\+\)\\\/\//); assert.match(vue, /return !e \|\| e === filtre;/);
+  assert.match(vue, /brut\.domaines\.length > 1 \? choix\('Voir une seule entreprise'/, 'le menu n\'apparaît qu\'avec deux entreprises');
+  // L'atelier de modification est posé par rapport à la page entière.
+  assert.match(style, /\.cerveau-fenetre\.atelier \{ position: fixed; inset: 16px;[^}]*max-width: none; max-height: none;/);
 });
