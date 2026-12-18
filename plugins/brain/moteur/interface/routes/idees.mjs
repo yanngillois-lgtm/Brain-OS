@@ -5,6 +5,7 @@ import { listerDomaines, listerProjets } from '../../lib/registre.mjs';
 import { capturerIdees, passerEnContenu, ajouterIdees, lireIdee, listerIdees, modifierIdee, tableauDeBord, STATUTS, PRIORITES } from '../../lib/idees/coeur.mjs';
 
 import { garderDecoupage, proposerDecoupage } from '../../lib/idees/decoupage.mjs';
+import { chercherIdees, declarerDistinctes, fusionnerIdees, ideesJumelles } from '../../lib/idees/recherche.mjs';
 import { detacherPiece, etatPieces, joindreFichier, joindreLien, listerPieces, ouvrirPiece, reglerDossier, PLAFOND_ENVOI } from '../../lib/idees/pieces.mjs';
 
 export const RACINE_IDEES = '/api/v1/idees';
@@ -31,8 +32,10 @@ export function lireIdees(brain, chemin, params) {
   if (chemin === `${RACINE_IDEES}/fiche`) {
     const id = params.get('id') || '';
     if (!ID.test(id)) throw new ErreurBrain('Idée inconnue.');
-    return { ...lireIdee(brain, id), pieces: listerPieces(brain, id), rangement: etatPieces(brain) };
+    return { ...lireIdee(brain, id), pieces: listerPieces(brain, id), rangement: etatPieces(brain), jumelles: ideesJumelles(brain, { id, limite: 5 }) };
   }
+  if (chemin === `${RACINE_IDEES}/chercher`) return chercherIdees(brain, String(params.get('q') || '').slice(0, 200), { limite: Number(params.get('limite')) || 20 });
+  if (chemin === `${RACINE_IDEES}/jumelles`) return { jumelles: ideesJumelles(brain, { limite: 30 }) };
   return undefined;
 }
 
@@ -82,6 +85,14 @@ export async function ecrireIdees(brain, chemin, corps, { lancer } = {}) {
   if (chemin === `${RACINE_IDEES}/capturer`) {
     if (typeof corps.texte !== 'string' || corps.texte.length > 12000) throw new ErreurBrain('Demande invalide.');
     return capturerIdees(brain, corps.texte, { categorie: typeof corps.categorie === 'string' ? corps.categorie : undefined, domaine: typeof corps.domaine === 'string' ? corps.domaine : undefined, origine: 'interface' });
+  }
+  if (chemin === `${RACINE_IDEES}/fusionner`) {
+    if (!ID.test(corps.garde || '') || !ID.test(corps.autre || '')) throw new ErreurBrain('Demande invalide.');
+    return fusionnerIdees(brain, corps.garde, corps.autre);
+  }
+  if (chemin === `${RACINE_IDEES}/distinctes`) {
+    if (!ID.test(corps.a || '') || !ID.test(corps.b || '')) throw new ErreurBrain('Demande invalide.');
+    return declarerDistinctes(brain, corps.a, corps.b);
   }
   if (chemin === `${RACINE_IDEES}/en-contenu`) {
     if (!ID.test(corps.id || '')) throw new ErreurBrain('Demande invalide.');

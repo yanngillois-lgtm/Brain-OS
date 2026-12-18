@@ -288,18 +288,27 @@
     const tout = ONGLETS.map(([id, origine, ic]) => { const axe = nomAxe((GROUPES.find((x) => x[2].includes(id)) || [''])[0]); return { id, ic, nom: nomEspace(id), axe, masque: masques.includes(id), cle: plat(`${nomEspace(id)} ${origine} ${axe}`) }; });
     let choix = 0; let visibles = [];
     const liste = h('ul', { class: 'palette-liste', role: 'listbox', 'aria-label': 'Espaces' });
-    const champ = h('input', { class: 'champ', type: 'text', placeholder: 'Aller à…', 'aria-label': 'Aller à un espace', autocomplete: 'off' });
-    const fermer = () => { voile.remove(); document.removeEventListener('keydown', clavier, true); };
-    const ouvrir = (x) => { fermer(); if (x.note) capture.noter(x.note).catch((e) => bulle(e.message, true)); else aller(x.id); };
+    const champ = h('input', { class: 'champ', type: 'text', placeholder: 'Aller à… ou chercher une idée', 'aria-label': 'Aller à un espace ou chercher une idée', autocomplete: 'off' });
+    const fermer = () => { fermer0(); voile.remove(); document.removeEventListener('keydown', clavier, true); };
+    let trouvees = []; let attente = null; let tour = 0;
+    const fermer0 = () => { clearTimeout(attente); tour += 1; };
+    const ouvrir = (x) => { fermer(); if (x.idee) capture.ouvrirIdee(x.idee).catch((e) => bulle(e.message, true)); else if (x.note) capture.noter(x.note).catch((e) => bulle(e.message, true)); else aller(x.id); };
+    // Les idées qui contiennent ce qu'on tape : demandées un instant après la dernière lettre, jamais deux réponses mélangées.
+    const chercherIdees = () => {
+      clearTimeout(attente); const brut = champ.value.trim(); const moi = ++tour;
+      if (!capture || !capture.chercher || brut.length < 2) { trouvees = []; return; }
+      attente = setTimeout(async () => { try { const r = await capture.chercher(brut); if (moi !== tour) return; trouvees = r.resultats.map((l) => ({ idee: l.id, ic: 'idee', nom: l.titre, axe: 'Idée' })); dessiner(); } catch { /* la palette reste utilisable sans la recherche */ } }, 250);
+    };
     const dessiner = () => {
       const q = plat(champ.value.trim());
       visibles = tout.filter((x) => !q || x.cle.includes(q));
-      // Ce qu'on a tapé peut aussi devenir une idée, sans quitter la page.
       const brut = champ.value.trim();
+      if (brut.length >= 2) visibles.push(...trouvees);
+      // Ce qu'on a tapé peut aussi devenir une idée, sans quitter la page.
       if (capture && brut.length >= 3) visibles.push({ note: brut, ic: 'idee', nom: `Noter l'idée « ${brut.length > 60 ? `${brut.slice(0, 59)}…` : brut} »`, axe: 'Ideas' });
       choix = Math.max(0, Math.min(choix, visibles.length - 1));
       liste.replaceChildren(...(visibles.length ? visibles.map((x, i) => h('li', { role: 'option', 'aria-selected': String(i === choix), class: i === choix ? 'choisi' : null, onclick: () => ouvrir(x) }, icone(x.ic), h('span', { class: 'corps' }, x.nom), h('span', { class: 'petit' }, x.masque ? `${x.axe} · masqué` : x.axe)))
-        : [h('li', { class: 'vide' }, 'Aucun espace ne porte ce nom.')]));
+        : [h('li', { class: 'vide' }, 'Aucun espace ni aucune idée ne porte ce nom.')]));
       const actif = liste.querySelector('.choisi'); if (actif && actif.scrollIntoView) actif.scrollIntoView({ block: 'nearest' });
     };
     const clavier = (e) => {
@@ -307,7 +316,7 @@
     };
     const voile = h('div', { class: 'palette', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Aller à', onclick: (e) => { if (e.target === voile) fermer(); } },
       h('div', { class: 'palette-boite' }, champ, liste, h('p', { class: 'petit' }, '↑ ↓ pour choisir · Entrée pour ouvrir · Échap pour fermer')));
-    champ.addEventListener('input', () => { choix = 0; dessiner(); });
+    champ.addEventListener('input', () => { choix = 0; trouvees = []; chercherIdees(); dessiner(); });
     document.body.append(voile); document.addEventListener('keydown', clavier, true); dessiner(); champ.focus();
   }
   document.addEventListener('keydown', (e) => {

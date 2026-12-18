@@ -8,6 +8,8 @@
       "Bash(node 00_systeme/moteur/brain.mjs idees tableau*)",
       "Bash(node 00_systeme/moteur/brain.mjs idees categories*)",
       "Bash(node 00_systeme/moteur/brain.mjs idees lister*)",
+      "Bash(node 00_systeme/moteur/brain.mjs idees chercher *)",
+      "Bash(node 00_systeme/moteur/brain.mjs idees jumelles*)",
       "Bash(node 00_systeme/moteur/brain.mjs idees lire *)",
       "Bash(node 00_systeme/moteur/brain.mjs idees ajouter *)",
       "Bash(node 00_systeme/moteur/brain.mjs idees capturer *)",

@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 1.28.0 — 18 décembre 2026
+
+Retrouver une idée et repérer les jumelles (huitième lot d'IDEAS ENGINE).
+
+- **Recherche dans toutes les idées** : `brain idees chercher <mots>`, le champ « Chercher une idée… » de l'espace Idées, et la palette « Aller à… ». Titres, résumés, mots d'origine, étiquettes, cases propres, noms des pièces jointes ; sans accents, au pluriel, par début de mot ; le meilleur résultat d'abord ; un numéro d'idée se retrouve tel quel.
+- **Idées jumelles** : `brain idees jumelles [<id>]` et une carte dans « Toutes » et dans la fiche. `brain idees fusionner <gardée> <autre>` verse l'autre dans la première (ce qui manquait, sous-idées, pièces jointes, signaux ajoutés) et la range dans la corbeille ; `brain idees distinctes <id> <id>` ne les propose plus ensemble. Jamais dans une routine. Les idées de contenu ne sont ni comparées ni fusionnées (le pack Croissance s'en sert).
+- **Pas d'index SQLite, contrairement au plan du lot 0** : mesuré sur 5 000 idées, la recherche calculée à la demande répond en moins d'une seconde. Il n'y a donc ni fichier d'index à reconstruire, ni dépendance à `node:sqlite`. À reprendre seulement si le volume dépasse largement ce seuil.
+- Voix et téléphone : chercher et voir les jumelles, pas fusionner.
+
 ## 1.27.2 — 16 décembre 2026
 
 - **L'écoute s'arrête toute seule** : avec l'écoute locale, ton assistant comprend que tu as fini quand tu te tais (1,5 seconde de silence), puis transcrit et répond. Plus besoin de retoucher l'hologramme.

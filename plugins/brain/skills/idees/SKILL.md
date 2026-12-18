@@ -42,11 +42,18 @@ Les dépôts de `04_espace-de-travail/boite-de-reception/` : lis chacun, note se
 ## Retrouver et faire le point
 
 - « Où en sont mes idées ? » : `brain idees tableau` (la boîte, puis le nombre d'idées en cours par catégorie). Réponds en trois lignes, pas en tableau.
-- Chercher : `brain idees lister --q "mots"`, avec au besoin `--categorie`, `--domaine`, `--projet`, `--statut`, `--actives`.
+- Chercher : `brain idees chercher <mots>` (le meilleur résultat d'abord ; cherche aussi dans les notes, les étiquettes et les noms des pièces jointes, accepte un début de mot). Pour filtrer une liste entière : `brain idees lister --categorie … --domaine … --projet … --statut … --actives`.
 - Une idée en détail (sa catégorie, ses sous-idées, d'où elle vient) : `brain idees lire <id>`.
 - Changer une étape ou une priorité : `brain idees modifier <id> '{"statut": "gardee", "priorite": "haute"}'`.
 
 Étapes d'une idée : `nouvelle` → `gardee` → `planifiee` → `realisee`, ou `en-sommeil`, `abandonnee`. Étapes d'un contenu : `idee` → `en-production` → `pret` → `publie`. Une idée ne devient jamais un projet sans son accord.
+
+## Les idées qui se ressemblent
+
+- `brain idees jumelles` liste les paires d'idées en cours dont les titres se recouvrent ; `brain idees jumelles <id>` celles d'une seule idée. Regarde-les après un gros rangement, et signale-les en une ligne (« 2 idées se ressemblent »).
+- Elle dit que c'est la même : `brain idees fusionner <id-gardée> <id-autre>`. L'idée gardée reprend ce qui lui manquait, les sous-idées et les pièces jointes de l'autre, et leurs signaux s'ajoutent ; l'autre part dans la corbeille des idées. **Jamais sans son accord**, et jamais dans une routine.
+- Elle dit que ce sont deux idées : `brain idees distinctes <id> <id>`, pour ne plus les proposer ensemble.
+- Les idées de contenu ne se fusionnent pas : elles peuvent être prises dans une campagne.
 
 ## Ressortir les idées au bon moment
 
@@ -76,7 +83,7 @@ Une idée peut porter des liens et des fichiers (un devis, une photo, une page �
 
 ## Depuis la voix ou le téléphone
 
-Tu peux lire, noter et ranger : `tableau`, `categories`, `lister`, `lire`, `ajouter`, `capturer`, `modifier`, `rattacher`, `sous-idee`, `en-contenu`, et joindre un lien. Joindre un fichier, régler le dossier du cloud ou détacher une pièce se fait à l'ordinateur : dis-le-lui simplement.
+Tu peux lire, noter et ranger : `tableau`, `categories`, `lister`, `chercher`, `jumelles`, `lire`, `ajouter`, `capturer`, `modifier`, `rattacher`, `sous-idee`, `en-contenu`, et joindre un lien. Fusionner deux idées, joindre un fichier, régler le dossier du cloud ou détacher une pièce se fait à l'ordinateur : dis-le-lui simplement.
 
 ## Règles
 

@@ -194,9 +194,16 @@ async function principal() {
         erreur('Commandes : idees pieces dossier [<chemin> | --retirer] | lien <id-idée> <adresse> [--nom …] | fichier <id-idée> <chemin> | lister <id-idée> | detacher <id-pièce>');
       }
       if (sous === 'decouper') { const d = await import('./lib/idees/decoupage.mjs'); return dire(opt.garder ? d.garderDecoupage(brain, String(reste[0] || ''), json(opt.garder)) : await d.proposerDecoupage(brain, String(reste[0] || ''))); }
+      if (['chercher', 'jumelles', 'fusionner', 'distinctes'].includes(sous)) {
+        const r = await import('./lib/idees/recherche.mjs');
+        if (sous === 'chercher') return dire(r.chercherIdees(brain, reste.join(' '), { categorie: t(opt.categorie), domaine: t(opt.domaine), actives: Boolean(opt.actives), limite: Number(opt.limite) || 20 }));
+        if (sous === 'jumelles') return dire(r.ideesJumelles(brain, { id: reste[0] ? String(reste[0]) : undefined }));
+        if (sous === 'fusionner') return dire(r.fusionnerIdees(brain, String(reste[0] || ''), String(reste[1] || '')));
+        return dire(r.declarerDistinctes(brain, String(reste[0] || ''), String(reste[1] || '')));
+      }
       if (sous === 'capturer') return dire(i.capturerIdees(brain, reste.join('\n'), { categorie: opt.categorie, domaine: opt.domaine, origine: opt.origine }));
       if (sous === 'en-contenu') return dire(i.passerEnContenu(brain, String(reste[0] || ''), { domaine: opt.domaine }));
-      erreur('Commandes : idees tableau | categories | ajouter | capturer | lister | lire <id> | modifier <id> | rattacher <id> --domaine … | sous-idee <id-parent> | en-contenu <id> --domaine … | decouper <id>');
+      erreur('Commandes : idees tableau | categories | ajouter | capturer | lister | chercher <mots> | jumelles [<id>] | fusionner <id-gardée> <id-autre> | distinctes <id> <id> | lire <id> | modifier <id> | rattacher <id> --domaine … | sous-idee <id-parent> | en-contenu <id> --domaine … | decouper <id>');
       break;
     }
     case 'journal': {

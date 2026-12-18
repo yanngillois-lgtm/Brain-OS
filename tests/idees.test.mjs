@@ -457,10 +457,10 @@ test('interface : les pièces jointes par les routes ; la fiche les montre avec 
 test('skill idees : chaque commande citée existe vraiment, et marche sur un Brain', () => {
   const skill = fs.readFileSync(path.join(RACINE, 'plugins/brain/skills/idees/SKILL.md'), 'utf8');
   const citees = new Set([...skill.matchAll(/`brain idees ([a-z-]+)(?: (dossier|lien|fichier|lister|detacher))?/g)].map((m) => (m[1] === 'pieces' ? `pieces ${m[2] || ''}`.trim() : m[1])));
-  for (const attendue of ['ajouter', 'capturer', 'categories', 'lister', 'lire', 'modifier', 'rattacher', 'sous-idee', 'en-contenu', 'tableau', 'decouper', 'pieces lien', 'pieces fichier', 'pieces dossier', 'pieces lister', 'pieces detacher']) assert.ok(citees.has(attendue), `le skill parle de « ${attendue} »`);
+  for (const attendue of ['ajouter', 'capturer', 'categories', 'lister', 'lire', 'modifier', 'rattacher', 'sous-idee', 'en-contenu', 'tableau', 'decouper', 'chercher', 'jumelles', 'fusionner', 'distinctes', 'pieces lien', 'pieces fichier', 'pieces dossier', 'pieces lister', 'pieces detacher']) assert.ok(citees.has(attendue), `le skill parle de « ${attendue} »`);
   // Une commande inconnue est refusée par le moteur avec la liste des commandes : aucune de celles du skill ne l'est.
   for (const c of citees) {
-    const r = brain(['idees', ...c.split(' '), ...(c === 'tableau' || c === 'categories' || c === 'lister' || c === 'pieces dossier' ? [] : ['i-0000'])]);
+    const r = brain(['idees', ...c.split(' '), ...(c === 'tableau' || c === 'categories' || c === 'lister' || c === 'jumelles' || c === 'pieces dossier' ? [] : ['i-0000'])]);
     assert.ok(!/^✗ Commandes : /m.test(r.erreur + r.sortie), `« idees ${c} » est une commande connue : ${r.erreur}`);
   }
   assert.match(brain(['idees', 'nimporte']).erreur, /Commandes : idees tableau/);
@@ -479,10 +479,101 @@ test('voix et téléphone : lire, noter et ranger les idées ; rien de payant, r
   for (const canal of ['voix', 'telephone']) {
     const droits = JSON.parse(fs.readFileSync(path.join(RACINE, `plugins/brain/moteur/reglages/${canal}.json`), 'utf8')).permissions;
     const idees = droits.allow.filter((x) => x.includes('brain.mjs idees ')).map((x) => /idees (.*)\)$/.exec(x)[1]);
-    assert.deepEqual(idees, ['tableau*', 'categories*', 'lister*', 'lire *', 'ajouter *', 'capturer *', 'modifier *', 'rattacher *', 'sous-idee *', 'en-contenu *', 'pieces lister*', 'pieces lien *'], canal);
-    assert.ok(!droits.allow.some((x) => /brain\.mjs idees \*|brain\.mjs idees(\*|\))|idees decouper|pieces (fichier|dossier|detacher)|pieces \*/.test(x)), `${canal} : pas de droit large sur les idées`);
+    assert.deepEqual(idees, ['tableau*', 'categories*', 'lister*', 'chercher *', 'jumelles*', 'lire *', 'ajouter *', 'capturer *', 'modifier *', 'rattacher *', 'sous-idee *', 'en-contenu *', 'pieces lister*', 'pieces lien *'], canal);
+    assert.ok(!droits.allow.some((x) => /brain\.mjs idees \*|brain\.mjs idees(\*|\))|idees decouper|idees (fusionner|distinctes)|pieces (fichier|dossier|detacher)|pieces \*/.test(x)), `${canal} : pas de droit large sur les idées`);
     assert.ok(droits.deny.includes('Write') && droits.deny.includes('Edit'));
   }
   const analyse = JSON.parse(fs.readFileSync(path.join(RACINE, 'plugins/brain/moteur/reglages/analyse.json'), 'utf8')).permissions;
   assert.deepEqual(analyse.allow, [], 'le découpage par l\'assistant reste sans aucun outil');
+});
+
+// ---------- Lot 8 : retrouver une idée, repérer les jumelles ----------
+test('recherche : le meilleur d\'abord, sans accents, par début de mot, au pluriel, dans les pièces jointes ; rapide sur 5 000 idées', async () => {
+  const r = await charger('idees/recherche.mjs');
+  const a = brain(['idees', 'ajouter', JSON.stringify([
+    { titre: 'Proposer un entretien de pelouse à l\'année', categorie: 'offre', resume: 'Un forfait pour les résidences secondaires de la presqu\'île.' },
+    { titre: 'Carnet de saison', categorie: 'produit', resume: 'Un carnet qui parle aussi de pelouse et d\'arrosage.', etiquettes: ['papeterie'] },
+    { titre: 'Réparer la clôture de l\'atelier', categorie: 'perso', statut: 'realisee' },
+  ])]).json.ajoutees.map((l) => l.id);
+  const un = r.chercherIdees(BRAIN, 'pelouse');
+  assert.deepEqual(un.resultats.slice(0, 2).map((l) => l.id), [a[0], a[1]], 'le titre pèse plus que le résumé');
+  assert.match(un.resultats[1].extrait, /pelouse/);
+  assert.equal(r.chercherIdees(BRAIN, 'PELOUSES annee').resultats[0].id, a[0], 'majuscules, pluriel et accents ne comptent pas');
+  assert.equal(r.chercherIdees(BRAIN, 'presqu').resultats[0].id, a[0], 'un début de mot suffit');
+  assert.equal(r.chercherIdees(BRAIN, 'papeterie').resultats[0].id, a[1], 'les étiquettes sont lues');
+  assert.equal(r.chercherIdees(BRAIN, a[2]).resultats[0].id, a[2], 'un numéro d\'idée se retrouve');
+  assert.ok(r.chercherIdees(BRAIN, 'cloture').resultats.some((l) => l.id === a[2]), 'une idée terminée se retrouve');
+  assert.ok(!r.chercherIdees(BRAIN, 'cloture', { actives: true }).resultats.some((l) => l.id === a[2]));
+  const partiel = r.chercherIdees(BRAIN, 'pelouse introuvablissime');
+  assert.equal(partiel.partiel, true); assert.ok(partiel.total >= 2);
+  assert.deepEqual(r.chercherIdees(BRAIN, 'introuvablissime').resultats, []);
+  assert.deepEqual(r.chercherIdees(BRAIN, '   ').resultats, []);
+  // Le nom d'une pièce jointe mène à son idée.
+  brain(['idees', 'pieces', 'lien', a[1], 'https://exemple.fr/maquette', '--nom', 'Maquette imprimeur']);
+  assert.equal(r.chercherIdees(BRAIN, 'imprimeur').resultats[0].id, a[1]);
+  // Par la commande et par l'interface.
+  assert.equal(brain(['idees', 'chercher', 'pelouse', 'année']).json.resultats[0].id, a[0]);
+  const routes = await import(pathToFileURL(path.join(RACINE, 'plugins/brain/moteur/interface/routes/idees.mjs')).href);
+  assert.equal(routes.lireIdees(BRAIN, '/api/v1/idees/chercher', new URLSearchParams('q=pelouse&limite=1')).resultats.length, 1);
+  // 5 000 idées d'essai, dans un autre Brain : moins d'une seconde, comme promis par le plan.
+  const gros = path.join(TMP, 'Gros Brain');
+  assert.equal(brain(['installer', gros]).code, 0);
+  const mots = ['compost', 'haies', 'potager', 'arrosage', 'pelouse', 'terrasse', 'broyeur', 'paillage', 'massifs', 'serre', 'verger', 'bassin', 'atelier', 'formation', 'guide', 'voisins', 'abonnement', 'printemps'];
+  const lignes = [];
+  for (let i = 1; i <= 5000; i += 1) lignes.push(JSON.stringify({ id: `i-${String(i).padStart(4, '0')}`, titre: `Idée ${mots[i % 18]} ${mots[(i * 7) % 18]} ${mots[(i * 11 + 3) % 18]} numéro ${i}`, resume: `Une note sur ${mots[(i * 5) % 18]}.`, statut: 'nouvelle', categorie: 'projet', signal: 1, cree: '2026-12-16' }));
+  fs.writeFileSync(path.join(gros, '02_partage/donnees/idees.jsonl'), `${lignes.join('\n')}\n`);
+  r.chercherIdees(gros, 'compost');
+  let debut = performance.now();
+  const trouve = r.chercherIdees(gros, 'compost atelier voisins');
+  const duree = performance.now() - debut;
+  assert.ok(trouve.total > 0 && trouve.resultats.length <= 20);
+  assert.ok(duree < 1000, `recherche en ${Math.round(duree)} ms`);
+  debut = performance.now();
+  r.ideesJumelles(gros);
+  assert.ok(performance.now() - debut < 3000, 'les jumelles de 5 000 idées restent rapides');
+});
+
+test('jumelles : repérées, fusionnées sans rien perdre, ou déclarées distinctes ; jamais dans une routine, jamais les contenus', async () => {
+  const r = await charger('idees/recherche.mjs');
+  const [g, o, autre] = brain(['idees', 'ajouter', JSON.stringify([
+    { titre: 'Louer une remorque aux clients du samedi', categorie: 'business', priorite: 'haute' },
+    { titre: 'Louer la remorque aux clients le samedi', resume: 'Vu chez un confrère.', prochain_pas: 'Demander le prix de l\'assurance', etiquettes: ['location'], domaine: ENTREPRISE },
+    { titre: 'Louer une remorque aux clients du dimanche' },
+  ])]).json.ajoutees.map((l) => l.id);
+  const sous = brain(['idees', 'sous-idee', o, JSON.stringify([{ titre: 'Trouver l\'assureur de la remorque' }])]).json.ajoutees[0].id;
+  brain(['idees', 'pieces', 'lien', o, 'https://exemple.fr/remorque', '--nom', 'Annonce']);
+  const paires = brain(['idees', 'jumelles', g]).json;
+  assert.ok(paires.some((p) => p.a.id === g && p.b.id === o), 'les deux idées sont proposées ensemble');
+  assert.ok(!r.ideesJumelles(BRAIN).some((p) => [p.a.id, p.b.id].includes(sous) && [p.a.id, p.b.id].includes(o)), 'une idée et sa sous-idée ne sont pas des jumelles');
+  assert.ok(!r.ideesJumelles(BRAIN).some((p) => p.a.id.startsWith('c-') || p.b.id.startsWith('c-')), 'les contenus ne sont pas comparés');
+  // « Ce sont deux idées » : la paire n'est plus proposée.
+  assert.ok(r.ideesJumelles(BRAIN, { id: g }).some((p) => p.b.id === autre));
+  brain(['idees', 'distinctes', g, autre]);
+  assert.ok(!r.ideesJumelles(BRAIN, { id: g }).some((p) => p.b.id === autre));
+  assert.ok(!r.ideesJumelles(BRAIN, { id: autre }).some((p) => p.b.id === g));
+  // Les refus.
+  assert.match(brain(['idees', 'fusionner', g, o], { env: { BRAIN_OS_AUTOMATIQUE: '1' } }).erreur, /pas dans une routine/);
+  assert.match(brain(['idees', 'fusionner', g, g]).erreur, /deux idées différentes/);
+  assert.match(brain(['idees', 'fusionner', g, 'i-9999']).erreur, /Aucune idée i-9999/);
+  assert.match(brain(['idees', 'fusionner', sous, o]).erreur, /sous-idée de l'autre/);
+  const contenu = table('contenus')[0].id;
+  assert.match(brain(['idees', 'fusionner', contenu, g]).erreur, /contenu ne se fusionnent pas/);
+  assert.equal(table('idees').some((l) => l.id === o), true, 'aucun refus n\'a rien retiré');
+  // La fusion, par l'interface.
+  const routes = await import(pathToFileURL(path.join(RACINE, 'plugins/brain/moteur/interface/routes/idees.mjs')).href);
+  assert.ok(routes.lireIdees(BRAIN, '/api/v1/idees/fiche', new URLSearchParams(`id=${g}`)).jumelles.some((p) => p.b.id === o));
+  assert.ok(routes.lireIdees(BRAIN, '/api/v1/idees/jumelles', new URLSearchParams()).jumelles.length >= 1);
+  await assert.rejects(routes.ecrireIdees(BRAIN, '/api/v1/idees/fusionner', { garde: g, autre: '../x' }), /Demande invalide/);
+  const f = await routes.ecrireIdees(BRAIN, '/api/v1/idees/fusionner', { garde: g, autre: o });
+  assert.deepEqual([f.retiree, f.sous_idees, f.pieces], [o, 1, 1]);
+  const gardee = table('idees').find((l) => l.id === g);
+  assert.equal(gardee.titre, 'Louer une remorque aux clients du samedi');
+  assert.deepEqual([gardee.signal, gardee.priorite, gardee.resume, gardee.prochain_pas, gardee.domaine], [2, 'haute', 'Vu chez un confrère.', 'Demander le prix de l\'assurance', ENTREPRISE]);
+  assert.deepEqual(gardee.etiquettes, ['location']);
+  assert.deepEqual(gardee.autres_titres, ['Louer la remorque aux clients le samedi']);
+  assert.equal(table('idees').some((l) => l.id === o), false);
+  assert.ok(table('idees.corbeille').some((l) => l.id === o), 'l\'autre idée est dans la corbeille, pas perdue');
+  assert.equal(table('idees').find((l) => l.id === sous).parent, g);
+  assert.ok(table('pieces').every((p) => p.idee !== o) && table('pieces').some((p) => p.idee === g));
+  assert.ok(r.chercherIdees(BRAIN, 'assureur remorque').resultats.some((l) => l.id === sous));
 });

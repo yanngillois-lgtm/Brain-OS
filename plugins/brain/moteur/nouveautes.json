@@ -1,5 +1,26 @@
 [
   {
+    "version": "1.28.0",
+    "date": "2026-12-18",
+    "resume": "Retrouve n'importe quelle idée en quelques lettres, et repère celles que tu as notées deux fois.",
+    "elements": [
+      {
+        "id": "ideas-recherche",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Une recherche dans toutes tes idées : dans l'espace Idées, et dans « Aller à… » (Ctrl+K). Elle lit les titres, les notes, les étiquettes et les noms des pièces jointes, sans se soucier des accents ni des pluriels.",
+        "actions": []
+      },
+      {
+        "id": "ideas-jumelles",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Les idées qui se ressemblent te sont montrées par paires : tu gardes l'une (l'autre y est versée puis rangée dans la corbeille) ou tu dis que ce sont deux idées. Rien ne se fusionne sans toi.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.27.2",
     "date": "2026-12-16",
     "resume": "L'écoute s'arrête toute seule quand tu te tais.",

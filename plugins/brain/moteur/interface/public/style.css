@@ -815,6 +815,10 @@ kbd { font: inherit; font-size: 10.5px; font-weight: 700; padding: 1px 6px; bord
 .grille-champs:empty { display: none; }
 .liste-sous-idees { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 .liste-sous-idees li { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 9px 12px; border: 1px solid var(--trait); border-radius: 12px; }
+.liste-paires { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.liste-paires .paire { padding: 11px 12px; border: 1px solid var(--trait); border-radius: 12px; display: grid; gap: 9px; }
+.paire-titres { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.idees-outils input[type=search] { width: min(260px, 100%); }
 @media (min-width: 921px) { .app:not(.etroit) .idees-categories { display: none; } }
 @media (max-width: 920px) { .onglet.sous { display: none; } .grille-champs { grid-template-columns: 1fr; } }
 

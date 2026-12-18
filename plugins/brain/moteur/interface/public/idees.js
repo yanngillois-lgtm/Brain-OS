@@ -153,10 +153,39 @@
         h('p', { class: 'petit tri-aide' }, 'Touches 1 à 9 pour ranger · → pour passer · Échap pour terminer'));
     }
 
+    // ---------- Les idées qui se ressemblent ----------
+    /** Une paire d'idées jumelles : garder l'une, garder l'autre, ou dire que ce sont deux idées. Rien ne part sans un clic. */
+    function paire(p, apres) {
+      const agir = async (chemin, corps, message) => { try { await appel(chemin, corps); bulle(message); await rafraichir(); await apres(); } catch (e) { bulle(e.message, true); } };
+      const garder = (g, o) => h('button', { class: 'bouton', type: 'button', title: `Garde « ${g.titre} » et y verse l'autre. L'autre part dans la corbeille des idées.`, onclick: () => agir('/api/v1/idees/fusionner', { garde: g.id, autre: o.id }, 'Fusionnées : l\'autre est dans la corbeille des idées.') }, `Garder « ${court(g.titre, 28)} »`);
+      return h('li', { class: 'paire' },
+        h('div', { class: 'paire-titres' }, titreCliquable(p.a), h('span', { class: 'petit' }, 'et'), titreCliquable(p.b), h('span', { class: 'etiquette' }, `${Math.round(p.ressemblance * 100)} % pareil`)),
+        h('div', { class: 'bas' }, garder(p.a, p.b), garder(p.b, p.a),
+          h('button', { class: 'bouton', type: 'button', onclick: () => agir('/api/v1/idees/distinctes', { a: p.a.id, b: p.b.id }, 'Noté : ce sont deux idées différentes.') }, 'Ce sont deux idées')));
+    }
+    function carteJumelles(jumelles, titre, apres) {
+      if (!jumelles || !jumelles.length) return null;
+      return h('section', { class: 'carte fiche-idee' }, h('h2', null, titre),
+        h('p', { class: 'petit' }, 'Fusionner garde une idée, y ajoute ce que l\'autre avait en plus (sous-idées, pièces jointes, signal) et range l\'autre dans la corbeille.'),
+        h('ul', { class: 'liste-paires' }, jumelles.map((p) => paire(p, apres))));
+    }
+    /** Les résultats d'une recherche, à la place du tableau. */
+    function resultats(r) {
+      if (!r.resultats.length) return h('div', { class: 'carte' }, h('p', { class: 'vide' }, 'Aucune idée ne contient ces mots.'));
+      return h('section', { class: 'carte' },
+        h('p', { class: 'petit' }, `${r.total} idée${r.total > 1 ? 's' : ''}${r.partiel ? ' qui contiennent une partie de tes mots' : ''}${r.total > r.resultats.length ? ` · les ${r.resultats.length} premières` : ''}`),
+        h('ul', { class: 'liste-sous-idees' }, r.resultats.map((l) => h('li', null,
+          h('div', null, titreCliquable(l), l.extrait ? h('div', { class: 'petit' }, l.extrait) : null),
+          h('span', { class: 'etiquette' }, (nomsCategories[l.categorie] || (l.categorie === A_TRIER ? 'À trier' : l.categorie)) + (FINIS.includes(l.statut) ? ` · ${NOM_STATUT[l.statut] || l.statut}` : ''))))));
+    }
+    let nomsCategories = {};
+
     async function pageListe() {
       lacherClavier();
       const id = etat.ideesCategorie;
-      const d = await appel('/api/v1/idees');
+      const q = (etat.ideesRecherche || '').trim();
+      const [d, trouve, proches] = await Promise.all([appel('/api/v1/idees'), q ? appel(`/api/v1/idees/chercher?q=${encodeURIComponent(q)}&limite=50`) : null, !q && id === TOUTES ? appel('/api/v1/idees/jumelles') : null]);
+      nomsCategories = Object.fromEntries(d.tableau.categories.map((c) => [c.id, c.nom]));
       let categorie = d.tableau.categories.find((c) => c.id === id) || null;
       if (!categorie && id !== TOUTES && id !== A_TRIER) { etat.ideesCategorie = TOUTES; }
       const choix = etat.ideesCategorie;
@@ -167,6 +196,15 @@
       if (!enKanban) lignes = lignes.filter((l) => !FINIS.includes(l.statut));
       else lignes = lignes.filter((l) => l.statut !== 'abandonnee');
       lignes.sort((a, b) => (b.signal || 1) - (a.signal || 1) || String(b.cree || '').localeCompare(String(a.cree || '')) || String(b.id).localeCompare(String(a.id)));
+      const recherche = h('input', { class: 'champ mini', type: 'search', placeholder: 'Chercher une idée…', 'aria-label': 'Chercher dans toutes tes idées', maxlength: '200', value: q });
+      let attente = null;
+      const lancer = () => { clearTimeout(attente); if (recherche.value.trim() === q) return; etat.ideesRecherche = recherche.value; etat.ideesTri = false; page().then(() => { const c = document.querySelector('.idees-outils input[type=search]'); if (c) { c.focus(); c.setSelectionRange(c.value.length, c.value.length); } }); };
+      recherche.addEventListener('input', () => { clearTimeout(attente); attente = setTimeout(lancer, 350); });
+      recherche.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); lancer(); } else if (e.key === 'Escape' && recherche.value) { e.preventDefault(); recherche.value = ''; lancer(); } });
+      if (q) {
+        scene().replaceChildren(entete(`Recherche : « ${court(q, 50)} »`, 'Dans toutes tes idées, celles qui sont terminées comprises', h('div', { class: 'idees-outils' }, recherche, h('button', { class: 'bouton', type: 'button', onclick: () => { etat.ideesRecherche = ''; page(); } }, 'Effacer'))), h('div', { class: 'pile' }, resultats(trouve)));
+        return;
+      }
       const titre = choix === TOUTES ? 'Toutes tes idées' : choix === A_TRIER ? 'À trier' : categorie.nom;
       const sous = choix === A_TRIER ? `${lignes.length} idée${lignes.length > 1 ? 's' : ''} à ranger dans une catégorie` : `${lignes.length} en cours${finies ? ` · ${finies} terminée${finies > 1 ? 's' : ''} ou abandonnée${finies > 1 ? 's' : ''}` : ''}${categorie && categorie.resume ? ` · ${categorie.resume}` : ''}`;
       const entreprise = liste('champ mini', etat.ideesDomaine, [['', 'Toutes les entreprises'], ...d.domaines.map((x) => [x.id, x.nom])], 'Entreprise');
@@ -176,8 +214,8 @@
       const bascule = kanbanPossible ? h('div', { class: 'sous-onglets', role: 'group', 'aria-label': 'Affichage' }, [['tableau', 'Tableau'], ['kanban', 'Étapes']].map(([v, nom]) => h('button', { type: 'button', 'aria-pressed': String(etat.ideesVue === v), onclick: () => { etat.ideesVue = v; page(); } }, nom))) : null;
       const vide = h('div', { class: 'carte' }, h('p', { class: 'vide' }, choix === A_TRIER ? 'Rien à trier : toutes tes idées ont leur catégorie.' : 'Rien ici pour l\'instant. Écris ta première idée ci-dessus.'));
       scene().replaceChildren(
-        entete(titre, sous, h('div', { class: 'idees-outils' }, d.domaines.length > 1 ? entreprise : null, bascule, boutonTri)),
-        h('div', { class: 'pile' }, puces(d), enTri ? null : capture(d, categorie),
+        entete(titre, sous, h('div', { class: 'idees-outils' }, recherche, d.domaines.length > 1 ? entreprise : null, bascule, boutonTri)),
+        h('div', { class: 'pile' }, puces(d), enTri ? null : capture(d, categorie), proches ? carteJumelles(proches.jumelles, `${proches.jumelles.length > 1 ? `${proches.jumelles.length} paires d'idées se ressemblent` : 'Deux idées se ressemblent'}`, page) : null,
           enTri ? triRapide(d, lignes) : !lignes.length ? vide : choix === A_TRIER ? boite(d, lignes) : enKanban ? kanban(d, lignes, categorie.id === 'contenu' ? 'contenus' : 'idees') : tableau(d, lignes, categorie)));
     }
 
@@ -315,6 +353,7 @@
           h('section', { class: 'carte fiche-idee' }, h('h2', null, 'Son rangement'), h('div', { class: 'grille-champs' }, ligneChamp('Catégorie', categorie), zoneSous, ligneChamp('Étape', statut), ligneChamp('Priorité', priorite), ligneChamp('Entreprise', domaine), zoneProjet),
             !contenu && !f.sous_idees.length && d.domaines.length ? h('div', { class: 'bas' }, h('button', { class: 'bouton', type: 'button', onclick: async () => { if (!domaine.value) { bulle('Choisis d\'abord l\'entreprise de ce contenu.', true); return; } etat.ideeOuverte = null; const r = await enContenu(l, domaine.value); if (r && r.contenu) ouvrir(r.contenu.id); } }, 'En faire une idée de contenu')) : null),
           h('section', { class: 'carte fiche-idee' }, h('h2', null, 'Ce qui est propre à cette catégorie'), zoneChamps, h('p', { class: 'petit' }, 'Ces cases changent avec la catégorie. Laisse vide ce que tu ne sais pas encore.')),
+          carteJumelles(f.jumelles, 'Une idée proche existe déjà', async () => { try { await appel(`/api/v1/idees/fiche?id=${encodeURIComponent(id)}`); } catch { etat.ideeOuverte = null; } await page(); }),
           sectionPieces,
           h('section', { class: 'carte fiche-idee' }, h('h2', null, `Sous-idées${f.sous_idees.length ? ` (${f.sous_idees.length})` : ''}`),
             f.sous_idees.length ? h('ul', { class: 'liste-sous-idees' }, f.sous_idees.map((s) => h('li', null, titreCliquable(s), h('span', { class: 'etiquette' }, NOM_STATUT[s.statut] || s.statut || '')))) : h('p', { class: 'vide' }, 'Cette idée est trop large ? Découpe-la en sous-idées.'),
@@ -361,6 +400,8 @@
       if (!resume) return [];
       return [[TOUTES, 'Toutes', resume.total], [A_TRIER, 'À trier', resume.a_trier], ...resume.categories.map((c) => [c.id, c.nom, c.en_cours])];
     }
-    return { capture: { ouvrir: ouvrirCapture, noter }, pages: { idees: page }, sousMenus: { idees: { entrees: sousMenu, courant: () => (etat.ideeOuverte ? null : etat.ideesCategorie), choisir: (id) => { etat.ideesCategorie = id; etat.ideeOuverte = null; etat.ideesTri = false; } } } };
+    const chercher = (q) => appel(`/api/v1/idees/chercher?q=${encodeURIComponent(q)}&limite=6`);
+    const ouvrirIdee = async (id) => { etat.ideeOuverte = id; etat.ideesRecherche = ''; if (etat.onglet === 'idees') await page(); else await ui.aller('idees'); };
+    return { capture: { ouvrir: ouvrirCapture, noter, chercher, ouvrirIdee }, pages: { idees: page }, sousMenus: { idees: { entrees: sousMenu, courant: () => (etat.ideeOuverte ? null : etat.ideesCategorie), choisir: (id) => { etat.ideesCategorie = id; etat.ideeOuverte = null; etat.ideesTri = false; etat.ideesRecherche = ''; } } } };
   });
 })();
