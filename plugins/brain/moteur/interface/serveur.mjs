@@ -61,6 +61,7 @@ import * as pub from '../lib/croissance/publicite.mjs';
 import * as intel from '../lib/croissance/intelligence.mjs';
 import { demarrage, reglerMode } from '../lib/croissance/demarrage.mjs';
 import { apparence, reglerApparence, remettreApparence } from '../lib/apparence.mjs';
+import { effacerPresence, noterDemarrage, noterPresence } from '../lib/demarrage.mjs';
 import { activer as activerTreg, delier as delierTreg, diagnostic as diagnosticTreg, etat as etatTreg, reglerPlafonds, relier as relierTreg } from '../lib/croissance/passerelle.mjs';
 import { MODELES as MODELES_MINIATURE, creerMiniature, variantes as variantesMiniature } from '../lib/croissance/miniatures.mjs';
 
@@ -83,6 +84,11 @@ const parent = Number(process.env.BRAIN_OS_INTERFACE_PARENT) || 0;
 delete process.env.BRAIN_OS_INTERFACE_PARENT;
 if (parent) setInterval(() => { try { process.kill(parent, 0); } catch (e) { if (e.code === 'ESRCH') process.exit(0); } }, 2000).unref();
 const LANCEMENT = `${process.pid}-${Date.now()}`;
+// Le jeton local : rangé dans le dossier privé, il permet à « demarrage lancer » de dire à cette interface « ouvre ta page »
+// ou « arrête-toi ». Il ne donne accès à aucune donnée : le code d'accès, lui, ne sort jamais de ce programme.
+const jetonLocal = crypto.randomBytes(18).toString('hex');
+const lanceParSession = process.env.BRAIN_OS_DEMARRAGE === 'session';
+delete process.env.BRAIN_OS_DEMARRAGE;
 const hotes = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
 const origines = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
 
@@ -116,9 +122,31 @@ function envoyerFichier(req, res, fichier, type) {
   return flux.pipe(res);
 }
 
-function memeCode(recu) {
-  const a = Buffer.from(String(recu || '')); const b = Buffer.from(code);
+function meme(recu, attendu) {
+  const a = Buffer.from(String(recu || '')); const b = Buffer.from(attendu);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+const memeCode = (recu) => meme(recu, code);
+function ouvrirPage() {
+  const adresse = `http://127.0.0.1:${port}/?code=${code}`;
+  const [commande, args] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', adresse]] : process.platform === 'darwin' ? ['open', [adresse]] : ['xdg-open', [adresse]];
+  try { spawn(commande, args, { stdio: 'ignore', detached: true, windowsHide: true }).on('error', () => {}).unref(); } catch { /* le lien est affiché, cela suffit */ }
+}
+// Les demandes locales (« demarrage lancer », « demarrage arreter ») : jamais depuis une page web (un navigateur envoie
+// toujours une origine ou Sec-Fetch-Site), toujours avec le jeton du dossier privé. Elles ne servent aucune donnée.
+let derniereOuverture = 0;
+function local(req, res, chemin) {
+  if (req.method !== 'POST' || req.headers.origin || req.headers['sec-fetch-site']) return refuser(res, 403, 'Demande locale refusée.');
+  if (!meme(req.headers['x-brain-local'], jetonLocal)) return refuser(res, 403, 'Jeton local manquant ou périmé.');
+  const moi = { brain_os: true, brain, version: versionMoteur(), lancement: LANCEMENT };
+  if (chemin === '/api/local/etat') return repondre(res, 200, moi);
+  if (chemin === '/api/local/ouvrir') {
+    // Pas plus d'une ouverture toutes les 2 secondes : un double-clic n'ouvre pas deux onglets.
+    if (!process.env.BRAIN_OS_AUTOMATIQUE && Date.now() - derniereOuverture > 2000) { derniereOuverture = Date.now(); ouvrirPage(); }
+    return repondre(res, 200, moi);
+  }
+  if (chemin === '/api/local/arreter') { repondre(res, 200, moi); return setTimeout(() => process.exit(0), 150); }
+  return refuser(res, 404, 'Adresse inconnue.');
 }
 function lireCorps(req, limite) {
   return new Promise((ok, ko) => {
@@ -751,6 +779,7 @@ const serveur = http.createServer(async (req, res) => {
   try {
     if (!hotes.has(String(req.headers.host || ''))) return refuser(res, 403, 'Hôte refusé.');
     const url = new URL(req.url, `http://127.0.0.1:${port}`);
+    if (url.pathname.startsWith('/api/local/')) return local(req, res, url.pathname);
     if (url.pathname.startsWith('/api/')) {
       if (req.headers.origin && !origines.has(req.headers.origin)) return refuser(res, 403, 'Origine refusée.');
       const lecture = req.method === 'GET' && ['/api/croissance/media', '/api/stack/facture'].includes(url.pathname) && memeCode(url.searchParams.get('code'));
@@ -776,6 +805,9 @@ serveur.on('error', (e) => {
 });
 serveur.listen(port, '127.0.0.1', () => {
   const adresse = `http://127.0.0.1:${port}/?code=${code}`;
+  noterPresence(port, { pid: process.pid, port, jeton: jetonLocal, brain, lancement: LANCEMENT });
+  process.on('exit', () => effacerPresence(port, process.pid));
+  if (lanceParSession) noterDemarrage(brain, { pret_ms: Math.round(process.uptime() * 1000) });
   process.stdout.write(`\n  ${config(brain).assistant || 'Ton assistant'} t'attend ici :\n\n    ${adresse}\n\n  Cette page n'est visible que depuis cet ordinateur.\n  Garde cette fenêtre ouverte ; Ctrl+C pour arrêter l'interface.\n\n`);
   setTimeout(() => { synchroniserTout(); }, 4000).unref();
   setInterval(() => { synchroniserTout(); }, 10 * 60 * 1000).unref();
@@ -783,6 +815,7 @@ serveur.listen(port, '127.0.0.1', () => {
   const battre = () => { battement(brain).catch((e) => process.stderr.write(`Publication : ${e.message}\n`)); };
   setTimeout(battre, 8000).unref(); setInterval(battre, 60 * 1000).unref();
   if (opt['sans-ouvrir'] || process.env.BRAIN_OS_AUTOMATIQUE) return;
-  const [commande, args] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', adresse]] : process.platform === 'darwin' ? ['open', [adresse]] : ['xdg-open', [adresse]];
-  try { spawn(commande, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref(); } catch { /* le lien est affiché, cela suffit */ }
+  ouvrirPage();
 });
+// Un arrêt demandé par le système (fermeture de session, Ctrl+C) passe par la sortie normale, qui efface la note de présence.
+for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => { if (!relance) process.exit(0); });

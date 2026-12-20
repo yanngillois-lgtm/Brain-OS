@@ -41,7 +41,9 @@ const REGLAGES_CLAUDE = path.join(TMP, 'reglages-claude');
 fs.mkdirSync(path.join(REGLAGES_CLAUDE, 'plugins'), { recursive: true });
 fs.writeFileSync(path.join(REGLAGES_CLAUDE, 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: { 'brain@brain-os': [{ scope: 'user', installPath: 'x', version: '1.0.0' }], 'autre@ailleurs': [{ scope: 'user', installPath: 'y', version: '3.0.0' }] } }));
 const DEPOT = path.join(TMP, 'depot du kit');
-const ISOLE = { BRAIN_OS_PRIVE: PRIVE, BRAIN_OS_CLAUDE: CLAUDE, BRAIN_OS_AUTOMATIQUE: '', CLAUDE_CONFIG_DIR: REGLAGES_CLAUDE, BRAIN_OS_DEPOT: DEPOT };
+// Un faux planificateur : aucun test ne touche aux tâches planifiées de l'ordinateur.
+const FAUX_PLANIFICATEUR = path.join(RACINE, 'tests/faux-planificateur.mjs');
+const ISOLE = { BRAIN_OS_PLANIFICATEUR: FAUX_PLANIFICATEUR, FAUX_PLANIFICATEUR_DOSSIER: path.join(TMP, 'faux-planificateur'), BRAIN_OS_PRIVE: PRIVE, BRAIN_OS_CLAUDE: CLAUDE, BRAIN_OS_AUTOMATIQUE: '', CLAUDE_CONFIG_DIR: REGLAGES_CLAUDE, BRAIN_OS_DEPOT: DEPOT };
 
 function brain(args, { dans = BRAIN, env = {}, entree } = {}) {
   const r = spawnSync(process.execPath, [MOTEUR, ...args], {
@@ -730,6 +732,7 @@ test('désinstaller : les quatre verrous tiennent', () => {
   const maison = path.join(TMP, 'maison'); fs.mkdirSync(maison);
   const r = brain(['desinstaller', 'confirmer'], { env: { HOME: maison, USERPROFILE: maison } });
   assert.equal(r.code, 0, r.erreur);
+  assert.match(fs.readFileSync(path.join(TMP, 'faux-planificateur', 'journal.txt'), 'utf8'), /schtasks|launchctl|crontab/, 'l\'arrêt des routines passe par le faux planificateur, jamais par le vrai');
   assert.ok(!fs.existsSync(BRAIN), 'le dossier du Brain doit être effacé');
   assert.ok(!fs.existsSync(path.join(PRIVE, 'cle-coffre')), 'la clé doit être effacée en mode 3');
   assert.match(fs.readFileSync(r.json.certificat, 'utf8'), /Certificat de désinstallation/);

@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ErreurBrain, erreur, lireArgs, lireValeur, trouverBrain, versionMoteur, DOSSIER_MOTEUR, config, etat, parcourir, existe } from './lib/base.mjs';
+import { ErreurBrain, erreur, lireArgs, lireValeur, trouverBrain, versionMoteur, DOSSIER_MOTEUR, config, etat, parcourir, existe, dossierPrive } from './lib/base.mjs';
 
 const AIDE = `Brain OS ${versionMoteur()} — le moteur
 
@@ -74,6 +74,7 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   croissance studio montage <entreprise> <média> [--cadre vertical|carre|horizontal] [--de 12 --a 48] [--accroche "…"] [--contenu dc-0001] | consigne <entreprise> <montage> --texte "…" | rendre <entreprise> <montage>
   croissance studio clips <entreprise> <média> [--chercher] | clip <entreprise> <clip> | miniature <entreprise> <média> --texte "…" [--t 12] [--variantes] | attacher <entreprise> <montage> <contenu>
   desinstaller inventaire | demander --mode 1|2|3 --phrase "…" | annuler | confirmer
+  demarrage [etat] | installer [--sans-ouvrir] [--port 4173] | retirer | lancer | arreter   (l'interface se lance toute seule à l'ouverture de session)
   diagnostic | interface [--port 4173] | version
 
 Ajoute --brain <dossier> si tu n'es pas dans le dossier du Brain.`;
@@ -601,6 +602,28 @@ async function principal() {
         erreur('Commandes : croissance studio outils | installer-transcription | medias | importer | archiver | transcrire | transcription | montage | montages | modifier | consigne | revenir | rendre | clips | clip | miniature | commenter | attacher');
       }
       erreur('Commandes : croissance entreprises | ensemble | marque | regler | idees | campagne | campagnes | script | scripts | statut | decliner | tracer | semaine | planifier | retirer | plan | travaux | ouvrier | comptes | annuler | publier-dus | mesures | bilan | concurrents | concurrent | repere | adapter | relever | treg | pub | ce-qui-marche | essai | reco | studio …');
+      break;
+    }
+    case 'demarrage': {
+      // Le lancement automatique de l'interface à l'ouverture de session, et le point d'entrée unique « lancer ».
+      const d = await import('./lib/demarrage.mjs');
+      const regle = (etat(brain).demarrage || {}).port;
+      const port = Number(opt.port) || regle || d.PORT;
+      if (!sous || sous === 'etat') return dire({ ...d.etatDemarrage(brain), en_marche: (await d.appelLocal(port, 'etat')).ok === true });
+      if (sous === 'installer') return dire(d.installer(brain, { port, ouvrir: !opt['sans-ouvrir'] }));
+      if (sous === 'retirer') return dire(d.retirer(brain));
+      if (sous === 'arreter') return dire(await d.arreter(brain, { port }));
+      if (sous === 'lancer') {
+        const r = await d.lancer(brain, { port, ouvrir: !opt['sans-ouvrir'] && !process.env.BRAIN_OS_AUTOMATIQUE });
+        if (!r.demarrer) return dire(r);
+        // Rien ne tourne : ce programme devient l'interface (un seul démarrage de Node, c'est le plus rapide).
+        try { const m = await import('node:module'); if (m.enableCompileCache) m.enableCompileCache(path.join(dossierPrive(), 'cache-moteur')); } catch { /* Node plus ancien : sans cache */ }
+        if (!opt.port) process.argv.push('--port', String(port));
+        if (opt.session) process.env.BRAIN_OS_DEMARRAGE = 'session';
+        await import('./interface/serveur.mjs');
+        return undefined;
+      }
+      erreur('Commandes : demarrage [etat] | installer [--sans-ouvrir] [--port 4173] | retirer | lancer [--sans-ouvrir] | arreter');
       break;
     }
     case 'interface': {

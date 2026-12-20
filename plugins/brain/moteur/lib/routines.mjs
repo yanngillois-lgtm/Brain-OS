@@ -9,6 +9,7 @@ import { config, dateLocale, heureLocale, dossierPrive, ecrire, enTete, avecEnTe
 import { ajouter as ajouterLigne, budget } from './donnees.mjs';
 import { envoyerTelegram, telegramConfigure } from './telegram.mjs';
 import { signaler as signalerRelances } from './relances.mjs';
+import { systeme } from './demarrage.mjs';
 
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const DOSSIER = '00_systeme/routines';
@@ -262,16 +263,17 @@ export function planifier(brain, { installer = false, retirer = false } = {}) {
     } else commandes.push(['launchctl', ['unload', '-w', plist]]);
   } else {
     const ligne = `*/15 * * * * "${node}" "${moteur}" routines tic --brain "${brain}" >/dev/null 2>&1 # brain-os`;
-    const actuel = spawnSync('crontab', ['-l'], { encoding: 'utf8' });
-    const reste = (actuel.status === 0 ? actuel.stdout : '').split(/\r?\n/).filter((l) => l.trim() && !l.includes('# brain-os'));
+    const actuel = systeme('crontab', ['-l']);
+    const reste = (actuel.ok ? actuel.sortie : '').split(/\r?\n/).filter((l) => l.trim() && !l.includes('# brain-os'));
     const nouveau = (retirer ? reste : [...reste, ligne]).join('\n') + '\n';
     commandes.push(['crontab', ['-'], nouveau]);
   }
   const resultats = [];
   if (installer || retirer) {
     for (const [cmd, args, entree, facultatif] of commandes) {
-      const r = spawnSync(cmd, args, { encoding: 'utf8', input: entree });
-      resultats.push({ commande: `${cmd} ${args.join(' ')}`, ok: r.status === 0, erreur: (r.stderr || (r.error && r.error.message) || '').trim(), ...(facultatif ? { facultatif: true } : {}) });
+      // Toujours par « systeme » : pendant les essais, un faux planificateur répond à la place du vrai.
+      const r = systeme(cmd, args, entree);
+      resultats.push({ commande: `${cmd} ${args.join(' ')}`, ok: r.ok, erreur: r.erreur, ...(facultatif ? { facultatif: true } : {}) });
     }
     if (installer && resultats.every((r) => r.ok || r.facultatif)) {
       // On part de maintenant : aucune routine ne rattrape le passé au premier tic.

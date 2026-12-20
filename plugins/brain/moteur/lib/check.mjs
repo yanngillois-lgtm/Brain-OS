@@ -7,6 +7,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { CHEMINS_SENSIBLES, CONSENTEMENTS, config, etat, sauverEtat, existe, lire, parcourir, slug, dateLocale, versionMoteur } from './base.mjs';
+import { etatDemarrage } from './demarrage.mjs';
 import { listerAgents, listerProjets, indexManquants } from './registre.mjs';
 import { chercherSecrets, cleExiste } from './coffre.mjs';
 import { lireTable } from './donnees.mjs';
@@ -161,6 +162,13 @@ export function check(brain, { rapide = false } = {}) {
   if (e.planification && e.tic) {
     const jours = Math.floor((Date.now() - new Date(e.tic).getTime()) / 86400000);
     if (jours >= 3) noter('orange', 'routines', `Les routines n'ont pas tourné depuis ${jours} jours`, '00_systeme/routines', 'Vérifier que l\'ordinateur a été allumé, puis rebrancher les routines : « routines planifier --installer ».');
+  }
+  // Le lancement automatique de l'interface : demandé par la personne, il doit toujours être connu du système.
+  if (e.demarrage && !process.env.BRAIN_OS_VPS) {
+    try {
+      const d = etatDemarrage(brain);
+      if (!d.actif) noter('orange', 'interface', `L'interface ne se lance plus toute seule à l'ouverture de session. ${d.probleme || ''}`.trim(), '', 'Le remettre : « demarrage installer ». Ou y renoncer : « demarrage retirer ».');
+    } catch { /* le système n'a pas répondu : on ne conclut rien */ }
   }
   for (const [nom, r] of Object.entries(e.routines || {})) {
     if (r.dernier_statut === 'echec') noter('orange', 'routines', `La routine « ${nom} » a échoué à sa dernière exécution`, `00_systeme/routines/${nom}.md`, 'Relancer la routine et lire son erreur.');

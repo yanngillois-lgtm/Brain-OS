@@ -57,6 +57,7 @@ Utilise le skill `connecter-outil` en mode audit : il demande les outils utilis�
 - Montre les routines installées (`node 00_systeme/moteur/brain.mjs routines lister`) et demande son accord pour les brancher : `routines planifier --installer`. Dis-lui l'heure du brief et qu'elle peut tout régler en parlant.
 - Explique en deux phrases le contrôle des actions : « Avant d'envoyer, publier, payer ou supprimer quoi que ce soit dans tes applications, je te demande. Tu peux me donner des règles quand tu veux : *demande-moi toujours avant de…*, *tu peux… sans demander*. » Ne crée aucune règle à sa place ; si elle en donne une, utilise le skill `mes-regles`.
 - Utilise le skill `interface-vocale` pour lancer l'interface et créer le raccourci sur le bureau.
+- Propose le lancement automatique, en une question : « Veux-tu que ton interface s'ouvre toute seule quand tu allumes ton ordinateur ? Tu pourras le couper quand tu veux. » Si oui : `node 00_systeme/moteur/brain.mjs demarrage installer`. Si non, ne l'installe pas et dis-lui qu'elle peut le demander plus tard (« lance l'interface au démarrage »). Ne l'active jamais sans sa réponse : c'est un réglage de son ordinateur.
 
 ### 9 · Le téléphone *(mode complet, pack brain-24h)*
 Skill `canal-messagerie`.

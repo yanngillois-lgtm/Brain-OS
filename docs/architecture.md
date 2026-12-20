@@ -155,6 +155,8 @@ Le tableau `relances` tient une ligne par **affaire**, repérée par une clé st
 
 `brain interface` ouvre une page sur `127.0.0.1` : le brief, les priorités, les idées, les tâches, les vues, l'équipe, les routines, les outils, la confiance, les packs, le pack 24 h sur 24 (à part : téléphone et serveur), les mises à jour et la voix. Le menu range ces rubriques en trois axes repliables. Depuis cette page, l'assistant lit le Brain et range une idée ou une tâche — rien d'autre (`reglages/voix.json`).
 
+`brain demarrage installer` la fait démarrer toute seule à l'ouverture de session (tâche planifiée sous Windows, agent de lancement sous macOS, `~/.config/autostart` sous Linux). `brain demarrage lancer` est le point d'entrée unique : si une interface tourne déjà, il lui demande de rouvrir sa page (jeton local du dossier privé, sans accès aux données) ; sinon il devient l'interface. Le code d'accès n'est jamais écrit sur le disque (`lib/demarrage.mjs`).
+
 ### Les mises à jour et les packs (version 1.2)
 
 - **Repérer.** `maj verifier` interroge la branche principale du dépôt (`git ls-remote`). Si elle a avancé, le moteur en garde une copie dans le dossier privé de l'ordinateur (`~/.brain-os/kit`, hors du Brain) et y lit `VERSION` et `nouveautes.json`. Aucune étiquette n'est nécessaire. Rien n'est installé à cette étape.

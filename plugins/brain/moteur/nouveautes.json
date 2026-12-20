@@ -1,5 +1,33 @@
 [
   {
+    "version": "1.37.0",
+    "date": "2026-12-20",
+    "resume": "Ton interface peut se lancer toute seule quand tu allumes ton ordinateur.",
+    "elements": [
+      {
+        "id": "interface-lancement-automatique",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Ton interface peut s'ouvrir toute seule dès que tu allumes ton ordinateur, sans fenêtre à garder ouverte. Ce n'est pas activé d'office : dis « lance l'interface au démarrage » à ton assistant, et « arrête de lancer l'interface toute seule » pour le couper.",
+        "actions": []
+      },
+      {
+        "id": "interface-un-seul-exemplaire",
+        "type": "amelioration",
+        "pack": "essentiel",
+        "titre": "Lancer l'interface alors qu'elle tourne déjà n'affiche plus d'erreur : sa page se rouvre simplement dans ton navigateur. Pratique quand tu as fermé l'onglet.",
+        "actions": []
+      },
+      {
+        "id": "check-lancement-automatique",
+        "type": "amelioration",
+        "pack": "essentiel",
+        "titre": "Le contrôle de santé te prévient si le lancement automatique que tu as demandé a disparu de ton ordinateur.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.36.0",
     "date": "2026-12-20",
     "resume": "La page d'accueil du cerveau prend l'habillage du reste de l'interface (blanche en mode clair), avec une illustration par catégorie.",

@@ -1,5 +1,17 @@
 # Journal des versions
 
+## 1.37.0 — 20 décembre 2026
+
+L'interface se lance toute seule à l'ouverture de l'ordinateur, vite, et en un seul exemplaire.
+
+- **Lancement automatique** : `brain demarrage installer` fait démarrer l'interface à l'ouverture de session, sans fenêtre, et ouvre sa page (`--sans-ouvrir` pour la garder en arrière-plan). `brain demarrage` montre l'état, `brain demarrage retirer` le coupe, `brain demarrage arreter` arrête l'interface qui tourne. Windows : une tâche planifiée « BrainOS-interface » à l'ouverture de session, sans droits d'administrateur. macOS : un agent de lancement. Linux : un fichier `~/.config/autostart`. Proposé pendant l'installation, jamais activé sans un oui.
+- **Rapide** : sous Windows la tâche part dès l'ouverture de session, en priorité normale (une tâche planifiée tourne sinon en priorité basse), et un seul programme Node démarre. Mesuré : l'interface répond environ 0,45 s après le déclenchement de la tâche. Le reste du délai vient de l'ouverture de session et du navigateur. Après un vrai redémarrage, `brain demarrage` affiche le temps réel entre l'ouverture de session et l'interface prête (Windows).
+- **Un seul exemplaire** : `brain demarrage lancer` devient le point d'entrée conseillé (raccourci du bureau compris). Si l'interface tourne déjà, il lui demande de rouvrir sa page au lieu d'en lancer une deuxième ou d'afficher « port déjà pris ».
+- **Le code d'accès reste secret** : il n'est écrit nulle part. C'est l'interface qui ouvre le navigateur. Pour lui parler, le moteur présente un jeton local rangé dans le dossier privé de la machine ; ce jeton ne donne accès à aucune donnée et une page web ne peut pas s'en servir.
+- **Contrôle de santé** : `check` signale un lancement automatique demandé mais disparu du système, ou qui vise un autre dossier.
+- **Désinstallation** : le lancement automatique est retiré avec le reste.
+- **Correction** : la suite de tests supprimait la vraie tâche planifiée des routines (« BrainOS-routines ») de l'ordinateur où elle tournait. Les tests passent maintenant par un faux planificateur (`BRAIN_OS_PLANIFICATEUR`) et ne touchent plus au système.
+
 ## 1.36.0 — 20 décembre 2026
 
 Le cerveau : un accueil aux couleurs de l'interface, avec une illustration par catégorie.

@@ -7,6 +7,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { config, dateLocale, heureLocale, dossierPrive, ecrireJson, erreur, etat, existe, lireJson, parcourir, tailleLisible } from './base.mjs';
 import { planifier } from './routines.mjs';
+import { retirer as retirerDemarrage } from './demarrage.mjs';
 import { sauvegarder } from './coffre.mjs';
 import { listerOutils } from './registre.mjs';
 
@@ -30,6 +31,7 @@ export function inventaire(brain) {
     depot_github: distant.status === 0 ? distant.stdout.trim() : 'aucun',
     sauvegardes_chiffrees: (e.sauvegarde && e.sauvegarde.lieu) || 'aucune enregistrée',
     planification_des_routines: e.planification ? `active (${e.planification.systeme})` : 'aucune',
+    lancement_automatique_de_l_interface: e.demarrage ? `actif (${e.demarrage.systeme})` : 'aucun',
     dossier_prive: existe(dossierPrive()) ? `${dossierPrive()} (clé du coffre, kit de récupération, jeton Telegram)` : 'aucun',
     outils_connectes: outils.map((o) => o.nom),
     serveur_vps: outils.some((o) => /vps|hostinger/i.test(o.nom)) ? 'à effacer chez l\'hébergeur (voir le certificat)' : 'aucun noté',
@@ -80,6 +82,11 @@ export function confirmer(brain, { export_vers } = {}) {
   // 1. Arrêter les routines.
   const p = planifier(brain, { retirer: true });
   fait(p.installe || inv.planification_des_routines === 'aucune', 'Routines arrêtées (plus rien ne se lance tout seul)', p.installe ? '' : 'Ouvre le planificateur de tâches de ton système et supprime « BrainOS-routines ».');
+
+  if (inv.lancement_automatique_de_l_interface !== 'aucun') {
+    const d = retirerDemarrage(brain);
+    fait(d.retire, 'Lancement automatique de l\'interface retiré', d.retire ? '' : 'Ouvre le planificateur de tâches de ton système et supprime « BrainOS-interface ».');
+  }
 
   if (v.mode === '1') {
     fait(true, `Tes fichiers sont gardés tels quels dans ${brain}`);
