@@ -1,0 +1,128 @@
+/* Brain OS — le portail des raccourcis (portail.js) : tout l'écran, une recherche, une affiche par espace. */
+.portail { position: fixed; inset: 0; z-index: 45; display: flex; flex-direction: column; color: var(--texte); background: radial-gradient(90% 60% at 12% -10%, color-mix(in srgb, var(--debut) 22%, transparent), transparent 70%), radial-gradient(80% 60% at 100% 0%, color-mix(in srgb, var(--fin) 24%, transparent), transparent 70%), var(--fond); animation: portail-entre 0.18s ease-out; }
+@keyframes portail-entre { from { opacity: 0; transform: scale(0.985); } to { opacity: 1; transform: none; } }
+.portail:focus { outline: none; }
+.portail-annonce { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* L'en-tête : la recherche au milieu, le choix de la vue, la croix. */
+.portail-tete { display: grid; grid-template-columns: 1fr minmax(0, 680px) 1fr; align-items: center; gap: 14px; padding: 20px clamp(16px, 4vw, 48px) 14px; }
+.portail-recherche { grid-column: 2; position: relative; }
+.portail-recherche svg { position: absolute; left: 20px; top: 50%; width: 21px; height: 21px; transform: translateY(-50%); color: var(--doux); pointer-events: none; }
+.portail-champ { width: 100%; height: 56px; padding: 0 22px 0 54px; border: 1px solid var(--trait); border-radius: 99px; background: var(--carte-haut); color: var(--texte); font: inherit; font-size: 17px; font-weight: 600; outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
+.portail-champ::placeholder { color: var(--discret); font-weight: 500; }
+.portail-champ:focus { border-color: var(--milieu); box-shadow: 0 0 0 4px color-mix(in srgb, var(--milieu) 22%, transparent); }
+.portail-vues { grid-column: 3; justify-self: end; display: flex; gap: 4px; padding: 4px; margin-right: 54px; border: 1px solid var(--trait); border-radius: 99px; background: var(--carte); }
+.portail-vue { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border: 0; border-radius: 99px; background: transparent; color: var(--doux); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.portail-vue svg { width: 17px; height: 17px; flex: none; }
+.portail-vue:hover { color: var(--texte); }
+.portail-vue[aria-pressed="true"] { background: var(--degrade); color: #fff; }
+.portail-fermer { position: absolute; top: 28px; right: clamp(16px, 4vw, 48px); width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--trait); border-radius: 50%; background: var(--carte); color: var(--doux); cursor: pointer; }
+.portail-fermer svg { width: 18px; height: 18px; }
+.portail-fermer:hover { background: var(--carte-haut); color: var(--texte); }
+.portail-vue:focus-visible, .portail-fermer:focus-visible, .portail-tourner:focus-visible { outline: 3px solid var(--milieu); outline-offset: 2px; }
+
+.portail-corps { flex: 1; min-height: 0; overflow: hidden auto; padding: 12px clamp(16px, 4vw, 48px) 26px; scrollbar-width: thin; }
+.portail-aide { margin: 0; padding: 8px 16px calc(10px + env(safe-area-inset-bottom)); text-align: center; font-size: 12.5px; color: var(--discret); border-top: 1px solid var(--trait); }
+.portail-vide { margin: 12vh auto 0; max-width: 420px; text-align: center; color: var(--doux); }
+@media (hover: none) { .portail-aide { display: none; } .portail-corps { padding-bottom: calc(26px + env(safe-area-inset-bottom)); } }
+
+/* Une affiche : la grande icône sur le dégradé de son univers. */
+.portail [data-axe] { --teinte: #64748b; }
+.portail [data-axe="dashboard"] { --teinte: #f97316; }
+.portail [data-axe="life"] { --teinte: #ec4899; }
+.portail [data-axe="work"] { --teinte: #6366f1; }
+.portail [data-axe="projects"] { --teinte: #0ea5e9; }
+.portail [data-axe="gestion"] { --teinte: #14b8a6; }
+.portail [data-axe="offers"] { --teinte: #f59e0b; }
+.portail [data-axe="content"] { --teinte: #d946ef; }
+.portail [data-axe="clients"] { --teinte: #22c55e; }
+.portail [data-axe="skools"] { --teinte: #8b5cf6; }
+.portail [data-axe="ideas"] { --teinte: #eab308; }
+.portail [data-axe="planning"] { --teinte: #3b82f6; }
+.portail [data-axe="coaching"] { --teinte: #f43f5e; }
+.portail-affiche { flex: none; display: grid; align-content: start; gap: 2px; width: 196px; padding: 0; border: 0; border-radius: 18px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; scroll-snap-align: start; outline: none; -webkit-tap-highlight-color: transparent; }
+.portail-image { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 10; margin-bottom: 8px; overflow: hidden; border-radius: 18px; color: #fff; background: radial-gradient(120% 100% at 16% 0%, var(--teinte), color-mix(in srgb, var(--teinte) 34%, #0b0c12) 78%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); transition: transform 0.22s ease, box-shadow 0.22s ease; }
+.portail-picto { position: relative; width: 60px; height: 60px; display: grid; place-items: center; border-radius: 28%; background: rgba(255, 255, 255, 0.17); box-shadow: 0 12px 26px rgba(0, 0, 0, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.24); transition: transform 0.22s ease; }
+.portail-picto svg { width: 30px; height: 30px; }
+.portail-fantome { position: absolute; right: -20px; bottom: -30px; width: 128px; height: 128px; opacity: 0.17; transform: rotate(-12deg); }
+.portail-fantome svg { width: 100%; height: 100%; stroke-width: 1.1; }
+.portail-compte { position: absolute; top: 9px; right: 9px; min-width: 24px; padding: 2px 8px; border-radius: 99px; background: rgba(0, 0, 0, 0.42); font-size: 12px; font-weight: 800; text-align: center; }
+.portail-nom { padding: 0 4px; font-size: 14.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.portail-sous { padding: 0 4px; font-size: 12px; color: var(--discret); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.portail-affiche:hover .portail-image { transform: translateY(-4px) scale(1.03); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3), 0 16px 34px color-mix(in srgb, var(--teinte) 38%, transparent); }
+.portail-affiche:hover .portail-picto { transform: scale(1.08); }
+.portail-affiche.choisi .portail-image, .portail-affiche:focus-visible .portail-image { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3), 0 0 0 3px var(--fond), 0 0 0 6px var(--teinte); }
+.portail-affiche[aria-current="page"] .portail-nom::after { content: " ·  ici"; color: var(--discret); font-weight: 600; }
+.portail-affiche.note .portail-image { background: var(--carte); color: var(--texte); box-shadow: none; border: 2px dashed var(--trait); }
+.portail-affiche.note .portail-picto { background: var(--degrade); color: #fff; }
+.portail-affiche.note .portail-nom { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* La vue « Vignettes » : une rangée par univers. Les petites rangées se suivent sur la même ligne quand l'écran est large. */
+.portail-rangees { display: flex; flex-wrap: wrap; gap: 26px 36px; max-width: 1500px; margin: 0 auto; }
+.portail-rangee { min-width: 0; max-width: 100%; }
+.portail-rangee.large { width: 100%; }
+/* Sous le titre de son univers, une affiche n'a pas besoin de le redire. */
+.portail-rangee:not(.large) .portail-sous { display: none; }
+.portail-rangee h2, .portail-trouve h2 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; padding: 0 4px; font-size: 16px; font-weight: 800; letter-spacing: 0; }
+.portail-rangee h2 span, .portail-trouve h2 span { font-size: 13px; font-weight: 600; color: var(--discret); }
+.portail-bande { display: flex; gap: 16px; padding: 6px 4px 8px; margin: -6px -4px 0; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+.portail-bande::-webkit-scrollbar { display: none; }
+.portail-trouve { max-width: 1500px; margin: 0 auto; }
+.portail-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 22px 16px; padding: 6px 4px; }
+.portail-grille .portail-affiche { width: auto; min-width: 0; }
+
+/* La vue « Portail 3D » : les affiches en anneau. */
+.portail[data-vue="orbite"] .portail-corps { display: flex; overflow: hidden; }
+.portail-anneau { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.portail-scene3d { position: relative; width: 100%; flex: 1; min-height: 240px; max-height: 520px; perspective: 1400px; perspective-origin: 50% 32%; overflow: hidden; touch-action: pan-y; cursor: grab; user-select: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
+.portail-scene3d.glisse { cursor: grabbing; }
+.portail-roue { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; will-change: transform; }
+.portail-carte { position: absolute; left: -140px; top: -118px; width: 280px; backface-visibility: hidden; }
+.portail-carte .portail-picto { width: 76px; height: 76px; }
+.portail-carte .portail-picto svg { width: 38px; height: 38px; }
+.portail-carte .portail-fantome { width: 170px; height: 170px; }
+.portail-carte .portail-sous { display: none; }
+.portail-carte.derriere { visibility: hidden; }
+.portail-carte .portail-nom, .portail-carte .portail-sous { text-align: center; }
+.portail-carte .portail-nom { font-size: 17px; padding-top: 4px; }
+.portail-carte.devant .portail-image { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.32), 0 22px 50px color-mix(in srgb, var(--teinte) 46%, transparent); }
+.portail-carte:hover .portail-image { transform: none; }
+.portail-commandes { display: flex; align-items: center; justify-content: center; gap: 16px; width: 100%; }
+.portail-legende { margin: 0; min-width: min(280px, 56vw); text-align: center; font-size: 15px; color: var(--doux); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.portail-legende strong { color: var(--texte); font-size: 17px; }
+.portail-tourner { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 1px solid var(--trait); border-radius: 50%; background: var(--carte); color: var(--texte); cursor: pointer; }
+.portail-tourner svg { width: 20px; height: 20px; transform: rotate(90deg); }
+.portail-tourner.droite svg { transform: rotate(-90deg); }
+.portail-tourner:hover { background: var(--carte-haut); }
+.portail-astuce { margin: 0; font-size: 12.5px; color: var(--discret); }
+
+/* Téléphone et petits écrans : le portail est une page entière, chaque univers a sa rangée qui défile au doigt. */
+@media (max-width: 920px) {
+  .portail-tete { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 12px 14px 8px; }
+  .portail-recherche { grid-column: 1; }
+  .portail-champ { height: 48px; font-size: 16px; padding-left: 46px; }
+  .portail-recherche svg { left: 16px; }
+  .portail-fermer { position: static; grid-column: 2; grid-row: 1; width: 44px; height: 44px; }
+  .portail-vues { grid-column: 1 / -1; justify-self: center; margin: 0; }
+  .portail-corps { padding: 10px 14px 22px; }
+  .portail-rangees { gap: 20px; }
+  .portail-rangee:not(.seule) { width: 100%; }
+  .portail-affiche { width: 152px; }
+  .portail-picto { width: 52px; height: 52px; }
+  .portail-picto svg { width: 26px; height: 26px; }
+  .portail-bande { gap: 12px; margin-right: -14px; padding-right: 14px; }
+  .portail-grille { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 18px 12px; }
+  .portail-carte { left: -95px; top: -84px; width: 190px; }
+  .portail-carte .portail-picto { width: 60px; height: 60px; }
+  .portail-carte .portail-picto svg { width: 30px; height: 30px; }
+  .portail-carte .portail-fantome { width: 128px; height: 128px; }
+  .portail-scene3d { perspective: 900px; }
+}
+:root[data-mode="clair"] .portail-champ { background: rgba(255, 255, 255, 0.9); }
+:root[data-mode="clair"] .portail-compte { color: #fff; }
+/* « Moins d'animations » : rien ne bouge, et le portail 3D laisse la place aux vignettes (portail.js). */
+@media (prefers-reduced-motion: reduce) {
+  .portail { animation: none; }
+  .portail-image, .portail-picto, .portail-champ { transition: none; }
+  .portail-affiche:hover .portail-image, .portail-affiche:hover .portail-picto { transform: none; }
+}

@@ -1,5 +1,17 @@
 # Journal des versions
 
+## 1.34.0 — 20 décembre 2026
+
+Le portail des raccourcis : le « + » ouvre tous les espaces sur tout l'écran.
+
+- **Un « + » à la place de la loupe** : dans la barre du haut et au bout de la rangée de ronds de l'accueil. Il ouvre le portail, comme Ctrl + K et le bouton « Aller à… » du menu. L'ancienne petite fenêtre « Aller à… » disparaît.
+- **Le portail** : une fenêtre sur tout l'écran (`portail.js`, `portail.css`), avec une recherche en haut et, dessous, une affiche par espace : son icône en grand sur le dégradé de couleur de son univers. Les affiches sont rangées par univers, avec une rangée « Ouverts récemment » (les 5 derniers espaces ouverts depuis le portail, gardés sur l'ordinateur). Les espaces masqués n'ont pas d'affiche mais se trouvent toujours par la recherche.
+- **La recherche** garde ce que savait faire « Aller à… » : un espace (par son nom choisi ou d'origine, sans se soucier des accents), une idée, et « Noter l'idée « … » ».
+- **Deux vues, au choix** : « Vignettes », et « Portail 3D » où les affiches tournent en anneau (on glisse, on utilise la molette, les flèches ou les deux boutons). Le choix est gardé sur l'ordinateur. La 3D est faite en transformations CSS : rien à charger, pas de bibliothèque. Avec le réglage « moins d'animations » de l'appareil, les vignettes remplacent le portail 3D.
+- **Au clavier et au lecteur d'écran** : le focus reste dans le portail, Échap ferme et rend la main au bouton de départ, les flèches passent d'une affiche à l'autre, Entrée ouvre, chaque affiche a un libellé lisible. La page derrière ne répond plus tant que le portail est ouvert.
+- **Sur téléphone** : le portail prend la page entière, chaque univers a sa rangée qui défile au doigt, et le clavier ne monte pas tout seul.
+- Non fait : pas d'image par espace (ce sont les icônes existantes, agrandies) ; sur téléphone le portail s'ouvre depuis le rond « Plus » de l'accueil, il n'a pas de bouton flottant.
+
 ## 1.33.0 — 20 décembre 2026
 
 Le cerveau : une page d'accueil simple avant le voyage 3D.

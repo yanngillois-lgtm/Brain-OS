@@ -37,6 +37,10 @@
     boussole: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M15 9l-2 4-4 2 2-4z',
     cloche: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z M10 21h4',
     loupe: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4',
+    plus: 'M12 5v14 M5 12h14',
+    croix: 'M6 6l12 12 M18 6L6 18',
+    vignettes: 'M3 5h7v6H3z M14 5h7v6h-7z M3 15h7v4H3z M14 15h7v4h-7z',
+    orbite: 'M12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M3 12c0-2.2 4-4 9-4s9 1.8 9 4-4 4-9 4-9-1.8-9-4z M19 6.5l2-1.5 M5 17.5L3 19',
     dirigeant: 'M3 21h18 M5 21V7l7-4 7 4v14 M9 21v-5h6v5 M9 10h.01 M15 10h.01 M12 10h.01',
   };
   function icone(nom) {
@@ -158,6 +162,8 @@
   let agendaMois = null;
   // Le cerveau (apporté par cerveau.js) : le voyage en 3D dans les fichiers du Brain.
   let cerveau = null;
+  // Le portail des raccourcis (apporté par portail.js) : ce qu'ouvrent le « + » et Ctrl + K.
+  let portail = null;
   const replies = () => { const l = garde.lire('menu-replie', []); return Array.isArray(l) ? l : []; };
   const scene = () => document.getElementById('scene');
 
@@ -278,7 +284,7 @@
     haut.replaceChildren(onglets, h('div', { class: 'haut-actions' },
       cerveau ? h('button', { class: 'haut-rond raccourci-cerveau', type: 'button', title: 'Second cerveau : explorer ton Brain en 3D', 'aria-label': 'Ouvrir le second cerveau', onclick: () => cerveau.ouvrir() }, cerveau.icone(true)) : null,
       capture ? h('button', { class: 'haut-rond', type: 'button', title: 'Noter une idée (Ctrl+I)', 'aria-label': 'Noter une idée', onclick: () => capture.ouvrir() }, icone('idee')) : null,
-      h('button', { class: 'haut-rond', type: 'button', title: 'Aller à…', 'aria-label': 'Aller à un espace', onclick: ouvrirPalette }, icone('loupe')),
+      h('button', { class: 'haut-rond raccourci-portail', type: 'button', title: `Tous les raccourcis (${/Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘' : 'Ctrl'} + K)`, 'aria-label': 'Ouvrir tous les raccourcis', 'aria-haspopup': 'dialog', onclick: ouvrirPalette }, icone('plus')),
       h('button', { class: 'haut-rond vif micro-tel', type: 'button', title: `Parler à ${(g && g.assistant) || 'ton assistant'}`, 'aria-label': `Parler à ${(g && g.assistant) || 'ton assistant'}`, 'aria-current': etat.onglet === 'parler' ? 'page' : null, onclick: () => aller('parler') }, icone('micro')),
       cloche,
       h('button', { class: 'haut-rond avatar', type: 'button', title: nomEspace('reglages'), 'aria-label': nomEspace('reglages'), 'aria-current': ici === 'systeme' ? 'true' : null, onclick: () => aller('reglages') }, prenom ? prenom[0].toUpperCase() : icone('reglage'), comptes.maj ? h('span', { class: 'point' }) : null),
@@ -286,44 +292,14 @@
     onglets.scrollLeft = glisse;
     const courant = onglets.querySelector('[aria-current]'); if (courant && courant.scrollIntoView) courant.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
-  // « Aller à… » : taper quelques lettres pour ouvrir un espace, sans chercher dans le menu.
-  function ouvrirPalette() {
-    if (document.querySelector('.palette')) return;
-    const masques = habillage().masques || [];
-    const plat = (t) => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-    const tout = ONGLETS.map(([id, origine, ic]) => { const axe = nomAxe((GROUPES.find((x) => x[2].includes(id)) || [''])[0]); return { id, ic, nom: nomEspace(id), axe, masque: masques.includes(id), cle: plat(`${nomEspace(id)} ${origine} ${axe}`) }; });
-    let choix = 0; let visibles = [];
-    const liste = h('ul', { class: 'palette-liste', role: 'listbox', 'aria-label': 'Espaces' });
-    const champ = h('input', { class: 'champ', type: 'text', placeholder: 'Aller à… ou chercher une idée', 'aria-label': 'Aller à un espace ou chercher une idée', autocomplete: 'off' });
-    const fermer = () => { fermer0(); voile.remove(); document.removeEventListener('keydown', clavier, true); };
-    let trouvees = []; let attente = null; let tour = 0;
-    const fermer0 = () => { clearTimeout(attente); tour += 1; };
-    const ouvrir = (x) => { fermer(); if (x.idee) capture.ouvrirIdee(x.idee).catch((e) => bulle(e.message, true)); else if (x.note) capture.noter(x.note).catch((e) => bulle(e.message, true)); else aller(x.id); };
-    // Les idées qui contiennent ce qu'on tape : demandées un instant après la dernière lettre, jamais deux réponses mélangées.
-    const chercherIdees = () => {
-      clearTimeout(attente); const brut = champ.value.trim(); const moi = ++tour;
-      if (!capture || !capture.chercher || brut.length < 2) { trouvees = []; return; }
-      attente = setTimeout(async () => { try { const r = await capture.chercher(brut); if (moi !== tour) return; trouvees = r.resultats.map((l) => ({ idee: l.id, ic: 'idee', nom: l.titre, axe: 'Idée' })); dessiner(); } catch { /* la palette reste utilisable sans la recherche */ } }, 250);
-    };
-    const dessiner = () => {
-      const q = plat(champ.value.trim());
-      visibles = tout.filter((x) => !q || x.cle.includes(q));
-      const brut = champ.value.trim();
-      if (brut.length >= 2) visibles.push(...trouvees);
-      // Ce qu'on a tapé peut aussi devenir une idée, sans quitter la page.
-      if (capture && brut.length >= 3) visibles.push({ note: brut, ic: 'idee', nom: `Noter l'idée « ${brut.length > 60 ? `${brut.slice(0, 59)}…` : brut} »`, axe: 'Ideas' });
-      choix = Math.max(0, Math.min(choix, visibles.length - 1));
-      liste.replaceChildren(...(visibles.length ? visibles.map((x, i) => h('li', { role: 'option', 'aria-selected': String(i === choix), class: i === choix ? 'choisi' : null, onclick: () => ouvrir(x) }, icone(x.ic), h('span', { class: 'corps' }, x.nom), h('span', { class: 'petit' }, x.masque ? `${x.axe} · masqué` : x.axe)))
-        : [h('li', { class: 'vide' }, 'Aucun espace ni aucune idée ne porte ce nom.')]));
-      const actif = liste.querySelector('.choisi'); if (actif && actif.scrollIntoView) actif.scrollIntoView({ block: 'nearest' });
-    };
-    const clavier = (e) => {
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fermer(); } else if (e.key === 'ArrowDown') { e.preventDefault(); choix = (choix + 1) % Math.max(1, visibles.length); dessiner(); } else if (e.key === 'ArrowUp') { e.preventDefault(); choix = (choix - 1 + Math.max(1, visibles.length)) % Math.max(1, visibles.length); dessiner(); } else if (e.key === 'Enter' && visibles[choix]) { e.preventDefault(); ouvrir(visibles[choix]); }
-    };
-    const voile = h('div', { class: 'palette', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Aller à', onclick: (e) => { if (e.target === voile) fermer(); } },
-      h('div', { class: 'palette-boite' }, champ, liste, h('p', { class: 'petit' }, '↑ ↓ pour choisir · Entrée pour ouvrir · Échap pour fermer')));
-    champ.addEventListener('input', () => { choix = 0; trouvees = []; chercherIdees(); dessiner(); });
-    document.body.append(voile); document.addEventListener('keydown', clavier, true); dessiner(); champ.focus();
+  // Le « + » et Ctrl + K ouvrent le portail des raccourcis (portail.js) : tout l'écran, une recherche en haut, une affiche par espace.
+  function ouvrirPalette() { if (portail) portail.ouvrir(); }
+  // Ce que le portail montre : chaque espace avec son nom choisi, son univers, et s'il est masqué.
+  function espacesDuPortail() {
+    const masques = habillage().masques || []; const g = etat.general; const c = (g && g.compteurs) || {}; const j = (g && g.journee) || {};
+    const comptes = { idees: c.idees, taches: c.taches, mails: j.courrier && j.courrier.a_traiter ? j.courrier.a_traiter : 0 };
+    return GROUPES.flatMap(([cle, , ids]) => ids.map((id) => { const o = ONGLETS.find((x) => x[0] === id); return o && PAGES[id] ? { id, ic: o[2], nom: nomEspace(id), origine: o[1], axe: cle, nomAxe: nomAxe(cle), masque: masques.includes(id), compte: Number(comptes[id]) || 0, ici: etat.onglet === id } : null; })).filter(Boolean)
+      .concat(PAGES.parler && !GROUPES.some((x) => x[2].includes('parler')) ? [{ id: 'parler', ic: 'micro', nom: nomEspace('parler'), origine: 'Parler', axe: 'dashboard', nomAxe: nomAxe('dashboard'), masque: masques.includes('parler'), compte: 0, ici: false }] : []);
   }
   document.addEventListener('keydown', (e) => {
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || !code) return;
@@ -550,7 +526,7 @@
     // Les raccourcis : un rond par espace utile au quotidien. Un espace masqué dans les réglages n'y figure pas.
     const ronds = ['agenda', 'mails', 'taches', 'idees', 'contacts', 'webinaires', 'croissance', 'dirigeant', 'outils'].filter((id) => PAGES[id] && !masques.includes(id))
       .map((id, i) => h('button', { class: `rond r${i % 6}`, type: 'button', onclick: () => aller(id) }, h('span', { class: 'rond-icone' }, icone((ONGLETS.find((o) => o[0] === id) || [])[2])), h('span', { class: 'rond-nom' }, nomEspace(id))));
-    ronds.push(h('button', { class: 'rond plus', type: 'button', onclick: ouvrirPalette }, h('span', { class: 'rond-icone' }, icone('loupe')), h('span', { class: 'rond-nom' }, 'Plus')));
+    ronds.push(h('button', { class: 'rond plus', type: 'button', 'aria-haspopup': 'dialog', 'aria-label': 'Plus : ouvrir tous les raccourcis', onclick: ouvrirPalette }, h('span', { class: 'rond-icone' }, icone('plus')), h('span', { class: 'rond-nom' }, 'Plus')));
     // Le prochain webinaire inscrit à l'agenda, avec son décompte.
     const w = j.prochain_webinaire;
     const joursAvant = w ? Math.round((new Date(`${String(w.debut).slice(0, 10)}T12:00:00`) - new Date(`${g.date}T12:00:00`)) / 86400000) : 0;
@@ -3281,8 +3257,8 @@
   const PAGES = { projets: pageProjets, life: pageAVenir, skools: pageAVenir, coaching: pageAVenir, aujourdhui: pageAujourdhui, agenda: pageAgenda, contacts: pageContacts, webinaires: pageWebinaires, mails: pageMails, dirigeant: pageDirigeant, parler: pageAujourdhui, taches: pageTaches, croissance: pageCroissance, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, confiance: pageConfiance, packs: pagePacks, h24: page24h, maj: pageMaj, reglages: pageReglages };
   // Les modules chargés avant ce fichier (idees.js) apportent leurs pages et le sous-menu de leur espace.
   for (const module of window.BrainModules || []) {
-    const m = module({ h, appel, bulle, entete, scene, etat, aller, rafraichir, colonnes, jourLisible, icone, prose });
-    Object.assign(PAGES, m.pages || {}); Object.assign(SOUS_MENUS, m.sousMenus || {}); if (m.capture) capture = m.capture; if (m.agendaMois) agendaMois = m.agendaMois; if (m.cerveau) cerveau = m.cerveau;
+    const m = module({ h, appel, bulle, entete, scene, etat, aller, rafraichir, colonnes, jourLisible, icone, prose, garde, espaces: espacesDuPortail, capture: () => capture });
+    Object.assign(PAGES, m.pages || {}); Object.assign(SOUS_MENUS, m.sousMenus || {}); if (m.capture) capture = m.capture; if (m.agendaMois) agendaMois = m.agendaMois; if (m.cerveau) cerveau = m.cerveau; if (m.portail) portail = m.portail;
   }
 
   // ---------- Départ ----------

@@ -109,7 +109,7 @@ test('revenir à l\'origine garde l\'ancienne apparence à côté ; jamais depui
 
 test('l\'interface livrée : les deux modes, le bouton jour / nuit, le menu qui se réduit, et la même liste d\'espaces que le moteur', () => {
   const css = public_('style.css'); const js = public_('app.js'); const html = public_('index.html');
-  assert.match(css, /:root\[data-mode="clair"\] \{/); assert.match(css, /\.bascule \.astre/); assert.match(css, /\.app\.etroit \{ --large-barre: 76px; \}/); assert.match(css, /\.palette-liste/);
+  assert.match(css, /:root\[data-mode="clair"\] \{/); assert.match(css, /\.bascule \.astre/); assert.match(css, /\.app\.etroit \{ --large-barre: 76px; \}/); assert.match(public_('portail.css'), /\.portail-affiche/);
   assert.match(html, /name="color-scheme" content="dark light"/);
   // Le mode clair redéfinit chaque couleur de fond et de texte : aucune ne reste sombre par oubli.
   const clair = /:root\[data-mode="clair"\] \{([^}]+)\}/.exec(css)[1];

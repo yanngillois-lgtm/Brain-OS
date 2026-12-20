@@ -1,5 +1,33 @@
 [
   {
+    "version": "1.34.0",
+    "date": "2026-12-20",
+    "resume": "Un bouton « + » ouvre le portail des raccourcis : tout l'écran, une recherche en haut, une affiche par espace, en vignettes ou en 3D.",
+    "elements": [
+      {
+        "id": "portail-raccourcis",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Le « + » de la barre du haut (et celui au bout des ronds de l'accueil) remplace la loupe : il ouvre un portail sur tout l'écran, avec une grande affiche colorée par espace, rangées par univers. Ctrl + K l'ouvre aussi.",
+        "actions": []
+      },
+      {
+        "id": "portail-recherche",
+        "type": "amelioration",
+        "pack": "essentiel",
+        "titre": "En haut du portail, la recherche trouve un espace (même masqué), une de tes idées, et propose toujours « Noter l'idée ». Flèches pour choisir, Entrée pour ouvrir, Échap pour fermer.",
+        "actions": []
+      },
+      {
+        "id": "portail-vue-3d",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Deux vues au choix, retenues sur ton ordinateur : « Vignettes » (des rangées à faire défiler) ou « Portail 3D » (les affiches tournent en anneau, tu glisses ou tu utilises les flèches). Si ton appareil demande moins d'animations, les vignettes prennent le relais.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.33.0",
     "date": "2026-12-20",
     "resume": "Le bouton cerveau ouvre d'abord une page d'accueil en vignettes pour travailler sur ta mémoire comme dans tes fichiers ; le voyage 3D reste à un clic.",
