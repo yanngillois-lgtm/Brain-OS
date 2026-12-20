@@ -1,5 +1,33 @@
 [
   {
+    "version": "1.33.0",
+    "date": "2026-12-20",
+    "resume": "Le bouton cerveau ouvre d'abord une page d'accueil en vignettes pour travailler sur ta mémoire comme dans tes fichiers ; le voyage 3D reste à un clic.",
+    "elements": [
+      {
+        "id": "cerveau-accueil-vignettes",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Le bouton cerveau ouvre maintenant une page d'accueil : tes catégories en vignettes de couleur, puis tes fichiers, avec un fil pour revenir en arrière. Un clic sur un fichier l'ouvre en grand pour le modifier. Le bouton « Voyage 3D » lance l'animation.",
+        "actions": []
+      },
+      {
+        "id": "cerveau-accueil-vues",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Trois vues au choix (vignettes, liste triable, tableau en colonnes), un rangement par catégories ou par dossiers, et des filtres : entreprise, type de fichier, date de modification, recherche. Tes réglages sont gardés.",
+        "actions": []
+      },
+      {
+        "id": "cerveau-accueil-glisser",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Dans le tableau, tu changes un fichier de catégorie en glissant sa carte d'une colonne à l'autre.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.32.0",
     "date": "2026-12-18",
     "resume": "Le cerveau se filtre par entreprise, et la fenêtre de modification prend toute la page.",

@@ -24,11 +24,11 @@
       if (anime) poserDegrade();
       return svg('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: anime ? 'url(#cerveau-degrade)' : 'currentColor', 'stroke-width': '1.9', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', class: anime ? 'cerveau-icone' : '' }, ...TRAITS.map((d) => svg('path', { d })));
     }
-    const TRACES = { croix: 'M6 6l12 12 M18 6L6 18', plus: 'M12 5v14 M5 12h14', crayon: 'M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4', boite: 'M4 7h16v4H4z M6 11v8h12v-8 M10 15h4', loupe: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4', etincelle: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z', retour: 'M15 6l-6 6 6 6', dossier: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' };
+    const TRACES = { croix: 'M6 6l12 12 M18 6L6 18', plus: 'M12 5v14 M5 12h14', crayon: 'M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4', boite: 'M4 7h16v4H4z M6 11v8h12v-8 M10 15h4', loupe: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4', etincelle: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z', retour: 'M15 6l-6 6 6 6', dossier: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', grille: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', liste: 'M8 6h12 M8 12h12 M8 18h12 M4 6h.01 M4 12h.01 M4 18h.01', colonnes: 'M4 4h4v16H4z M10 4h4v10h-4z M16 4h4v13h-4z', fichier: 'M6 3h8l4 4v14H6z M14 3v4h4 M9 13h6 M9 17h6' };
     const trace = (nom) => svg('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, svg('path', { d: TRACES[nom] }));
 
     // ---------- L'état de la vue ----------
-    let racine = null; let d = null; let brut = null; let filtre = '';
+    let racine = null; let d = null; let brut = null; let filtre = ''; let mode = 'accueil';
     try { filtre = localStorage.getItem('brain.cerveau.entreprise') || ''; } catch { /* pas de mémoire locale : on montre tout */ } let sel = null; let scene3d = null; let lobeOuvert = null; let retourFocus = null; let jeton = 0;
     const fenetres = [];
     const NOM_GENRE = { agent: 'Agent', casquette: 'Casquette', projet: 'Projet', entreprise: 'Entreprise', memoire: 'Mémoire', decisions: 'Décisions', note: 'Note' };
@@ -69,10 +69,9 @@
     async function ouvrir() {
       if (racine) return;
       retourFocus = document.activeElement;
-      const toile = h('div', { class: 'cerveau-espace', 'aria-label': 'Cerveau numérique en 3D de ton Brain' });
       racine = h('div', { class: 'cerveau', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Le cerveau de ton Brain' },
-        h('div', { class: 'cerveau-lueur' }), toile, h('div', { class: 'cerveau-infobulle', hidden: true }),
-        h('div', { class: 'cerveau-tete' }), h('div', { class: 'cerveau-bas' }), h('p', { class: 'cerveau-attente' }, 'Le cerveau s\'éveille…'));
+        h('div', { class: 'cerveau-lueur' }), h('div', { class: 'cerveau-espace', 'aria-label': 'Cerveau numérique en 3D de ton Brain' }), h('div', { class: 'cerveau-infobulle', hidden: true }),
+        h('div', { class: 'cerveau-tete' }), h('div', { class: 'cerveau-bas' }), h('p', { class: 'cerveau-attente' }, 'Ton cerveau s\'ouvre…'));
       document.body.append(racine);
       document.body.classList.add('cerveau-ouvert');
       document.addEventListener('keydown', surTouche, true);
@@ -81,26 +80,58 @@
         brut = await appel('/api/v1/cerveau'); d = vue(brut);
         if (!racine || moi !== jeton) return;
         lobeOuvert = lobeOuvert && d.lobes.some((l) => l.id === lobeOuvert) ? lobeOuvert : d.lobes[0].id;
-        dessiner();
-        try {
-          const { creerScene } = await import('/cerveau-scene.js');
-          if (!racine || moi !== jeton) return;
-          scene3d = creerScene(toile, d.lobes, choisir, survol);
-          scene3d.poser(d, suggestions());
-        } catch (e) {
-          // Sans 3D (carte graphique absente ou trop ancienne), tout reste utilisable par les zones et les listes.
-          toile.replaceChildren(h('p', { class: 'cerveau-sans-3d' }, 'L\'animation 3D ne peut pas s\'afficher sur cet appareil. Tu peux quand même tout explorer avec les zones ci-dessous.'));
-        }
         racine.querySelector('.cerveau-attente').remove();
+        // On arrive toujours sur l'accueil : la page simple, en vignettes. Le voyage 3D se lance de là.
+        mode = 'accueil'; nav.lobe = ''; nav.zone = ''; nav.dossier = ''; texteCherche = '';
+        dessinerAccueil();
         const fermeture = racine.querySelector('.cerveau-fermer'); if (fermeture) fermeture.focus();
       } catch (e) { fermer(); bulle(e.message, true); }
+    }
+    /** Lance la scène 3D (chargée seulement ici : l'accueil n'en a pas besoin). */
+    async function eveiller() {
+      const toile = racine.querySelector('.cerveau-espace');
+      const moi = jeton;
+      try {
+        const { creerScene } = await import('/cerveau-scene.js');
+        if (!racine || moi !== jeton || mode !== 'voyage' || scene3d) return;
+        scene3d = creerScene(toile, d.lobes, choisir, survol);
+        scene3d.poser(d, suggestions());
+        montrer();
+      } catch (e) {
+        // Sans 3D (carte graphique absente ou trop ancienne), tout reste utilisable par les zones et les listes.
+        toile.replaceChildren(h('p', { class: 'cerveau-sans-3d' }, 'L\'animation 3D ne peut pas s\'afficher sur cet appareil. Tu peux quand même tout explorer avec les zones ci-dessous, ou depuis l\'accueil.'));
+      }
+    }
+    function eteindre() {
+      if (scene3d) { try { scene3d.liberer(); } catch { /* la scène est déjà partie */ } scene3d = null; }
+      if (racine) racine.querySelector('.cerveau-espace').replaceChildren();
+    }
+    /** De l'accueil au voyage 3D ; `vers` choisit d'avance une zone, un lobe ou un neurone. */
+    function voyager(vers) {
+      if (!racine || !d) return;
+      mode = 'voyage';
+      const page = racine.querySelector('.cerveau-accueil'); if (page) page.remove();
+      sel = vers && existeEncore(vers) ? vers : null;
+      if (sel && sel.type === 'zone') lobeOuvert = zoneDe(sel.id).lobe;
+      if (sel && sel.type === 'lobe') lobeOuvert = sel.id;
+      dessiner();
+      eveiller();
+    }
+    /** Du voyage 3D à l'accueil : la scène est rendue à la machine (elle pèse lourd). */
+    function accueillir() {
+      if (!racine || !d) return;
+      mode = 'accueil'; sel = null;
+      eteindre();
+      racine.querySelector('.cerveau-infobulle').hidden = true;
+      racine.querySelector('.cerveau-tete').replaceChildren(); racine.querySelector('.cerveau-bas').replaceChildren();
+      dessinerAccueil();
     }
     function fermer() {
       if (!racine) return;
       jeton += 1;
       document.removeEventListener('keydown', surTouche, true);
-      if (scene3d) { try { scene3d.liberer(); } catch { /* la scène est déjà partie */ } scene3d = null; }
-      racine.remove(); racine = null; sel = null; fenetres.length = 0;
+      eteindre();
+      racine.remove(); racine = null; sel = null; fenetres.length = 0; mode = 'accueil';
       document.body.classList.remove('cerveau-ouvert');
       if (retourFocus && retourFocus.focus) retourFocus.focus();
     }
@@ -108,8 +139,9 @@
       if (e.key !== 'Escape') return;
       e.preventDefault(); e.stopPropagation();
       if (fenetres.length) fenetres[fenetres.length - 1].demanderFermeture();
+      else if (mode === 'accueil') { if (!remonter()) fermer(); }
       else if (sel) choisir(null);
-      else fermer();
+      else accueillir();
     }
     async function recharger() {
       brut = await appel('/api/v1/cerveau'); d = vue(brut);
@@ -128,9 +160,10 @@
       else scene3d.choisir(sel && sel.type !== 'dossier' ? sel : null);
     }
     /** Où ranger un nouveau neurone, d'après ce qui est ouvert. */
-    const contexte = () => (!sel ? { zone: 'identite' } : sel.type === 'zone' ? { zone: sel.id } : sel.type === 'lobe' ? { zone: (d.zones.find((z) => z.lobe === sel.id) || d.zones[0]).id } : sel.type === 'dossier' ? { dossier: sel.id } : { zone: zoneDe((neuroneDe(sel.id) || {}).zone).id });
+    const contexte = () => (mode === 'accueil' ? contexteAccueil() : !sel ? { zone: 'identite' } : sel.type === 'zone' ? { zone: sel.id } : sel.type === 'lobe' ? { zone: (d.zones.find((z) => z.lobe === sel.id) || d.zones[0]).id } : sel.type === 'dossier' ? { dossier: sel.id } : { zone: zoneDe((neuroneDe(sel.id) || {}).zone).id });
     function choisir(s) {
       if (!racine || fenetres.length) return;
+      if (mode === 'accueil') { allerA(s); return; }
       // Neurone suggéré (fantôme) : on ouvre la création avec son titre, sans changer de zone.
       if (s && s.type === 'fantome') { const [zone, titre] = s.id.split('|'); creation({ zone, titre }); return; }
       sel = s;
@@ -151,6 +184,7 @@
     // ---------- L'en-tête, la barre des zones, le panneau ----------
     function dessiner() {
       if (!racine || !d) return;
+      if (mode === 'accueil') { dessinerAccueil(); return; }
       const actives = new Set(d.neurones.map((n) => zoneDe(n.zone).id)).size;
       const connexions = d.liens.length + d.liens_zones.length + d.neurones.length;
       const choisie = filtre && brut.domaines.find((x) => x.id === filtre);
@@ -175,6 +209,7 @@
         h('div', { class: 'cerveau-actions' },
           entreprises,
           h('div', { class: 'cerveau-chercher' }, recherche, trouves),
+          h('button', { class: 'cerveau-verre', type: 'button', title: 'Revenir à l\'accueil, en vignettes', onclick: accueillir }, trace('grille'), h('span', null, 'Accueil')),
           h('button', { class: 'cerveau-verre', type: 'button', title: 'Ajouter une zone à toi', onclick: nouvelleZone }, trace('etincelle'), h('span', null, 'Zone')),
           h('button', { class: 'cerveau-plein', type: 'button', onclick: () => creation(contexte()) }, trace('plus'), h('span', null, 'Nouveau neurone')),
           h('button', { class: 'cerveau-verre cerveau-fermer', type: 'button', title: 'Quitter le voyage (Échap)', 'aria-label': 'Quitter le voyage', onclick: fermer }, trace('croix'))));
@@ -392,7 +427,10 @@
           corps,
           h('div', { class: 'cerveau-atelier-bas' },
             h('div', { class: 'cerveau-atelier-notes' }, etat, h('span', { class: 'cerveau-aide-champ' }, 'Le bloc entre les lignes « --- » en haut sert au Brain : garde-le. Ctrl + S enregistre.')),
-            h('div', { class: 'cerveau-boutons' }, bouton('', 'Annuler', () => moi.demanderFermeture()), enregistrer)));
+            h('div', { class: 'cerveau-boutons' },
+              n.retirable || n.genre === 'agent' ? bouton('', [trace('boite'), 'Retirer (archiver)'], () => { if (change()) { bulle('Enregistre ou annule d\'abord tes modifications.', true); return; } moi.fermer(); retirer(n); }) : null,
+              mode === 'accueil' ? bouton('', [iconeCerveau(false), 'Voir en 3D'], () => { if (change()) { bulle('Enregistre ou annule d\'abord tes modifications.', true); return; } moi.fermer(); voyager({ type: 'neurone', id: n.id }); }) : null,
+              bouton('', 'Annuler', () => moi.demanderFermeture()), enregistrer)));
       }, { atelier: true, avantFermeture: async () => !change() || confirmer('Fermer sans enregistrer ?', 'Tes modifications ne sont pas enregistrées : elles seront perdues.', 'Fermer sans enregistrer', true) });
       texte.focus(); texte.setSelectionRange(0, 0); texte.scrollTop = 0;
     }
@@ -488,6 +526,278 @@
       const ok = await confirmer('Retirer cette zone ?', `La zone « ${z.nom} » disparaît du cerveau. Ses neurones ne bougent pas : ils retournent dans la zone que leur dossier indique.`, 'Retirer la zone', true);
       if (!ok) return;
       try { await appel('/api/v1/cerveau/retirer-zone', { id: z.id }); bulle('La zone est retirée.'); sel = null; await recharger(); } catch (e) { bulle(e.message, true); }
+    }
+
+    // ---------- L'accueil : la mémoire en vignettes, en liste ou en tableau, avant le voyage 3D ----------
+    const VUES = [['vignettes', 'Vignettes', 'grille'], ['liste', 'Liste', 'liste'], ['tableau', 'Tableau', 'colonnes']];
+    const RANGEMENTS = [['zones', 'Catégories', 'etincelle'], ['dossiers', 'Dossiers', 'dossier']];
+    const PERIODES = [['', 'Modifié : toujours'], ['1', 'Modifié aujourd\'hui'], ['7', 'Modifié depuis 7 jours'], ['30', 'Modifié depuis 30 jours'], ['90', 'Modifié depuis 3 mois']];
+    const PREFS = 'brain.cerveau.accueil';
+    const reglages = { vue: 'vignettes', rangement: 'zones', genre: '', periode: '' };
+    try {
+      const v = JSON.parse(localStorage.getItem(PREFS) || '{}') || {};
+      if (VUES.some((x) => x[0] === v.vue)) reglages.vue = v.vue;
+      if (RANGEMENTS.some((x) => x[0] === v.rangement)) reglages.rangement = v.rangement;
+      if (typeof v.genre === 'string' && (v.genre === '' || NOM_GENRE[v.genre])) reglages.genre = v.genre;
+      if (PERIODES.some((x) => x[0] === v.periode)) reglages.periode = v.periode;
+    } catch { /* pas de mémoire locale : les réglages de base */ }
+    const retenir = () => { try { localStorage.setItem(PREFS, JSON.stringify(reglages)); } catch { /* vaudra pour cette visite */ } };
+    const nav = { lobe: '', zone: '', dossier: '' };
+    let texteCherche = '';
+    const tri = { col: 'modifie', sens: -1 };
+
+    const genreDe = (n) => (NOM_GENRE[n.genre] ? n.genre : 'note');
+    const nomEntreprise = (id) => { const e = entrepriseDe(id); return e ? (brut.domaines.find((x) => x.id === e) || { nom: e }).nom : 'Commun'; };
+    const dansDossier = (n, p) => !p || n.dossier === p || n.dossier.startsWith(`${p}/`);
+    const filtreActif = () => Boolean(reglages.genre || reglages.periode || texteCherche.trim());
+    function filtres(liste) {
+      const q = texteCherche.trim().toLowerCase();
+      const depuis = reglages.periode ? new Date(Date.now() - (Number(reglages.periode) - 1) * 86400000).toISOString().slice(0, 10) : '';
+      return liste.filter((n) => (!reglages.genre || genreDe(n) === reglages.genre) && (!depuis || String(n.modifie || '') >= depuis) && (!q || n.titre.toLowerCase().includes(q) || n.id.toLowerCase().includes(q)));
+    }
+    /** Les fichiers de l'endroit où l'on est, une fois les filtres passés. */
+    function portee() {
+      if (reglages.rangement === 'dossiers') return filtres(d.neurones.filter((n) => dansDossier(n, nav.dossier)));
+      return filtres(d.neurones.filter((n) => { const z = zoneDe(n.zone); return nav.zone ? z.id === nav.zone : nav.lobe ? z.lobe === nav.lobe : true; }));
+    }
+    const contexteAccueil = () => (reglages.rangement === 'dossiers' ? (d.dossiers.includes(nav.dossier) ? { dossier: nav.dossier } : {}) : { zone: nav.zone || (d.zones.find((z) => z.lobe === nav.lobe) || { id: 'identite' }).id });
+
+    /** Se déplacer dans l'accueil, comme dans ses fichiers. */
+    function allerA(s) {
+      if (!s) { nav.lobe = ''; nav.zone = ''; nav.dossier = ''; }
+      else if (s.type === 'fantome') { const [zone, titre] = s.id.split('|'); creation({ zone, titre }); return; }
+      else if (s.type === 'neurone') {
+        const n = neuroneDe(s.id);
+        if (n && reglages.rangement === 'dossiers') nav.dossier = n.dossier;
+        else if (n) { nav.zone = zoneDe(n.zone).id; nav.lobe = zoneDe(n.zone).lobe; }
+        dessinerAccueil();
+        if (n) ouvrirFichier(n.id);
+        return;
+      } else if (s.type === 'dossier') { reglages.rangement = 'dossiers'; nav.dossier = s.id; retenir(); }
+      else if (s.type === 'lobe') { reglages.rangement = 'zones'; nav.lobe = s.id; nav.zone = ''; retenir(); }
+      else if (s.type === 'zone') { reglages.rangement = 'zones'; nav.zone = s.id; nav.lobe = zoneDe(s.id).lobe; retenir(); }
+      dessinerAccueil();
+      const page = racine && racine.querySelector('.cerveau-accueil'); if (page) page.scrollTop = 0;
+    }
+    /** Un étage plus haut (touche Échap). Rend faux quand on est déjà tout en haut. */
+    function remonter() {
+      if (reglages.rangement === 'dossiers') { if (!nav.dossier) return false; nav.dossier = nav.dossier.includes('/') ? nav.dossier.slice(0, nav.dossier.lastIndexOf('/')) : ''; }
+      else if (nav.zone) nav.zone = '';
+      else if (nav.lobe) nav.lobe = '';
+      else return false;
+      dessinerAccueil();
+      return true;
+    }
+
+    /** Ouvre un fichier pour y travailler : l'atelier de modification, ou la lecture seule s'il est tenu par le moteur. */
+    async function ouvrirFichier(id) {
+      if (!racine || fenetres.length) return;
+      try {
+        const complet = await appel(`/api/v1/cerveau/neurone?id=${encodeURIComponent(id)}`);
+        if (!racine || fenetres.length) return;
+        if (complet.lecture_seule) lecture(complet); else editeur(complet);
+      } catch (e) { bulle(e.message, true); }
+    }
+    function lecture(n) {
+      const texte = sansEnTete(n.contenu).trim();
+      fenetre(n.titre, (moi) => h('div', { class: 'cerveau-atelier' },
+        h('div', { class: 'cerveau-atelier-haut' }, fil(n.dossier, n.id.split('/').pop(), true)),
+        h('div', { class: 'cerveau-atelier-apercu cerveau-contenu' }, texte ? prose(texte) : h('p', { class: 'cerveau-vide' }, 'Ce fichier est vide pour l\'instant.')),
+        h('div', { class: 'cerveau-atelier-bas' },
+          h('div', { class: 'cerveau-atelier-notes' }, h('span', { class: 'cerveau-aide-champ' }, 'Ce fichier est tenu par le moteur : il se lit ici, mais ne se modifie pas à la main.')),
+          h('div', { class: 'cerveau-boutons' }, bouton('plein', 'Fermer', () => moi.fermer())))), { atelier: true });
+    }
+    /** Change la catégorie d'un fichier (carte glissée d'une colonne à l'autre dans le tableau). */
+    async function deplacer(id, zone) {
+      const n = neuroneDe(id);
+      if (!n || zoneDe(n.zone).id === zone || !d.zones.some((z) => z.id === zone)) return;
+      try {
+        const complet = await appel(`/api/v1/cerveau/neurone?id=${encodeURIComponent(id)}`);
+        if (complet.lecture_seule) { bulle('Ce fichier est tenu par le moteur : sa catégorie ne se change pas ici.', true); return; }
+        await appel('/api/v1/cerveau/enregistrer', { id, empreinte: complet.empreinte, zone });
+        bulle(`« ${n.titre} » est rangé dans « ${zoneDe(zone).nom} ».`);
+        await recharger();
+      } catch (e) { bulle(e.message, true); }
+    }
+
+    const segments = (label, entrees, valeur, surChoix) => h('div', { class: 'cerveau-segments', role: 'group', 'aria-label': label }, entrees.map(([v, nom, icone]) => h('button', { type: 'button', class: 'cerveau-onglet', 'aria-pressed': String(v === valeur), title: nom, onclick: () => surChoix(v) }, icone ? trace(icone) : null, h('span', null, nom))));
+    function ariane() {
+      const fleche = () => h('span', { class: 'cerveau-etage-fleche', 'aria-hidden': 'true' }, '›');
+      const e = [h('button', { type: 'button', class: 'cerveau-etage', onclick: () => allerA(null) }, trace('grille'), 'Accueil')];
+      if (reglages.rangement === 'dossiers') {
+        const m = nav.dossier ? nav.dossier.split('/') : [];
+        m.forEach((nom, i) => e.push(fleche(), h('button', { type: 'button', class: 'cerveau-etage', onclick: () => allerA({ type: 'dossier', id: m.slice(0, i + 1).join('/') }) }, nom)));
+      } else {
+        const l = nav.lobe && d.lobes.find((x) => x.id === nav.lobe);
+        if (l) e.push(fleche(), h('button', { type: 'button', class: 'cerveau-etage', onclick: () => allerA({ type: 'lobe', id: l.id }) }, point(l.couleur), l.nom));
+        if (nav.zone) e.push(fleche(), h('button', { type: 'button', class: 'cerveau-etage', onclick: () => allerA({ type: 'zone', id: nav.zone }) }, point(zoneDe(nav.zone).couleur), zoneDe(nav.zone).nom));
+      }
+      e[e.length - 1].classList.add('ici');
+      return h('nav', { class: 'cerveau-fil', 'aria-label': 'Où tu es dans ton cerveau' }, e);
+    }
+
+    function dessinerAccueil() {
+      if (!racine || !d) return;
+      if (nav.zone && !d.zones.some((z) => z.id === nav.zone)) nav.zone = '';
+      if (nav.lobe && !d.lobes.some((l) => l.id === nav.lobe)) nav.lobe = '';
+      let page = racine.querySelector('.cerveau-accueil');
+      if (!page) { page = h('div', { class: 'cerveau-accueil' }); racine.append(page); }
+      const haut = page.scrollTop;
+      const choisie = filtre && brut.domaines.find((x) => x.id === filtre);
+      const entreprises = brut.domaines.length > 1 ? choix('Voir une seule entreprise', [['', 'Toutes les entreprises'], ...brut.domaines.map((x) => [x.id, x.nom])], choisie ? filtre : '') : null;
+      if (entreprises) { entreprises.classList.add('cerveau-filtre'); entreprises.classList.toggle('actif', Boolean(choisie)); entreprises.addEventListener('change', () => filtrer(entreprises.value)); }
+      const recherche = h('input', { class: 'cerveau-champ cerveau-recherche', type: 'search', placeholder: 'Chercher un fichier…', 'aria-label': 'Chercher un fichier', maxlength: '80' });
+      recherche.value = texteCherche;
+      recherche.addEventListener('input', () => { texteCherche = recherche.value; dessinerCorps(); });
+      const genres = choix('Type de fichier', [['', 'Tous les types'], ...Object.entries(NOM_GENRE)], reglages.genre);
+      genres.classList.add('cerveau-filtre'); genres.classList.toggle('actif', Boolean(reglages.genre));
+      genres.addEventListener('change', () => { reglages.genre = genres.value; retenir(); dessinerAccueil(); });
+      const periodes = choix('Date de modification', PERIODES, reglages.periode);
+      periodes.classList.add('cerveau-filtre'); periodes.classList.toggle('actif', Boolean(reglages.periode));
+      periodes.addEventListener('change', () => { reglages.periode = periodes.value; retenir(); dessinerAccueil(); });
+      const actives = new Set(d.neurones.map((n) => zoneDe(n.zone).id)).size;
+      const ici = reglages.rangement === 'zones' && nav.zone ? { type: 'zone', id: nav.zone } : reglages.rangement === 'zones' && nav.lobe ? { type: 'lobe', id: nav.lobe } : null;
+      page.replaceChildren(
+        h('header', { class: 'cerveau-accueil-tete' },
+          h('div', { class: 'cerveau-titre' },
+            h('p', { class: 'cerveau-surtitre' }, iconeCerveau(false), 'Second cerveau'),
+            h('h2', null, 'La mémoire de ton entreprise'),
+            h('p', { class: 'cerveau-compte' }, `${d.neurones.length} fichier${d.neurones.length > 1 ? 's' : ''} · ${actives} catégorie${actives > 1 ? 's' : ''} remplie${actives > 1 ? 's' : ''}${choisie ? ` · ${choisie.nom} et ce qui est commun à toutes` : ''}`)),
+          h('div', { class: 'cerveau-actions' },
+            h('div', { class: 'cerveau-chercher' }, recherche),
+            h('button', { class: 'cerveau-plein', type: 'button', onclick: () => creation(contexte()) }, trace('plus'), h('span', null, 'Nouveau')),
+            h('button', { class: 'cerveau-verre cerveau-vers-3d', type: 'button', title: 'Lancer le voyage en 3D dans ton cerveau', onclick: () => voyager(ici) }, iconeCerveau(true), h('span', null, 'Voyage 3D')),
+            h('button', { class: 'cerveau-verre cerveau-fermer', type: 'button', title: 'Fermer (Échap)', 'aria-label': 'Fermer le cerveau', onclick: fermer }, trace('croix')))),
+        h('div', { class: 'cerveau-accueil-outils' },
+          ariane(),
+          h('div', { class: 'cerveau-accueil-reglages' },
+            segments('Ranger par', RANGEMENTS, reglages.rangement, (v) => { reglages.rangement = v; retenir(); dessinerAccueil(); }),
+            segments('Vue', VUES, reglages.vue, (v) => { reglages.vue = v; retenir(); dessinerAccueil(); }),
+            entreprises, genres, periodes,
+            reglages.genre || reglages.periode ? h('button', { type: 'button', class: 'cerveau-puce', onclick: () => { reglages.genre = ''; reglages.periode = ''; retenir(); dessinerAccueil(); } }, trace('croix'), 'Enlever les filtres') : null)),
+        h('div', { class: 'cerveau-accueil-corps' }));
+      dessinerCorps();
+      page.scrollTop = haut;
+    }
+
+    // Les vignettes.
+    const colore = (e, couleur) => { e.style.setProperty('--c', couleur); return e; };
+    const carteFichier = (n, glisse) => {
+      const z = zoneDe(n.zone);
+      const b = colore(h('button', { type: 'button', class: 'cerveau-carte fichier', title: n.id, onclick: () => ouvrirFichier(n.id) },
+        h('span', { class: 'cerveau-carte-sur' }, point(z.couleur), z.nom),
+        h('strong', null, n.titre),
+        h('span', { class: 'cerveau-carte-bas' }, h('span', { class: 'cerveau-etiquette' }, NOM_GENRE[genreDe(n)]), h('span', { class: 'cerveau-etiquette' }, nomEntreprise(n.id)), n.modifie ? h('span', { class: 'cerveau-carte-date' }, ui.jourLisible(n.modifie)) : null)), z.couleur);
+      if (glisse) { b.draggable = true; b.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', n.id); e.dataTransfer.effectAllowed = 'move'; }); }
+      return b;
+    };
+    const carteZone = (z, nombre) => colore(h('button', { type: 'button', class: `cerveau-carte zone${nombre ? '' : ' vide'}`, onclick: () => allerA({ type: 'zone', id: z.id }) },
+      h('span', { class: 'cerveau-carte-pastille' }, trace(nombre ? 'fichier' : 'plus')),
+      h('strong', null, z.nom),
+      z.aide ? h('span', { class: 'cerveau-carte-aide' }, z.aide) : null,
+      h('span', { class: 'cerveau-carte-bas' }, h('span', { class: 'cerveau-carte-date' }, nombre ? `${nombre} fichier${nombre > 1 ? 's' : ''}` : 'À remplir'))), z.couleur);
+    const carteDossier = (chemin, nom, nombre) => colore(h('button', { type: 'button', class: 'cerveau-carte dossier', title: chemin, onclick: () => allerA({ type: 'dossier', id: chemin }) },
+      h('span', { class: 'cerveau-carte-pastille' }, trace('dossier')), h('strong', null, nom),
+      h('span', { class: 'cerveau-carte-bas' }, h('span', { class: 'cerveau-carte-date' }, `${nombre} fichier${nombre > 1 ? 's' : ''}`))), '#a5b4fc');
+    const carteAjout = (texte, action) => h('button', { type: 'button', class: 'cerveau-carte ajout', onclick: action }, trace('plus'), h('span', null, texte));
+    const section = (nom, couleur, nombre, action) => h('div', { class: 'cerveau-section' }, action ? h('button', { type: 'button', class: 'cerveau-section-titre', onclick: action }, point(couleur), nom, h('span', { class: 'cerveau-etage-fleche', 'aria-hidden': 'true' }, '›')) : h('p', { class: 'cerveau-section-titre' }, point(couleur), nom), h('span', { class: 'cerveau-nombre' }, nombre));
+    const grille = (cartes, large) => h('div', { class: large ? 'cerveau-grille large' : 'cerveau-grille' }, cartes);
+    const rien = (texte) => h('p', { class: 'cerveau-vide cerveau-accueil-vide' }, texte);
+    /** Les sous-dossiers directs d'un dossier : [chemin, nom]. */
+    function sousDossiers(p) {
+      const prefixe = p ? `${p}/` : ''; const noms = new Set();
+      for (const x of [...d.neurones.map((n) => n.dossier), ...d.dossiers]) if (x && x !== p && x.startsWith(prefixe)) noms.add(x.slice(prefixe.length).split('/')[0]);
+      return [...noms].sort().map((nom) => [prefixe + nom, nom]);
+    }
+
+    function vueVignettes(liste) {
+      if (reglages.rangement === 'dossiers') {
+        const p = nav.dossier;
+        const dossiers = sousDossiers(p).map(([chemin, nom]) => [chemin, nom, liste.filter((n) => dansDossier(n, chemin)).length]).filter((x) => !filtreActif() || x[2]);
+        const ici = liste.filter((n) => n.dossier === p);
+        const ajout = d.dossiers.includes(p) && !filtreActif() ? carteAjout('Nouveau fichier ici', () => creation({ dossier: p })) : null;
+        return [dossiers.length ? [section('Dossiers', '#a5b4fc', dossiers.length), grille(dossiers.map((x) => carteDossier(...x)))] : null,
+          section('Fichiers', '#a5b4fc', ici.length),
+          ici.length || ajout ? grille([...ici.map((n) => carteFichier(n)), ajout]) : rien(filtreActif() ? 'Aucun fichier de ce dossier ne correspond aux filtres.' : 'Aucun fichier Markdown directement dans ce dossier.')];
+      }
+      if (nav.zone) {
+        const z = zoneDe(nav.zone); const manquants = filtreActif() ? [] : (suggestions()[z.id] || []);
+        return [z.aide ? h('p', { class: 'cerveau-texte cerveau-accueil-aide' }, z.aide) : null,
+          grille([...liste.map((n) => carteFichier(n)), carteAjout('Nouveau fichier', () => creation({ zone: z.id }))]),
+          !liste.length && filtreActif() ? rien('Aucun fichier de cette catégorie ne correspond aux filtres.') : null,
+          manquants.length ? [section('Idées de fichiers à créer', z.couleur, manquants.length), grille(manquants.map((titre) => carteAjout(titre, () => creation({ zone: z.id, titre }))))] : null,
+          z.perso ? h('div', { class: 'cerveau-boutons' }, bouton('', 'Retirer cette catégorie', () => retirerZone(z))) : null];
+      }
+      if (filtreActif()) return [section('Résultats', '#a5b4fc', liste.length), liste.length ? grille(liste.slice(0, 150).map((n) => carteFichier(n))) : rien('Aucun fichier ne correspond.')];
+      const parZone = (id) => liste.filter((n) => zoneDe(n.zone).id === id).length;
+      return d.lobes.filter((l) => !nav.lobe || l.id === nav.lobe).map((l) => {
+        const zones = d.zones.filter((z) => z.lobe === l.id);
+        return [section(l.nom, l.couleur, zones.reduce((s, z) => s + parZone(z.id), 0), nav.lobe ? null : () => allerA({ type: 'lobe', id: l.id })), grille([...zones.map((z) => carteZone(z, parZone(z.id))), nav.lobe ? carteAjout('Nouvelle catégorie', nouvelleZone) : null], true)];
+      });
+    }
+
+    function vueListe(liste) {
+      const colonnes = [['titre', 'Titre'], ['zone', 'Catégorie'], ['entreprise', 'Entreprise'], ['genre', 'Type'], ['dossier', 'Dossier'], ['modifie', 'Modifié']];
+      const valeur = { titre: (n) => n.titre.toLowerCase(), zone: (n) => zoneDe(n.zone).nom.toLowerCase(), entreprise: (n) => nomEntreprise(n.id).toLowerCase(), genre: (n) => NOM_GENRE[genreDe(n)], dossier: (n) => n.dossier, modifie: (n) => String(n.modifie || '') };
+      if (!liste.length) return [rien(filtreActif() ? 'Aucun fichier ne correspond.' : 'Aucun fichier ici pour l\'instant.')];
+      const tries = [...liste].sort((a, b) => { const x = valeur[tri.col](a); const y = valeur[tri.col](b); return x === y ? a.titre.localeCompare(b.titre) : (x < y ? -1 : 1) * tri.sens; });
+      const MAX = 400;
+      const tete = h('tr', null, colonnes.map(([c, nom]) => h('th', { scope: 'col', class: `col-${c}`, 'aria-sort': tri.col === c ? (tri.sens > 0 ? 'ascending' : 'descending') : 'none' },
+        h('button', { type: 'button', onclick: () => { if (tri.col === c) tri.sens = -tri.sens; else { tri.col = c; tri.sens = c === 'modifie' ? -1 : 1; } dessinerCorps(); } }, nom, tri.col === c ? h('span', { 'aria-hidden': 'true' }, tri.sens > 0 ? ' ↑' : ' ↓') : null))));
+      const lignes = tries.slice(0, MAX).map((n) => {
+        const z = zoneDe(n.zone);
+        return h('tr', { onclick: () => ouvrirFichier(n.id) },
+          h('td', { class: 'col-titre' }, h('button', { type: 'button', title: n.id, onclick: (e) => { e.stopPropagation(); ouvrirFichier(n.id); } }, n.titre)),
+          h('td', { class: 'col-zone' }, h('span', { class: 'cerveau-table-zone' }, point(z.couleur), z.nom)),
+          h('td', { class: 'col-entreprise' }, nomEntreprise(n.id)),
+          h('td', { class: 'col-genre' }, NOM_GENRE[genreDe(n)]),
+          h('td', { class: 'col-dossier' }, n.dossier || 'racine du Brain'),
+          h('td', { class: 'col-modifie' }, n.modifie ? ui.jourLisible(n.modifie) : ''));
+      });
+      return [h('div', { class: 'cerveau-table-cadre' }, h('table', { class: 'cerveau-table' }, h('thead', null, tete), h('tbody', null, lignes))),
+        tries.length > MAX ? rien(`Les ${MAX} premiers fichiers sur ${tries.length} : affine avec la recherche ou les filtres.`) : null];
+    }
+
+    function vueTableau(liste) {
+      let colonnes; let aide = '';
+      if (reglages.rangement === 'dossiers') {
+        const p = nav.dossier; const ici = liste.filter((n) => n.dossier === p);
+        colonnes = [...(ici.length ? [{ nom: 'Dans ce dossier', couleur: '#ffffff', cartes: ici }] : []), ...sousDossiers(p).map(([chemin, nom]) => ({ nom, couleur: '#a5b4fc', cartes: liste.filter((n) => dansDossier(n, chemin)), action: () => allerA({ type: 'dossier', id: chemin }) }))];
+      } else if (nav.zone) {
+        colonnes = [{ nom: 'Commun à toutes', couleur: '#ffffff', cartes: liste.filter((n) => !entrepriseDe(n.id)) }, ...brut.domaines.filter((x) => !filtre || x.id === filtre).map((x) => ({ nom: x.nom, couleur: '#a5b4fc', cartes: liste.filter((n) => entrepriseDe(n.id) === x.id) }))];
+      } else if (nav.lobe) {
+        colonnes = d.zones.filter((z) => z.lobe === nav.lobe).map((z) => ({ nom: z.nom, couleur: z.couleur, zone: z.id, cartes: liste.filter((n) => zoneDe(n.zone).id === z.id), action: () => allerA({ type: 'zone', id: z.id }) }));
+        aide = 'Glisse une carte d\'une colonne à l\'autre pour la changer de catégorie.';
+      } else {
+        colonnes = d.lobes.map((l) => ({ nom: l.nom, couleur: l.couleur, cartes: liste.filter((n) => zoneDe(n.zone).lobe === l.id), action: () => allerA({ type: 'lobe', id: l.id }) }));
+        aide = 'Ouvre une colonne pour ranger ses fichiers par catégorie.';
+      }
+      if (filtreActif()) colonnes = colonnes.filter((c) => c.cartes.length);
+      if (!colonnes.length) return [rien(filtreActif() ? 'Aucun fichier ne correspond.' : 'Rien à ranger ici pour l\'instant.')];
+      const MAX = 40;
+      return [aide && !filtreActif() ? h('p', { class: 'cerveau-vide cerveau-accueil-aide' }, aide) : null,
+        h('div', { class: 'cerveau-tableau' }, colonnes.map((c) => {
+          const col = colore(h('section', { class: c.zone ? 'cerveau-colonne par-zone' : 'cerveau-colonne' },
+            h('header', null, c.action ? h('button', { type: 'button', class: 'cerveau-section-titre', onclick: c.action }, point(c.couleur), c.nom) : h('p', { class: 'cerveau-section-titre' }, point(c.couleur), c.nom), h('span', { class: 'cerveau-nombre' }, c.cartes.length)),
+            h('div', { class: 'cerveau-colonne-cartes' }, c.cartes.slice(0, MAX).map((n) => carteFichier(n, Boolean(c.zone))),
+              c.cartes.length > MAX ? h('p', { class: 'cerveau-vide' }, `+ ${c.cartes.length - MAX} autres : ouvre la colonne, ou passe en liste.`) : null,
+              !c.cartes.length ? h('p', { class: 'cerveau-vide' }, c.zone ? 'Dépose une carte ici.' : 'Vide.') : null)), c.couleur);
+          if (c.zone) {
+            col.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; col.classList.add('cible'); });
+            col.addEventListener('dragleave', (e) => { if (!col.contains(e.relatedTarget)) col.classList.remove('cible'); });
+            col.addEventListener('drop', (e) => { e.preventDefault(); col.classList.remove('cible'); deplacer(e.dataTransfer.getData('text/plain'), c.zone); });
+          }
+          return col;
+        }))];
+    }
+
+    function dessinerCorps() {
+      const corps = racine && racine.querySelector('.cerveau-accueil-corps');
+      if (!corps) return;
+      const liste = portee();
+      const blocs = reglages.vue === 'liste' ? vueListe(liste) : reglages.vue === 'tableau' ? vueTableau(liste) : vueVignettes(liste);
+      corps.className = `cerveau-accueil-corps vue-${reglages.vue}`;
+      corps.replaceChildren(...blocs.flat(3).filter(Boolean));
     }
 
     return { cerveau: { ouvrir, icone: iconeCerveau } };

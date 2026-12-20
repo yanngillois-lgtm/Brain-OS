@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 1.33.0 — 20 décembre 2026
+
+Le cerveau : une page d'accueil simple avant le voyage 3D.
+
+- **Accueil en vignettes** : le bouton cerveau ouvre d'abord une page claire, « La mémoire de ton entreprise ». Les catégories (les zones du cerveau) y sont des vignettes de couleur, regroupées par grand domaine, avec leur nombre de fichiers ; celles qui sont vides sont marquées « À remplir ». On y navigue comme dans ses fichiers : catégorie, puis fichiers, avec un fil d'Ariane (et la touche Échap) pour remonter. La scène 3D n'est plus chargée à l'ouverture : le bouton « Voyage 3D » la lance, et « Accueil » en revient.
+- **Trois vues** : vignettes, liste (triable par titre, catégorie, entreprise, type, dossier ou date) et tableau en colonnes. Le rangement se fait par catégories ou par dossiers du Brain.
+- **Filtres** : entreprise (avec ce qui est commun à toutes), type de fichier, date de modification, et une recherche. La vue, le rangement et les filtres sont gardés dans le navigateur.
+- **Modifier depuis l'accueil** : un clic sur un fichier ouvre directement la fenêtre de modification plein écran ; les fichiers tenus par le moteur (registre, consentements) s'ouvrent en lecture seule. « Retirer (archiver) » et « Voir en 3D » sont dans cette fenêtre. Les garde-fous ne changent pas : rien hors du Brain, jamais le moteur, les archives ni les parties sensibles, et retirer veut dire archiver.
+- **Glisser pour ranger** : dans le tableau d'un domaine, glisser une carte d'une colonne à l'autre change la catégorie du fichier.
+
 ## 1.32.0 — 18 décembre 2026
 
 Le cerveau : une entreprise à la fois, et un atelier vraiment plein écran.

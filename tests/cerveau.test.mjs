@@ -245,4 +245,14 @@ test('la vue : rien ne vient d\'internet, la bibliothèque 3D est embarquée ave
   assert.match(vue, /brut\.domaines\.length > 1 \? choix\('Voir une seule entreprise'/, 'le menu n\'apparaît qu\'avec deux entreprises');
   // L'atelier de modification est posé par rapport à la page entière.
   assert.match(style, /\.cerveau-fenetre\.atelier \{ position: fixed; inset: 16px;[^}]*max-width: none; max-height: none;/);
+  // Le bouton ouvre l'accueil en vignettes ; la scène 3D n'est chargée que pour le voyage, et rendue en revenant.
+  const ouverture = vue.slice(vue.indexOf('async function ouvrir()'), vue.indexOf('async function eveiller()'));
+  assert.match(ouverture, /mode = 'accueil';[^\n]*\n\s*dessinerAccueil\(\);/); assert.doesNotMatch(ouverture, /cerveau-scene/, 'pas de 3D à l\'ouverture');
+  assert.match(vue, /function accueillir\(\) \{[\s\S]{0,120}eteindre\(\);/);
+  // Trois vues, deux rangements, des filtres gardés dans le navigateur ; un fichier tenu par le moteur s'ouvre en lecture seule.
+  assert.match(vue, /const VUES = \[\['vignettes', 'Vignettes', 'grille'\], \['liste', 'Liste', 'liste'\], \['tableau', 'Tableau', 'colonnes'\]\];/);
+  assert.match(vue, /const RANGEMENTS = \[\['zones', 'Catégories', 'etincelle'\], \['dossiers', 'Dossiers', 'dossier'\]\];/);
+  assert.match(vue, /localStorage\.setItem\(PREFS, JSON\.stringify\(reglages\)\)/);
+  assert.match(vue, /if \(complet\.lecture_seule\) lecture\(complet\); else editeur\(complet\);/);
+  assert.match(style, /\.cerveau-accueil \{ position: absolute; inset: 0;/);
 });
