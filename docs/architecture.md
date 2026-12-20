@@ -74,7 +74,7 @@ Mon Brain/
 │   ├── vues/                     les vues de l'interface
 │   ├── reseau/                   personnes et organisations
 │   ├── connaissances/            méthodes, notes, apprentissage
-│   ├── mediatheque/              images, vidéos, sons, par entreprise et par projet
+│   ├── mediatheque/              images, vidéos, sons, documents, par entreprise et par dossier (fichiers hors de git)
 │   ├── applis/                   le registre des applis
 │   └── ecosysteme/               la vue d'ensemble de toutes les entreprises
 ├── 03_skills/                    les savoir-faire propres à la personne

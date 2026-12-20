@@ -1,0 +1,118 @@
+/* Brain OS — la Médiathèque. Reprend les couleurs, les rayons et les composants de style.css (cartes, puces, boutons, champs). */
+.med { position: relative; }
+.med > * + * { margin-top: 16px; }
+.med.survol::after { content: "Lâche tes fichiers ici"; position: absolute; inset: -10px; z-index: 4; display: grid; place-items: center; border: 2px dashed var(--milieu); border-radius: var(--rayon); background: color-mix(in srgb, var(--fond) 78%, var(--milieu)); color: var(--texte); font-size: 20px; font-weight: 800; pointer-events: none; }
+
+/* ---------- Le haut : la zone de dépôt et la place utilisée ---------- */
+.med-tete { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 16px; align-items: stretch; }
+.med-depot { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 124px; padding: 18px; border: 1.5px dashed var(--trait); border-radius: var(--rayon); background: var(--carte); color: var(--texte); font: inherit; text-align: center; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.med-depot:hover, .med-depot:focus-visible { border-color: var(--milieu); background: color-mix(in srgb, var(--milieu) 8%, var(--carte)); outline: none; }
+.med-depot svg { width: 30px; height: 30px; color: var(--doux); margin-bottom: 4px; }
+.med-depot strong { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
+.med-place { display: grid; align-content: start; gap: 6px; }
+.med-place .paire { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
+.med-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; align-items: center; margin-top: 6px; }
+.med-actions.gauche { justify-content: flex-start; }
+.med-actions a.bouton { color: var(--texte); text-decoration: none; }
+
+/* ---------- Le rangement : entreprises, puis dossiers ---------- */
+.med-puces { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.med-puces.dossiers { padding-left: 2px; }
+.med-puces .puce svg { width: 15px; height: 15px; }
+.med-puces .puce.med-ajout { border-style: dashed; background: transparent; }
+.med-outils-dossier { display: inline-flex; gap: 14px; margin-left: 6px; }
+
+/* ---------- La grille ---------- */
+.med-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.med-carte { display: grid; grid-template-rows: auto 1fr; padding: 0; border: 1px solid var(--trait); border-radius: 16px; background: var(--carte); color: var(--texte); font: inherit; text-align: left; overflow: hidden; cursor: pointer; transition: transform 0.15s ease, border-color 0.15s, box-shadow 0.15s; }
+.med-carte:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--milieu) 45%, var(--trait)); box-shadow: 0 12px 28px var(--ombre); }
+.med-carte:focus-visible { outline: 2px solid var(--milieu); outline-offset: 2px; }
+.med-vue { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; background: var(--carte-haut); overflow: hidden; }
+.med-vue img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.med-vue.image img[src*="fichier?"] { object-fit: contain; padding: 14px; }
+.med-picto { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: var(--carte-haut); color: var(--doux); }
+.med-picto svg { width: 26px; height: 26px; }
+.med-marque { position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 99px; background: rgba(2, 6, 23, 0.72); color: #fff; font-size: 11.5px; font-weight: 700; letter-spacing: 0.02em; }
+.med-marque svg { width: 11px; height: 11px; fill: currentColor; }
+.med-marque.ia { left: auto; right: 8px; bottom: auto; top: 8px; background: var(--degrade); }
+.med-carte-bas { display: grid; gap: 3px; align-content: start; padding: 10px 12px 12px; min-width: 0; }
+.med-carte-bas strong { font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.med-etiquettes { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.med-etiquettes.edition { gap: 7px; margin: 0 0 8px; }
+.med-etiquettes.edition:empty { display: none; }
+.med-etiquettes.edition .etiquette { font-size: 12.5px; padding: 4px 6px 4px 11px; }
+.med-retirer { display: inline-grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--doux); cursor: pointer; }
+.med-retirer:hover { background: var(--survol); color: var(--texte); }
+.med-retirer svg { width: 11px; height: 11px; }
+.med-suite { height: 1px; }
+.med-vide { display: grid; justify-items: center; gap: 8px; padding: 46px 18px; border: 1px solid var(--trait); border-radius: var(--rayon); background: var(--carte); text-align: center; }
+
+/* ---------- Les fenêtres ---------- */
+.med-voile { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 20px; background: rgba(2, 6, 23, 0.62); backdrop-filter: blur(6px); animation: med-voile 0.16s ease both; }
+.med-boite { width: min(1040px, 100%); max-height: calc(100vh - 40px); display: grid; grid-template-rows: auto minmax(0, 1fr); border: 1px solid var(--trait); border-radius: var(--rayon); background: var(--bulle); box-shadow: 0 30px 80px var(--ombre); overflow: hidden; animation: med-boite 0.2s ease both; }
+.med-boite.med-petite { width: min(480px, 100%); }
+.med-boite-haut { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px 14px 20px; border-bottom: 1px solid var(--trait); }
+.med-boite-haut h2 { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.med-croix { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 0; border: 1px solid var(--trait); border-radius: 50%; background: var(--carte); color: var(--doux); cursor: pointer; }
+.med-croix:hover { background: var(--survol); color: var(--texte); }
+.med-croix svg { width: 15px; height: 15px; }
+.med-demande { display: grid; gap: 12px; padding: 18px 20px 20px; }
+.med-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.med-fiche-corps { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.75fr); min-height: 0; }
+.med-scene { position: relative; display: grid; place-items: center; min-height: 320px; padding: 18px; background: var(--creux); overflow: hidden; }
+.med-grand { max-width: 100%; max-height: calc(100vh - 150px); border-radius: 12px; object-fit: contain; }
+.med-grand.sans { display: grid; justify-items: center; gap: 14px; padding: 30px 10px; text-align: center; }
+.med-grand.sans audio { width: min(420px, 100%); }
+.med-fleche { position: absolute; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--trait); border-radius: 50%; background: var(--bulle); color: var(--texte); cursor: pointer; box-shadow: 0 8px 20px var(--ombre); }
+.med-fleche:hover { background: var(--survol); }
+.med-fleche.gauche { left: 12px; }
+.med-fleche.droite { right: 12px; }
+.med-fleche svg { width: 18px; height: 18px; }
+.med-infos { display: grid; align-content: start; gap: 12px; padding: 18px 20px 22px; overflow-y: auto; border-left: 1px solid var(--trait); }
+.med-champ { display: grid; gap: 6px; }
+.med-champ .surtitre { margin: 0; font-size: 11.5px; }
+.med-avis { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--alerte) 14%, transparent); font-size: 13px; }
+.med-infos textarea.champ { resize: vertical; min-height: 64px; }
+
+/* ---------- Le suivi des envois et l'annulation ---------- */
+.med-suivi { position: fixed; right: 20px; bottom: 20px; z-index: 30; width: min(320px, calc(100vw - 40px)); display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--trait); border-radius: 16px; background: var(--bulle); box-shadow: 0 20px 50px var(--ombre); }
+.med-suivi-haut { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.med-suivi .med-croix { width: 26px; height: 26px; }
+.med-suivi .petit { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.med-jauge { height: 6px; border-radius: 99px; background: var(--carte-haut); overflow: hidden; }
+.med-jauge-plein { display: block; width: 0; height: 100%; border-radius: 99px; background: var(--degrade); transition: width 0.2s ease; }
+.med-refus { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--danger); }
+.med-refus:empty { display: none; }
+.med-annulation { position: fixed; left: 50%; bottom: 26px; z-index: 61; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; max-width: min(520px, 92vw); padding: 10px 18px; border: 1px solid var(--trait); border-radius: 14px; background: var(--bulle); box-shadow: 0 16px 40px var(--ombre); }
+.med-annulation .relire { color: var(--texte); font-size: 13.5px; }
+
+@keyframes med-voile { from { opacity: 0; } }
+@keyframes med-boite { from { opacity: 0; transform: translateY(10px) scale(0.985); } }
+
+@media (max-width: 920px) {
+  .med-tete { grid-template-columns: 1fr; }
+  .med-depot { min-height: 112px; }
+  .med-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .med-puces { flex-wrap: nowrap; overflow-x: auto; margin-right: -18px; padding-right: 18px; padding-bottom: 4px; scrollbar-width: none; }
+  .med-puces .puce { flex: none; }
+  .med-voile { padding: 0; place-items: stretch; }
+  .med-boite, .med-boite.med-petite { width: 100%; max-height: 100vh; border-radius: 0; border: 0; }
+  .med-boite.med-petite { align-self: end; max-height: none; border-radius: var(--rayon) var(--rayon) 0 0; border-top: 1px solid var(--trait); }
+  .med-voile:has(.med-petite) { place-items: end stretch; }
+  .med-fiche-corps { grid-template-columns: 1fr; overflow-y: auto; }
+  .med-scene { min-height: 220px; }
+  .med-grand { max-height: 46vh; }
+  .med-infos { border-left: 0; border-top: 1px solid var(--trait); overflow: visible; }
+  .med-suivi { right: 12px; bottom: calc(124px + env(safe-area-inset-bottom, 0px)); }
+  .med-annulation { bottom: calc(124px + env(safe-area-inset-bottom, 0px)); }
+}
+/* Au doigt, on ne glisse pas de fichier : le bouton « Déposer des fichiers » suffit, la place va aux photos. */
+@media (hover: none) and (pointer: coarse) { .med-depot { display: none; } }
+@media (max-width: 600px) {
+  .med-place { grid-template-columns: 1fr 1fr; column-gap: 18px; padding: 14px 16px; }
+  .med-place .paire { flex-direction: column; align-items: flex-start; gap: 2px; padding: 0; text-align: left; }
+  .med-place .paire span + span { font-size: 18px; font-weight: 800; }
+  .med-place .petit, .med-place .med-actions { grid-column: 1 / -1; }
+  .med-place p.petit:first-of-type { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .med-voile, .med-boite { animation: none; } .med-carte, .med-jauge-plein { transition: none; } .med-carte:hover { transform: none; } }

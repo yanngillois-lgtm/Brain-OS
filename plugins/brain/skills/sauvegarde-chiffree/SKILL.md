@@ -25,6 +25,7 @@ La copie GitHub privée (skill `synchroniser`) s'y ajoute : elle garde l'histori
 5. **Prouve que ça marche** : `brain sauvegarde tester`. Le moteur rouvre vraiment la sauvegarde et vérifie chaque fichier.
 
 Si le moteur signale des médias lourds non inclus (plus de 50 Mo), dis-le : ils se sauvegardent par simple copie vers le disque externe.
+Les fichiers de la médiathèque ne sont jamais dans le coffre (la réponse le dit dans `mediatheque_a_part`) : ils se protègent avec `brain mediatheque copier --vers <dossier>` (cloud ou disque externe), à refaire après chaque gros rangement. Propose-le si ce n'est pas encore fait.
 
 ## Le disque externe
 

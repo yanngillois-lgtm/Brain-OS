@@ -17,7 +17,7 @@ export const PLAFOND_ENVOI = 100 * 1024 * 1024;     // au-delà, on range le fic
 const MAX_PAR_IDEE = 30;
 const DOSSIER_BRAIN = '02_partage/idees/pieces';
 // Ce qui se lance d'un double-clic n'est pas une pièce jointe.
-const INTERDITS = new Set(['exe', 'msi', 'bat', 'cmd', 'com', 'scr', 'pif', 'ps1', 'psm1', 'vbs', 'vbe', 'js', 'jse', 'mjs', 'cjs', 'wsf', 'wsh', 'hta', 'lnk', 'url', 'reg',
+export const INTERDITS = new Set(['exe', 'msi', 'bat', 'cmd', 'com', 'scr', 'pif', 'ps1', 'psm1', 'vbs', 'vbe', 'js', 'jse', 'mjs', 'cjs', 'wsf', 'wsh', 'hta', 'lnk', 'url', 'reg',
   'jar', 'app', 'dmg', 'pkg', 'sh', 'bash', 'command', 'desktop', 'appimage', 'deb', 'rpm', 'apk', 'dll', 'sys', 'cpl', 'msc', 'gadget', 'py', 'rb', 'pl', 'php', 'scf', 'inf', 'iso', 'img', 'vhd']);
 // Trop lourds pour git, même petits : ils ne restent jamais dans le Brain.
 const JAMAIS_DANS_LE_BRAIN = new Set(['mp4', 'mov', 'mkv', 'avi', 'webm', 'mp3', 'wav', 'm4a', 'flac', 'ogg', 'zip', '7z', 'rar']);

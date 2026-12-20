@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ErreurBrain, erreur, lireArgs, lireValeur, trouverBrain, versionMoteur, DOSSIER_MOTEUR, config, etat, parcourir, existe, dossierPrive } from './lib/base.mjs';
+import { ErreurBrain, erreur, lireArgs, lireValeur, trouverBrain, versionMoteur, DOSSIER_MOTEUR, config, etat, parcourir, existe, dossierPrive, tailleLisible } from './lib/base.mjs';
 
 const AIDE = `Brain OS ${versionMoteur()} — le moteur
 
@@ -72,6 +72,8 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   croissance reco suivre|ecarter <entreprise> --cle "<clé de la recommandation>"   (suivre prépare au plus un brouillon)
   croissance pub etat <entreprise> | pub relever <entreprise> [--periode 7j|30j|mois] | pub proposer <entreprise> --action pause|budget --campagne <id> [--valeur 12] [--nom "…"] [--raison "…"] | pub arret <entreprise>
       (relier le compte publicitaire, régler les garde-fous, approuver, créer une campagne et lever l'arrêt se font dans l'interface, par toi)
+  mediatheque [etat] | lister [--espace <entreprise|commun>] [--type image|video|son|document] [--etiquette …] [--q "…"] | ranger <fichier> --espace <entreprise|commun> [--dossier …] [--nom "…"] [--etiquettes a,b] [--origine genere --outil … --prompt "…"]
+  mediatheque dossier <entreprise|commun> <nom> [--dans <dossier>] | etiqueter <chemin…> --ajouter a,b [--retirer c] | deplacer <chemin…> --espace … [--dossier …] | archiver <chemin…> | archives | restaurer <chemin…> | copier [--vers <dossier hors du Brain>]
   croissance studio outils | installer-transcription | medias <entreprise> | importer <entreprise> <fichier> [--nom "…"] | transcrire <entreprise> <média>
   croissance studio montage <entreprise> <média> [--cadre vertical|carre|horizontal] [--de 12 --a 48] [--accroche "…"] [--contenu dc-0001] | consigne <entreprise> <montage> --texte "…" | rendre <entreprise> <montage>
   croissance studio clips <entreprise> <média> [--chercher] | clip <entreprise> <clip> | miniature <entreprise> <média> --texte "…" [--t 12] [--variantes] | attacher <entreprise> <montage> <contenu>
@@ -174,6 +176,27 @@ async function principal() {
       if (sous === 'retirer') return dire(d.retirer(brain, table, reste[1]));
       erreur('Commandes : donnees ajouter|lister|modifier|retirer <tableau> … | donnees tables');
       break;
+    }
+    case 'mediatheque': {
+      const m = await import('./lib/mediatheque.mjs');
+      const t = (v) => (typeof v === 'string' ? v : undefined);
+      if (!sous || sous === 'etat') { const l = m.lister(brain); return dire({ total: l.total, taille: tailleLisible(l.taille), archives: l.archives, copie: l.copie, espaces: l.espaces.map((e) => ({ id: e.id, nom: e.nom, medias: e.n, dossiers: e.dossiers.map((d) => d.chemin) })) }); }
+      if (sous === 'lister') {
+        const q = String(t(opt.q) || '').toLowerCase();
+        const liste = m.lister(brain).medias.filter((x) => (!t(opt.espace) || x.espace === opt.espace) && (!t(opt.type) || x.type === opt.type) && (!t(opt.etiquette) || x.etiquettes.includes(opt.etiquette)) && (!q || `${x.nom} ${x.fichier} ${x.etiquettes.join(' ')} ${x.note}`.toLowerCase().includes(q)));
+        return dire({ trouves: liste.length, medias: liste.slice(0, Number(opt.limite) || 50).map((x) => ({ chemin: `${m.DOSSIER}/${x.chemin}`, nom: x.nom, type: x.type, etiquettes: x.etiquettes, droits: x.droits, taille: tailleLisible(x.taille), ajoute: x.ajoute })) });
+      }
+      const dansLaMediatheque = (c) => String(c || '').replace(/\\/g, '/').replace(new RegExp(`^${m.DOSSIER}/`), '');
+      if (sous === 'ranger') return dire(await m.ranger(brain, reste[0], { espace: t(opt.espace) || m.COMMUN, dossier: t(opt.dossier) || '', nom: t(opt.nom), etiquettes: t(opt.etiquettes), origine: t(opt.origine) || 'depot', outil: t(opt.outil), prompt: t(opt.prompt), droits: t(opt.droits), note: t(opt.note) }));
+      if (sous === 'dossier') return dire(m.creerDossier(brain, reste[0], reste[1], t(opt.dans) || ''));
+      const chemins = () => { if (!reste.length) erreur('Donne le chemin d\'au moins un média (celui que « mediatheque lister » affiche).'); return reste.map(dansLaMediatheque); };
+      if (sous === 'etiqueter') return dire(m.etiqueter(brain, chemins(), { ajouter: t(opt.ajouter), retirer: t(opt.retirer) }));
+      if (sous === 'deplacer') return dire(m.deplacer(brain, chemins(), { espace: t(opt.espace), dossier: t(opt.dossier) || '' }));
+      if (sous === 'archiver') return dire(m.archiver(brain, chemins()));
+      if (sous === 'archives') return dire(m.listerArchives(brain));
+      if (sous === 'restaurer') return dire(m.restaurer(brain, chemins()));
+      if (sous === 'copier') { const r = await m.copier(brain, { vers: t(opt.vers) }); return dire({ ...r, taille: tailleLisible(r.taille) }); }
+      return erreur('Commande inconnue. Essaie : mediatheque etat | lister | ranger | dossier | etiqueter | deplacer | archiver | archives | restaurer | copier.');
     }
     case 'idees': {
       const i = await import('./lib/idees/coeur.mjs');

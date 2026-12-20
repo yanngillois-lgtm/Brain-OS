@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 import {
-  CHEMINS_SENSIBLES, config, dateLocale, heureLocale, dossierPrive, erreur, etat, existe, lire, ecrire, parcourir, sauverEtat, tailleLisible,
+  CHEMINS_SENSIBLES, config, dateLocale, heureLocale, dossierPrive, erreur, estMediaDeMediatheque, etat, existe, lire, ecrire, parcourir, sauverEtat, tailleLisible,
 } from './base.mjs';
 
 const MAGIE = Buffer.from('BRAINOS1');
@@ -94,12 +94,14 @@ function deballer(clair) {
   return { manifeste, fichiers };
 }
 
-function fichiersDuBrain(brain, { seulementSensibles = false } = {}) {
+function fichiersDuBrain(brain, { seulementSensibles = false, aPart = null } = {}) {
   const liste = [];
   for (const e of parcourir(brain, { ignorer: new Set(['.git', 'node_modules', '.brouillons', 'sauvegardes']) })) {
     if (e.dossier) continue;
     const sensible = CHEMINS_SENSIBLES.some((p) => e.rel === p || e.rel.startsWith(p + '/'));
     if (seulementSensibles && !sensible) continue;
+    // Les fichiers de la médiathèque sont trop nombreux et trop lourds pour le coffre : ils ont leur propre copie.
+    if (estMediaDeMediatheque(e.rel)) { if (aPart) { aPart.fichiers += 1; try { aPart.octets += fs.statSync(e.abs).size; } catch { /* disparu entre-temps */ } } continue; }
     liste.push(e.rel);
   }
   return liste;
@@ -113,7 +115,8 @@ export function sauvegarder(brain, { vers, garder = 14 } = {}) {
   if (!vers && !(e.sauvegarde && e.sauvegarde.lieu)) erreur('Dis-moi où ranger la sauvegarde (--vers <dossier>) : un dossier de ton cloud chiffré, ou un disque externe.');
   if (cible.startsWith(path.resolve(brain) + path.sep) || cible === path.resolve(brain)) erreur('La sauvegarde doit aller hors du dossier du Brain.');
   creerCle();
-  const { clair, fiches, ignores } = emballer(brain, fichiersDuBrain(brain));
+  const aPart = { fichiers: 0, octets: 0 };
+  const { clair, fiches, ignores } = emballer(brain, fichiersDuBrain(brain, { aPart }));
   const coffre = chiffrer(clair, lireCle());
   fs.mkdirSync(cible, { recursive: true });
   const nom = `brain-${dateLocale()}-${heureLocale().replace(':', '')}.coffre`;
@@ -123,7 +126,9 @@ export function sauvegarder(brain, { vers, garder = 14 } = {}) {
   for (const f of anciennes) fs.rmSync(path.join(cible, f));
   e.sauvegarde = { ...(e.sauvegarde || {}), lieu: cible, derniere: new Date().toISOString(), fichier: nom, fichiers: fiches.length, taille: coffre.length };
   sauverEtat(brain, e);
-  return { fichier: path.join(cible, nom), fichiers: fiches.length, taille: tailleLisible(coffre.length), medias_lourds_non_inclus: ignores.map((i) => `${i.chemin} (${tailleLisible(i.taille)})`), anciennes_retirees: anciennes.length };
+  return { fichier: path.join(cible, nom), fichiers: fiches.length, taille: tailleLisible(coffre.length), medias_lourds_non_inclus: ignores.map((i) => `${i.chemin} (${tailleLisible(i.taille)})`),
+    ...(aPart.fichiers ? { mediatheque_a_part: `${aPart.fichiers} fichier${aPart.fichiers > 1 ? 's' : ''} de la médiathèque (${tailleLisible(aPart.octets)}) ne sont pas dans ce coffre : ils se protègent avec « brain mediatheque copier --vers <dossier> ».` } : {}),
+    anciennes_retirees: anciennes.length };
 }
 
 function derniereSauvegarde(dossier) {

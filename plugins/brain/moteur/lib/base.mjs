@@ -219,4 +219,15 @@ export function tailleLisible(octets) {
   return (octets / 1024 ** 3).toFixed(2) + ' Go';
 }
 
+/** Un fichier de la médiathèque (ou de ses archives) qui reste sur l'ordinateur : ni GitHub ni coffre chiffré, il se protège par copie.
+ *  Les fiches (catalogue.jsonl), les index et le Studio de Croissance gardent leurs règles d'avant. */
+export function estMediaDeMediatheque(relatif) {
+  const r = String(relatif).split(path.sep).join('/');
+  const nom = path.posix.basename(r);
+  if (r.startsWith('archives/mediatheque/')) return nom !== '.gitignore';
+  if (!r.startsWith('02_partage/mediatheque/')) return false;
+  if (['catalogue.jsonl', '_index.md', '.gitignore'].includes(nom)) return false;
+  return !/^02_partage\/mediatheque\/[^/]+\/studio\//.test(r);
+}
+
 export function rel(brain, abs) { return path.relative(brain, abs).split(path.sep).join('/'); }

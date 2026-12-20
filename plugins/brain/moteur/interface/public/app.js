@@ -38,6 +38,17 @@
     cloche: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z M10 21h4',
     loupe: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4',
     plus: 'M12 5v14 M5 12h14',
+    image: 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M8.5 11a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z M21 16l-5-5-8 8',
+    film: 'M4 5h16v14H4z M8 5v14 M16 5v14 M4 9.5h4 M4 14.5h4 M16 9.5h4 M16 14.5h4',
+    note: 'M9 18V6l11-2v12 M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z M20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+    fichier: 'M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z M14 3v4h4 M9 13h6 M9 17h4',
+    envoi: 'M12 16V4 M7 9l5-5 5 5 M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3',
+    telecharger: 'M12 4v12 M7 11l5 5 5-5 M4 20h16',
+    archive: 'M3 5h18v4H3z M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9 M10 13h4',
+    sortie: 'M14 4h6v6 M20 4l-9 9 M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
+    lecture: 'M8 5l11 7-11 7z',
+    'chevron-gauche': 'M15 5l-7 7 7 7',
+    'chevron-droite': 'M9 5l7 7-7 7',
     croix: 'M6 6l12 12 M18 6L6 18',
     vignettes: 'M3 5h7v6H3z M14 5h7v6h-7z M3 15h7v4H3z M14 15h7v4h-7z',
     orbite: 'M12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M3 12c0-2.2 4-4 9-4s9 1.8 9 4-4 4-9 4-9-1.8-9-4z M19 6.5l2-1.5 M5 17.5L3 19',
@@ -124,6 +135,23 @@
     if (corps !== undefined) surveillerPastilles();
     return brut ? r.blob() : r.json();
   }
+  /** Envoie un fichier tel quel (un média, une miniature), avec sa progression. Ne relit pas les pastilles à chaque envoi. */
+  function envoyer(chemin, corps, surProgres) {
+    return new Promise((ok, ko) => {
+      const x = new XMLHttpRequest();
+      x.open('POST', chemin); x.setRequestHeader('x-brain-code', code); x.setRequestHeader('content-type', 'application/octet-stream');
+      if (surProgres) x.upload.onprogress = (e) => { if (e.lengthComputable) surProgres(e.loaded / e.total); };
+      x.onload = () => {
+        let j = null; try { j = JSON.parse(x.responseText); } catch { /* pas de détail */ }
+        if (x.status === 401) { porte(); return ko(new Error('Code d\'accès périmé.')); }
+        return x.status >= 200 && x.status < 300 ? ok(j) : ko(new Error((j && j.erreur) || 'Une erreur est survenue.'));
+      };
+      x.onerror = () => ko(new Error('L\'interface ne répond plus. Est-elle toujours lancée sur ton ordinateur ?'));
+      x.send(corps);
+    });
+  }
+  /** L'adresse d'un fichier servi par le moteur, lisible par une balise image ou vidéo (qui ne sait pas envoyer d'en-tête). */
+  const adresse = (chemin) => `${chemin}${chemin.includes('?') ? '&' : '?'}code=${code}`;
   function porte() {
     document.getElementById('app').replaceChildren(h('div', { class: 'porte' }, h('div', { class: 'carte' },
       h('div', { class: 'pastille' }), h('h1', null, 'La porte est fermée'),
@@ -133,7 +161,7 @@
   // ---------- L'état ----------
   const etat = { onglet: 'aujourdhui', agendaDu: '', vueMails: '', compteMails: '', rechercheMails: '', mailOuvert: null, packNeuf: '', general: null, session: '', fil: [], sousIdees: 'idees', vue: '', question: '', moisVue: null, registre: null, agendaVue: garde.lire('agenda-vue', 'semaine') === 'mois' ? 'mois' : 'semaine', agendaMois: '', agendaJour: '' };
   const ONGLETS = [
-    ['aujourdhui', 'Aujourd\'hui', 'accueil'], ['agenda', 'Agenda', 'agenda'], ['strategie', 'Planning stratégique', 'strategie'], ['contacts', 'Contacts', 'contacts'], ['webinaires', 'Webinaires', 'webinaire'], ['mails', 'Mails', 'mail'], ['dirigeant', 'Dirigeant', 'dirigeant'], ['parler', 'Parler', 'micro'], ['idees', 'Idées', 'idee'], ['taches', 'Tâches', 'tache'], ['croissance', 'Croissance', 'croissance'],
+    ['aujourdhui', 'Aujourd\'hui', 'accueil'], ['agenda', 'Agenda', 'agenda'], ['strategie', 'Planning stratégique', 'strategie'], ['contacts', 'Contacts', 'contacts'], ['webinaires', 'Webinaires', 'webinaire'], ['mails', 'Mails', 'mail'], ['dirigeant', 'Dirigeant', 'dirigeant'], ['parler', 'Parler', 'micro'], ['idees', 'Idées', 'idee'], ['taches', 'Tâches', 'tache'], ['croissance', 'Croissance', 'croissance'], ['mediatheque', 'Médiathèque', 'image'],
     ['vues', 'Vues', 'vues'], ['equipe', 'Équipe', 'equipe'], ['routines', 'Routines', 'routine'], ['outils', 'Outils', 'outil'], ['confiance', 'Confiance', 'bouclier'], ['packs', 'Packs', 'paquet'], ['h24', '24 h sur 24', 'serveur'], ['maj', 'Mises à jour', 'maj'], ['reglages', 'Réglages', 'reglage'],
     ['projets', 'Projets', 'dossier'], ['life', 'Life', 'coeur'], ['skools', 'Skools', 'ecole'], ['coaching', 'Coaching', 'boussole'],
     ['competences', 'Compétences', 'livres'], ['missions', 'Missions', 'mission'],
@@ -147,7 +175,7 @@
     ['projects', 'Projects', ['projets']],
     ['gestion', 'Gestion', ['dirigeant', 'outils', 'confiance']],
     ['offers', 'Offers', ['webinaires']],
-    ['content', 'Content', ['croissance']],
+    ['content', 'Content', ['croissance', 'mediatheque']],
     ['clients', 'Clients', ['contacts']],
     ['skools', 'Skools', ['skools']],
     ['ideas', 'Ideas', ['idees']],
@@ -566,7 +594,7 @@
     const question = h('div', { class: 'question', role: 'search' }, icone('loupe'), champQ,
       h('button', { class: 'question-micro', type: 'button', title: `Parler à ${g.assistant}`, 'aria-label': `Parler à ${g.assistant}`, onclick: poserQuestion }, icone('micro')));
     // Les raccourcis : un rond par espace utile au quotidien. Un espace masqué dans les réglages n'y figure pas.
-    const ronds = ['agenda', 'mails', 'taches', 'idees', 'contacts', 'webinaires', 'croissance', 'competences', 'dirigeant', 'outils'].filter((id) => PAGES[id] && !masques.includes(id))
+    const ronds = ['agenda', 'mails', 'taches', 'idees', 'mediatheque', 'contacts', 'webinaires', 'croissance', 'competences', 'dirigeant', 'outils'].filter((id) => PAGES[id] && !masques.includes(id))
       .map((id, i) => { const p = pastillesVisibles()[id]; return h('button', { class: `rond r${i % 6}`, type: 'button', title: p ? p.texte : null, 'aria-label': p ? `${nomEspace(id)}, ${p.texte}` : null, onclick: () => aller(id) }, h('span', { class: 'rond-icone' }, icone((ONGLETS.find((o) => o[0] === id) || [])[2]), p ? pastille(p.n) : null), h('span', { class: 'rond-nom' }, nomEspace(id))); });
     ronds.push(h('button', { class: 'rond plus', type: 'button', 'aria-haspopup': 'dialog', 'aria-label': 'Plus : ouvrir tous les raccourcis', onclick: ouvrirPalette }, h('span', { class: 'rond-icone' }, icone('plus')), h('span', { class: 'rond-nom' }, 'Plus')));
     // Le prochain webinaire inscrit à l'agenda, avec son décompte.
@@ -3312,7 +3340,7 @@
   const PAGES = { projets: pageProjets, life: pageAVenir, skools: pageAVenir, coaching: pageAVenir, aujourdhui: pageAujourdhui, agenda: pageAgenda, contacts: pageContacts, webinaires: pageWebinaires, mails: pageMails, dirigeant: pageDirigeant, parler: pageAujourdhui, taches: pageTaches, croissance: pageCroissance, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, confiance: pageConfiance, packs: pagePacks, h24: page24h, maj: pageMaj, reglages: pageReglages };
   // Les modules chargés avant ce fichier (idees.js) apportent leurs pages et le sous-menu de leur espace.
   for (const module of window.BrainModules || []) {
-    const m = module({ h, appel, bulle, entete, scene, etat, aller, rafraichir, colonnes, jourLisible, icone, prose, garde, espaces: espacesDuPortail, capture: () => capture });
+    const m = module({ h, appel, bulle, entete, scene, etat, aller, rafraichir, colonnes, jourLisible, icone, prose, garde, envoyer, adresse, espaces: espacesDuPortail, capture: () => capture });
     Object.assign(PAGES, m.pages || {}); Object.assign(SOUS_MENUS, m.sousMenus || {}); if (m.capture) capture = m.capture; if (m.agendaMois) agendaMois = m.agendaMois; if (m.cerveau) cerveau = m.cerveau; if (m.portail) portail = m.portail;
   }
 

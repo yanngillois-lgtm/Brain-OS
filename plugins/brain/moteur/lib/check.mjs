@@ -113,6 +113,8 @@ export function check(brain, { rapide = false } = {}) {
     // 8. Rangement : noms, dossiers vides, fichiers en double, liens cassés, index.
     const empreintes = new Map();
     for (const f of parcourir(brain, { ignorer: new Set(['.git', 'node_modules', '.brouillons', 'moteur', 'sauvegardes', 'archives']) })) {
+      // La médiathèque range ses propres fichiers (noms, doublons, dossiers) : le check n'y lit que les fiches.
+      if (/^02_partage\/mediatheque\/[^/]+\/./.test(f.rel) && !/^02_partage\/mediatheque\/[^/]+\/studio(\/|$)/.test(f.rel) && path.basename(f.rel) !== 'catalogue.jsonl') continue;
       const nom = path.basename(f.rel);
       if (/[^\x00-\x7F]|\s/.test(nom) && !f.rel.includes('/productions/') && !f.rel.includes('/travail/') && !f.rel.startsWith('04_espace-de-travail/boite-de-reception/')) {
         noter('vert', 'rangement', 'Nom avec accent ou espace', f.rel, `Renommer en « ${slug(nom.replace(/\.[^.]+$/, ''))}${path.extname(nom)} ».`);
