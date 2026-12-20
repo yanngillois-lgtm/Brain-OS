@@ -69,7 +69,7 @@
     async function ouvrir() {
       if (racine) return;
       retourFocus = document.activeElement;
-      racine = h('div', { class: 'cerveau', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Le cerveau de ton Brain' },
+      racine = h('div', { class: 'cerveau en-accueil', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Le cerveau de ton Brain' },
         h('div', { class: 'cerveau-lueur' }), h('div', { class: 'cerveau-espace', 'aria-label': 'Cerveau numérique en 3D de ton Brain' }), h('div', { class: 'cerveau-infobulle', hidden: true }),
         h('div', { class: 'cerveau-tete' }), h('div', { class: 'cerveau-bas' }), h('p', { class: 'cerveau-attente' }, 'Ton cerveau s\'ouvre…'));
       document.body.append(racine);
@@ -109,7 +109,7 @@
     /** De l'accueil au voyage 3D ; `vers` choisit d'avance une zone, un lobe ou un neurone. */
     function voyager(vers) {
       if (!racine || !d) return;
-      mode = 'voyage';
+      mode = 'voyage'; racine.classList.remove('en-accueil');
       const page = racine.querySelector('.cerveau-accueil'); if (page) page.remove();
       sel = vers && existeEncore(vers) ? vers : null;
       if (sel && sel.type === 'zone') lobeOuvert = zoneDe(sel.id).lobe;
@@ -642,6 +642,7 @@
       if (nav.lobe && !d.lobes.some((l) => l.id === nav.lobe)) nav.lobe = '';
       let page = racine.querySelector('.cerveau-accueil');
       if (!page) { page = h('div', { class: 'cerveau-accueil' }); racine.append(page); }
+      racine.classList.add('en-accueil');
       const haut = page.scrollTop;
       const choisie = filtre && brut.domaines.find((x) => x.id === filtre);
       const entreprises = brut.domaines.length > 1 ? choix('Voir une seule entreprise', [['', 'Toutes les entreprises'], ...brut.domaines.map((x) => [x.id, x.nom])], choisie ? filtre : '') : null;
@@ -680,6 +681,41 @@
       page.scrollTop = haut;
     }
 
+    // Un dessin par catégorie : des traits simples, tracés par la page (rien à télécharger). Une catégorie ajoutée par
+    // la personne reçoit l'étincelle.
+    const DESSINS = {
+      identite: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21a8 8 0 0 1 16 0',
+      niche: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
+      marque: 'M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.3A4.7 4.7 0 0 0 21 9.8C21 6 17 3 12 3z M7.5 11.5h.01 M9.5 7.5h.01 M14.5 7.5h.01',
+      objectifs: 'M5 21V4 M5 4h13l-3 4 3 4H5',
+      offres: 'M4 11h16v9H4z M3 7h18v4H3z M12 7v13 M12 7c-1.5-3-5-3-5-1s2.5 1 5 1z M12 7c1.5-3 5-3 5-1s-2.5 1-5 1z',
+      produits: 'M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9',
+      prix: 'M3 12V4h8l10 10-8 8z M7.5 8.5h.01',
+      preuves: 'M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z',
+      clients: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M2.5 20a6.5 6.5 0 0 1 13 0 M16 4.3a3.5 3.5 0 0 1 0 6.4 M18 14.5a6.5 6.5 0 0 1 3.5 5.5',
+      concurrence: 'M4 8h13 M14 4l4 4-4 4 M20 16H7 M10 12l-4 4 4 4',
+      faq: 'M4 5h16v11H10l-6 4z M10 9a2 2 0 1 1 3 1.7c-.6.4-1 .8-1 1.3 M12 14h.01',
+      experience: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
+      contenu: 'M4 5h16v14H4z M4 10h16 M9 10v9 M12.5 13.5h4 M12.5 16h3',
+      acquisition: 'M4 10v4h3l8 4V6l-8 4z M18 9a4 4 0 0 1 0 6 M7 14v4h3',
+      tunnels: 'M3 5h18l-7 8v6l-4-2v-4z',
+      emailing: 'M3 6h18v12H3z M3 7l9 6 9-6',
+      site: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M3 12h18 M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z',
+      lancement: 'M12 3c3 2 5 5.5 5 9.5L15 16H9l-2-3.5C7 8.5 9 5 12 3z M12 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z M9 16l-2 4 3-1 M15 16l2 4-3-1 M12 16v4',
+      vente: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z',
+      process: 'M4 12a8 8 0 0 1 14-5.3L20 9 M20 4v5h-5 M20 12a8 8 0 0 1-14 5.3L4 15 M4 20v-5h5',
+      equipe: 'M12 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M5 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M19 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M12 8v4 M12 12l-5 3.2 M12 12l5 3.2',
+      outils: 'M4 7h10 M18 7h2 M16 5v4 M4 17h4 M12 17h8 M10 15v4 M4 12h2 M10 12h10 M8 10v4',
+      ia: 'M6 8h12v10H6z M12 8V4 M12 4h.01 M3 12v3 M21 12v3 M9.5 12.5h.01 M14.5 12.5h.01 M9.5 15.5h5',
+      finances: 'M4 20V4 M4 20h16 M8 16v-4 M12 16V8 M16 16v-6 M20 16v-9',
+      juridique: 'M12 4v16 M7 20h10 M5 7h14 M5 7l-2.5 6a2.5 2.5 0 0 0 5 0z M19 7l-2.5 6a2.5 2.5 0 0 0 5 0z',
+      ressources: 'M5 4h13a1 1 0 0 1 1 1v15H7a2 2 0 0 1 0-4h12 M5 18V6a2 2 0 0 1 2-2 M9 8h6',
+      autre: 'M4 4h7v7H4z M17 20a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M17.5 4l3.5 6h-7z M4 16h7 M4 19.5h5',
+    };
+    const dessin = (zone, fond) => svg('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', class: fond ? 'cerveau-dessin fond' : 'cerveau-dessin' }, svg('path', { d: DESSINS[zone] || TRACES.etincelle }));
+    /** L'image d'une catégorie : son dessin, en grand au fond et net devant, sur un aplat à sa couleur. */
+    const image = (z, classe, ...enfants) => colore(h('span', { class: classe, 'aria-hidden': 'true' }, dessin(z.id, true), dessin(z.id, false), ...enfants), z.couleur);
+
     // Les vignettes.
     const colore = (e, couleur) => { e.style.setProperty('--c', couleur); return e; };
     const carteFichier = (n, glisse) => {
@@ -692,10 +728,10 @@
       return b;
     };
     const carteZone = (z, nombre) => colore(h('button', { type: 'button', class: `cerveau-carte zone${nombre ? '' : ' vide'}`, onclick: () => allerA({ type: 'zone', id: z.id }) },
-      h('span', { class: 'cerveau-carte-pastille' }, trace(nombre ? 'fichier' : 'plus')),
+      image(z, 'cerveau-carte-image', nombre ? null : h('span', { class: 'cerveau-carte-ruban' }, 'À remplir')),
       h('strong', null, z.nom),
       z.aide ? h('span', { class: 'cerveau-carte-aide' }, z.aide) : null,
-      h('span', { class: 'cerveau-carte-bas' }, h('span', { class: 'cerveau-carte-date' }, nombre ? `${nombre} fichier${nombre > 1 ? 's' : ''}` : 'À remplir'))), z.couleur);
+      h('span', { class: 'cerveau-carte-bas' }, h('span', { class: 'cerveau-carte-date' }, nombre ? `${nombre} fichier${nombre > 1 ? 's' : ''}` : 'Aucun fichier pour l\'instant'))), z.couleur);
     const carteDossier = (chemin, nom, nombre) => colore(h('button', { type: 'button', class: 'cerveau-carte dossier', title: chemin, onclick: () => allerA({ type: 'dossier', id: chemin }) },
       h('span', { class: 'cerveau-carte-pastille' }, trace('dossier')), h('strong', null, nom),
       h('span', { class: 'cerveau-carte-bas' }, h('span', { class: 'cerveau-carte-date' }, `${nombre} fichier${nombre > 1 ? 's' : ''}`))), '#a5b4fc');
@@ -722,7 +758,7 @@
       }
       if (nav.zone) {
         const z = zoneDe(nav.zone); const manquants = filtreActif() ? [] : (suggestions()[z.id] || []);
-        return [z.aide ? h('p', { class: 'cerveau-texte cerveau-accueil-aide' }, z.aide) : null,
+        return [h('div', { class: 'cerveau-bandeau' }, image(z, 'cerveau-bandeau-image'), h('div', { class: 'cerveau-bandeau-texte' }, h('h3', null, z.nom), z.aide ? h('p', null, z.aide) : null, h('span', { class: 'cerveau-carte-date' }, `${liste.length} fichier${liste.length > 1 ? 's' : ''}`))),
           grille([...liste.map((n) => carteFichier(n)), carteAjout('Nouveau fichier', () => creation({ zone: z.id }))]),
           !liste.length && filtreActif() ? rien('Aucun fichier de cette catégorie ne correspond aux filtres.') : null,
           manquants.length ? [section('Idées de fichiers à créer', z.couleur, manquants.length), grille(manquants.map((titre) => carteAjout(titre, () => creation({ zone: z.id, titre }))))] : null,

@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 1.36.0 — 20 décembre 2026
+
+Le cerveau : un accueil aux couleurs de l'interface, avec une illustration par catégorie.
+
+- **Même habillage que le reste** : la page d'accueil du cerveau n'a plus son décor de nuit. Elle reprend les couleurs, les cartes, les boutons et les champs de l'interface : fond blanc en mode clair, fond sombre en mode sombre. Les fenêtres ouvertes depuis l'accueil (modifier, lire, créer, retirer) suivent le même habillage. Le voyage 3D garde son décor de nuit.
+- **Une illustration par catégorie** : chacune des 27 catégories a son dessin, à sa couleur, en haut de sa vignette et en bandeau quand on l'ouvre. Les dessins sont tracés par la page : aucune image à charger, rien ne vient d'internet. Une catégorie ajoutée par la personne reçoit un dessin commun. Les catégories vides portent une étiquette « À remplir ».
+
 ## 1.35.0 — 20 décembre 2026
 
 Des pastilles chiffrées sur les raccourcis, comme sur les applications d'un téléphone.

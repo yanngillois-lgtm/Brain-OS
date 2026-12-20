@@ -1,5 +1,26 @@
 [
   {
+    "version": "1.36.0",
+    "date": "2026-12-20",
+    "resume": "La page d'accueil du cerveau prend l'habillage du reste de l'interface (blanche en mode clair), avec une illustration par catégorie.",
+    "elements": [
+      {
+        "id": "cerveau-accueil-habillage",
+        "type": "amelioration",
+        "pack": "essentiel",
+        "titre": "La page d'accueil du cerveau a maintenant le même habillage que le reste de l'interface : fond blanc en mode clair, mêmes cartes, mêmes boutons. Les fenêtres pour modifier ou créer un fichier suivent. Seul le voyage 3D garde son décor de nuit.",
+        "actions": []
+      },
+      {
+        "id": "cerveau-accueil-illustrations",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Chaque catégorie a son illustration, à sa couleur, sur sa vignette et en bandeau quand tu l'ouvres.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.35.0",
     "date": "2026-12-20",
     "resume": "Des pastilles chiffrées sur les raccourcis : tu vois d'un coup d'œil ce qui t'attend, comme sur un téléphone.",

@@ -229,7 +229,7 @@ test('par l\'interface : le code d\'accès est exigé, retirer demande une confi
   } finally { interfaceJarvis.kill(); }
 });
 
-test('la vue : rien ne vient d\'internet, la bibliothèque 3D est embarquée avec sa licence, le réglage « moins d\'animations » est respecté', () => {
+test('la vue : rien ne vient d\'internet, la bibliothèque 3D est embarquée avec sa licence, le réglage « moins d\'animations » est respecté', async () => {
   const lire = (f) => fs.readFileSync(path.join(PUBLIC, f), 'utf8');
   const scene = lire('cerveau-scene.js'); const vue = lire('cerveau.js'); const style = lire('cerveau.css'); const page = lire('index.html');
   assert.deepEqual([...scene.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]), ['/vendor/three.min.js'], 'un seul import, embarqué');
@@ -255,4 +255,11 @@ test('la vue : rien ne vient d\'internet, la bibliothèque 3D est embarquée ave
   assert.match(vue, /localStorage\.setItem\(PREFS, JSON\.stringify\(reglages\)\)/);
   assert.match(vue, /if \(complet\.lecture_seule\) lecture\(complet\); else editeur\(complet\);/);
   assert.match(style, /\.cerveau-accueil \{ position: absolute; inset: 0;/);
+  // L'accueil porte l'habillage de l'interface (ses couleurs, donc blanc en mode clair) ; le voyage 3D retire cette classe.
+  assert.match(vue, /class: 'cerveau en-accueil'/); assert.match(vue, /mode = 'voyage'; racine\.classList\.remove\('en-accueil'\);/);
+  assert.match(style, /:root\[data-mode="clair"\] \.cerveau\.en-accueil \{ background: #fff; \}/);
+  assert.match(style, /\.cerveau\.en-accueil \.cerveau-fenetre \{[^}]*background: var\(--bulle\); color: var\(--texte\);/);
+  // Chaque catégorie de l'incubateur a son dessin, tracé par la page.
+  const dessins = vue.slice(vue.indexOf('const DESSINS = {'), vue.indexOf('const dessin = '));
+  for (const z of (await charger('cerveau.mjs')).ZONES) assert.match(dessins, new RegExp(`\\n      ${z.id}: 'M`), `un dessin pour ${z.id}`);
 });
