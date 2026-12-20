@@ -1,5 +1,26 @@
 [
   {
+    "version": "1.39.0",
+    "date": "2026-12-20",
+    "resume": "Une médiathèque dans ton interface : tes images, vidéos, sons et documents rangés par entreprise.",
+    "elements": [
+      {
+        "id": "mediatheque-interface",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Nouvel espace « Médiathèque » (univers Content, et un rond sur l'accueil) : glisse tes fichiers dans la page, range-les par entreprise et par dossier, ajoute des étiquettes, renomme, déplace, et retrouve chacun avec son aperçu. Retirer un fichier l'archive, avec « Annuler ». Les fichiers restent sur ton ordinateur.",
+        "actions": []
+      },
+      {
+        "id": "mediatheque-copie",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Les fichiers de la médiathèque ne partent ni sur GitHub ni dans le coffre (trop lourds) : un bouton « Faire une copie » les copie vers ton cloud ou un disque externe, en ne copiant que ce qui a changé.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.38.0",
     "date": "2026-12-20",
     "resume": "Une bibliothèque de toutes les compétences de ton assistant, et des missions qui les enchaînent.",

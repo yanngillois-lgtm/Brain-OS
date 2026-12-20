@@ -109,7 +109,7 @@
       "skills": [
         {
           "nom": "mediatheque",
-          "resume": "Range, retrouve et trie les images, vidéos, sons et visuels générés, par entreprise et par projet, avec une fiche pour chaque média (d'où il vient, le prompt, les droits)."
+          "resume": "Range, retrouve et trie les images, vidéos, sons, documents et visuels générés, par entreprise et par dossier, avec une fiche pour chaque média (d'où il vient, le prompt, les droits)."
         },
         {
           "nom": "studio-video",

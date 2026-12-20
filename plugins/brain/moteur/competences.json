@@ -726,8 +726,8 @@
       "pack": "studio",
       "categorie": "contenu",
       "type": "outil",
-      "resume": "Range, retrouve et trie les images, vidéos, sons et visuels générés, par entreprise et par projet, avec une fiche pour chaque média (d'où il vient, le prompt, les droits).",
-      "quand": "À utiliser pour « range ces images », « retrouve la photo de… », « quels visuels j'ai pour ce projet ? », « fais le tri dans ma médiathèque ».",
+      "resume": "Range, retrouve et trie les images, vidéos, sons, documents et visuels générés, par entreprise et par dossier, avec une fiche pour chaque média (d'où il vient, le prompt, les droits).",
+      "quand": "À utiliser pour « range ces images », « retrouve la photo de… », « quels visuels j'ai pour ce projet ? », « fais le tri dans ma médiathèque », « ouvre ma médiathèque ».",
       "essayer": "range ces images"
     },
     {

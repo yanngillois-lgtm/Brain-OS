@@ -1,5 +1,17 @@
 # Journal des versions
 
+## 1.39.0 — 20 décembre 2026
+
+Une médiathèque dans ton interface : tes images, vidéos, sons et documents rangés par entreprise, pour toi et tes élèves.
+
+- **Espace « Médiathèque »** dans l'univers Content, et un rond sur l'accueil. On dépose en glissant des fichiers n'importe où sur la page, ou avec « Déposer des fichiers » : envoi au fil de l'eau (jamais chargé en entier en mémoire), avec sa barre de progression, 2 Go au plus par fichier.
+- **Ranger** : une puce par entreprise (plus « Commun »), puis des dossiers et sous-dossiers qu'on crée, renomme ou retire (vide seulement). Le Studio vidéo de Croissance (`<entreprise>/studio/`) y paraît, en lecture seule.
+- **La fiche d'un média** : aperçu (image, vidéo, son ; un document s'ouvre sur l'ordinateur), flèches ←/→, nom (renomme aussi le fichier), étiquettes, entreprise et dossier (déplace), droits, « on y reconnaît quelqu'un », note, Ouvrir, Télécharger, Archiver avec « Annuler ».
+- **Sûr** : rien ne sort de la médiathèque (chaque chemin est vérifié, raccourcis compris), noms nettoyés (`AAAA-MM-JJ-sujet.ext`), programmes et pages web refusés, un fichier déjà présent est signalé. Les fichiers sont servis enfermés (`sandbox`), ce qui ne s'affiche pas part en téléchargement. Retirer, c'est archiver dans `archives/mediatheque/`.
+- **Léger** : les miniatures sont faites par le navigateur et gardées dans le dossier privé de l'ordinateur ; la page affiche les vignettes par paquets de 60 et ne fabrique une miniature que quand elle devient visible.
+- **Le poids** : un `.gitignore` dans la médiathèque ne laisse partir sur GitHub que les fiches (`catalogue.jsonl`) ; le coffre chiffré ne prend plus les médias et le dit. Ils se protègent par `brain mediatheque copier --vers <dossier>` (bouton « Faire une copie ») : seulement ce qui est nouveau ou a changé, rien n'est jamais effacé dans la copie.
+- **Moteur** : `brain mediatheque [etat|lister|ranger|dossier|etiqueter|deplacer|archiver|archives|restaurer|copier]`, routes `/api/v1/mediatheque…`. Le skill `mediatheque` passe par ces commandes ; un seul catalogue par entreprise.
+
 ## 1.38.0 — 20 décembre 2026
 
 Ton bras droit a sa bibliothèque : toutes ses compétences rangées par rayon, et des missions qui les enchaînent.
