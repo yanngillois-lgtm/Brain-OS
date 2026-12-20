@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.40.0",
+    "date": "2026-12-20",
+    "resume": "Les pastilles chiffrées se font discrètes, et la barre du haut n'en garde qu'une : celle de la cloche.",
+    "elements": [
+      {
+        "id": "pastilles-discretes",
+        "type": "amelioration",
+        "pack": "essentiel",
+        "titre": "Les pastilles sont plus petites et grises au lieu de rouges : elles signalent sans crier. Plus aucune sur les univers de la barre du haut ni sur ton rond : seule la cloche des messages garde son chiffre. Le menu de gauche, les bulles de l'accueil, le portail « + » et la barre du bas sur téléphone gardent les leurs.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.39.0",
     "date": "2026-12-20",
     "resume": "Une médiathèque dans ton interface : tes images, vidéos, sons et documents rangés par entreprise.",

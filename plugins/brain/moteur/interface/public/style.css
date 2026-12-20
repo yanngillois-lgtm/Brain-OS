@@ -1018,29 +1018,29 @@ button.plan-case[aria-pressed="true"] { outline: 2px solid var(--texte); outline
 }
 
 /* ---------- Les pastilles : le chiffre posé sur un raccourci quand quelque chose attend ----------
-   Un rouge fixe et un chiffre blanc en gras : lisible en clair comme en sombre, quelle que soit la palette choisie.
-   Le liseré de la couleur du fond détache la pastille de l'icône qu'elle recouvre. */
-.pastille-n { flex: none; box-sizing: border-box; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 99px; background: #d92d20; color: #fff; font-size: 11px; font-weight: 800; line-height: 19px; text-align: center; font-variant-numeric: tabular-nums; letter-spacing: 0; box-shadow: 0 0 0 2px var(--fond); pointer-events: none; }
-:root[data-mode="clair"] .pastille-n { box-shadow: 0 0 0 2px #fff; }
+   Discrètes : petites, d'un gris ardoise plutôt que d'un rouge d'alarme. Le chiffre blanc reste lisible (contraste 7:1 en sombre, 4,8:1 en clair),
+   et le liseré de la couleur du fond détache la pastille de l'icône qu'elle recouvre. Le chiffre est dit en toutes lettres par le nom du bouton. */
+.pastille-n { flex: none; box-sizing: border-box; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 99px; background: #475569; color: #fff; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; letter-spacing: 0; box-shadow: 0 0 0 2px var(--fond); pointer-events: none; }
+:root[data-mode="clair"] .pastille-n { background: #64748b; box-shadow: 0 0 0 2px #fff; }
 /* Menu de gauche ouvert : au bout de la ligne. */
 .onglet .pastille-n { margin-left: auto; }
-/* Barre du haut et ronds : au coin de l'icône. */
-.haut-onglet .pastille-n { position: absolute; top: 1px; left: calc(50% + 5px); }
-.haut-rond .pastille-n { position: absolute; top: -5px; right: -6px; }
+/* La cloche : au coin du rond. */
+.haut-rond .pastille-n { position: absolute; top: -3px; right: -4px; }
 /* Bulles de l'accueil : au coin du rond, comme sur l'écran d'un téléphone. */
 .rond-icone { position: relative; }
-.rond-icone .pastille-n { position: absolute; top: -3px; right: -5px; min-width: 22px; height: 22px; line-height: 22px; font-size: 12px; }
+.rond-icone .pastille-n { position: absolute; top: -2px; right: -3px; min-width: 18px; height: 18px; line-height: 18px; font-size: 10.5px; }
 @media (min-width: 921px) {
   /* Menu de gauche réduit : au coin de l'icône. */
-  .app.etroit .onglet .pastille-n { position: absolute; top: 2px; left: calc(50% + 3px); margin: 0; }
+  .app.etroit .onglet .pastille-n { position: absolute; top: 3px; left: calc(50% + 4px); margin: 0; }
 }
 @media (max-width: 920px) {
   /* Barre du bas sur téléphone : au coin de l'icône, comme sur une application. */
-  .onglet .pastille-n { position: absolute; top: 1px; left: calc(50% + 5px); margin: 0; }
+  .onglet .pastille-n { position: absolute; top: 2px; left: calc(50% + 4px); margin: 0; }
 }
 @media (forced-colors: active) { .pastille-n { border: 1px solid CanvasText; } }
 .pastilles-reglage { display: grid; gap: 8px; margin: 10px 0 4px 27px; }
 .pastilles-reglage .case { align-items: flex-start; }
 .pastilles-reglage input[type="checkbox"], .apparence details > label.case input { width: 17px; height: 17px; accent-color: var(--milieu); flex: none; margin-top: 2px; }
-/* Dans le portail des raccourcis, le chiffre d'une affiche prend la même couleur que les pastilles du menu. */
-.portail-affiche .portail-compte { background: #d92d20; color: #fff; }
+/* Dans le portail des raccourcis, le chiffre d'une affiche prend la même allure discrète que les pastilles du menu. */
+.portail-affiche .portail-compte { min-width: 18px; padding: 0 5px; background: #475569; color: #fff; font-size: 10.5px; font-weight: 700; line-height: 18px; }
+:root[data-mode="clair"] .portail-affiche .portail-compte { background: #64748b; }

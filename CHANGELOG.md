@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 1.40.0 — 20 décembre 2026
+
+Des pastilles plus discrètes, et une barre du haut au calme.
+
+- **Plus petites, grises** : 16 px au lieu de 19, chiffre en 10 px, gris ardoise (`#475569` en sombre, `#64748b` en clair) au lieu du rouge. Le chiffre blanc reste lisible (contraste 7:1 en sombre, 4,8:1 en clair) et le lecteur d'écran le dit toujours en toutes lettres (« Mails, 4 mails à traiter »).
+- **Barre du haut** : plus de pastille sur les univers (Dashboard, Work, Gestion…) ni sur le rond des réglages. Seule la cloche des messages garde son chiffre.
+- **Ailleurs, inchangé sur le fond** : menu de gauche, bulles de l'accueil, affiches du portail « + » et barre du bas sur téléphone gardent leur chiffre, dans le nouveau style. Les comptes et le réglage (Réglages › Apparence) ne changent pas.
+
 ## 1.39.0 — 20 décembre 2026
 
 Une médiathèque dans ton interface : tes images, vidéos, sons et documents rangés par entreprise, pour toi et tes élèves.

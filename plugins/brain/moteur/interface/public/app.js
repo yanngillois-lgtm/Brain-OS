@@ -325,10 +325,9 @@
       // Un univers dont tous les espaces sont masqués disparaît du menu, sauf si on est dedans.
       const ids = tous.filter((id) => !masques.includes(id));
       if (!ids.length && cle !== ici) return null;
-      const dedans = ids.map((id) => comptes[id]).filter(Boolean);
-      const total = dedans.reduce((n, p) => n + p.n, 0);
+      // Pas de pastille sur les univers du haut : la barre reste calme, les chiffres vivent dans le menu de gauche. Seule la cloche en garde une.
       const vers = ids.includes(dernierEspace[cle]) ? dernierEspace[cle] : (ids[0] || tous[0]);
-      return h('button', { class: 'haut-onglet', type: 'button', title: total ? dedans.map((p) => p.texte).join(' · ') : null, 'aria-label': total ? `${nomAxe(cle)}, ${dedans.map((p) => p.texte).join(', ')}` : null, 'aria-current': cle === ici ? 'true' : null, onclick: () => aller(vers) }, icone(ICONE_AXE[cle]), h('span', null, nomAxe(cle)), pastille(total));
+      return h('button', { class: 'haut-onglet', type: 'button', 'aria-current': cle === ici ? 'true' : null, onclick: () => aller(vers) }, icone(ICONE_AXE[cle]), h('span', null, nomAxe(cle)));
     }));
     // La cloche : les derniers messages de l'assistant, sans quitter la page.
     const notes = (g && g.notifications) || [];
@@ -356,7 +355,7 @@
       h('button', { class: 'haut-rond raccourci-portail', type: 'button', title: `Tous les raccourcis (${/Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘' : 'Ctrl'} + K)`, 'aria-label': 'Ouvrir tous les raccourcis', 'aria-haspopup': 'dialog', onclick: ouvrirPalette }, icone('plus')),
       h('button', { class: 'haut-rond vif micro-tel', type: 'button', title: `Parler à ${(g && g.assistant) || 'ton assistant'}`, 'aria-label': `Parler à ${(g && g.assistant) || 'ton assistant'}`, 'aria-current': etat.onglet === 'parler' ? 'page' : null, onclick: () => aller('parler') }, icone('micro')),
       cloche,
-      h('button', { class: 'haut-rond avatar', type: 'button', title: nomEspace('reglages'), 'aria-label': comptes.maj ? `${nomEspace('reglages')}, ${comptes.maj.texte}` : nomEspace('reglages'), 'aria-current': ici === 'systeme' ? 'true' : null, onclick: () => aller('reglages') }, prenom ? prenom[0].toUpperCase() : icone('reglage'), comptes.maj ? pastille(comptes.maj.n) : null),
+      h('button', { class: 'haut-rond avatar', type: 'button', title: nomEspace('reglages'), 'aria-label': nomEspace('reglages'), 'aria-current': ici === 'systeme' ? 'true' : null, onclick: () => aller('reglages') }, prenom ? prenom[0].toUpperCase() : icone('reglage')),
       panneau));
     onglets.scrollLeft = glisse;
     const courant = onglets.querySelector('[aria-current]'); if (courant && courant.scrollIntoView) courant.scrollIntoView({ block: 'nearest', inline: 'nearest' });
