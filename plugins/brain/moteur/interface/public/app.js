@@ -41,6 +41,8 @@
     croix: 'M6 6l12 12 M18 6L6 18',
     vignettes: 'M3 5h7v6H3z M14 5h7v6h-7z M3 15h7v4H3z M14 15h7v4h-7z',
     orbite: 'M12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M3 12c0-2.2 4-4 9-4s9 1.8 9 4-4 4-9 4-9-1.8-9-4z M19 6.5l2-1.5 M5 17.5L3 19',
+    livres: 'M4 4h4v16H4z M10 4h4v16h-4z M16.5 5.2l3.4-.9 3.1 15.4-3.4.7z M4 8h4 M10 8h4',
+    mission: 'M5 6h5v4H5z M14 14h5v4h-5z M10 8h3a2 2 0 0 1 2 2v4 M5 18h5 M3 3v18',
     dirigeant: 'M3 21h18 M5 21V7l7-4 7 4v14 M9 21v-5h6v5 M9 10h.01 M15 10h.01 M12 10h.01',
   };
   function icone(nom) {
@@ -134,6 +136,7 @@
     ['aujourdhui', 'Aujourd\'hui', 'accueil'], ['agenda', 'Agenda', 'agenda'], ['strategie', 'Planning stratégique', 'strategie'], ['contacts', 'Contacts', 'contacts'], ['webinaires', 'Webinaires', 'webinaire'], ['mails', 'Mails', 'mail'], ['dirigeant', 'Dirigeant', 'dirigeant'], ['parler', 'Parler', 'micro'], ['idees', 'Idées', 'idee'], ['taches', 'Tâches', 'tache'], ['croissance', 'Croissance', 'croissance'],
     ['vues', 'Vues', 'vues'], ['equipe', 'Équipe', 'equipe'], ['routines', 'Routines', 'routine'], ['outils', 'Outils', 'outil'], ['confiance', 'Confiance', 'bouclier'], ['packs', 'Packs', 'paquet'], ['h24', '24 h sur 24', 'serveur'], ['maj', 'Mises à jour', 'maj'], ['reglages', 'Réglages', 'reglage'],
     ['projets', 'Projets', 'dossier'], ['life', 'Life', 'coeur'], ['skools', 'Skools', 'ecole'], ['coaching', 'Coaching', 'boussole'],
+    ['competences', 'Compétences', 'livres'], ['missions', 'Missions', 'mission'],
   ];
   // Deux entrées, comme un tableau croisé : le menu du haut choisit l'univers, le menu de gauche montre les espaces de cet univers.
   // « Système » n'a pas d'onglet en haut : on y entre par le rond des réglages.
@@ -150,9 +153,10 @@
     ['ideas', 'Ideas', ['idees']],
     ['planning', 'Planning', ['agenda', 'strategie']],
     ['coaching', 'Coaching', ['coaching']],
+    ['assistant', 'Bras droit', ['competences', 'missions']],
     ['systeme', 'Système', ['packs', 'h24', 'maj', 'reglages']],
   ];
-  const ICONE_AXE = { dashboard: 'accueil', life: 'coeur', work: 'tache', projects: 'dossier', gestion: 'dirigeant', offers: 'webinaire', content: 'croissance', clients: 'contacts', skools: 'ecole', ideas: 'idee', planning: 'agenda', coaching: 'boussole' };
+  const ICONE_AXE = { dashboard: 'accueil', life: 'coeur', work: 'tache', projects: 'dossier', gestion: 'dirigeant', offers: 'webinaire', content: 'croissance', clients: 'contacts', skools: 'ecole', ideas: 'idee', planning: 'agenda', coaching: 'boussole', assistant: 'livres' };
   const axeDe = (id) => GROUPES.find((x) => x[2].includes(id));
   // Le dernier espace ouvert dans chaque univers : y revenir par le menu du haut ramène au même endroit.
   const dernierEspace = {};
@@ -562,7 +566,7 @@
     const question = h('div', { class: 'question', role: 'search' }, icone('loupe'), champQ,
       h('button', { class: 'question-micro', type: 'button', title: `Parler à ${g.assistant}`, 'aria-label': `Parler à ${g.assistant}`, onclick: poserQuestion }, icone('micro')));
     // Les raccourcis : un rond par espace utile au quotidien. Un espace masqué dans les réglages n'y figure pas.
-    const ronds = ['agenda', 'mails', 'taches', 'idees', 'contacts', 'webinaires', 'croissance', 'dirigeant', 'outils'].filter((id) => PAGES[id] && !masques.includes(id))
+    const ronds = ['agenda', 'mails', 'taches', 'idees', 'contacts', 'webinaires', 'croissance', 'competences', 'dirigeant', 'outils'].filter((id) => PAGES[id] && !masques.includes(id))
       .map((id, i) => { const p = pastillesVisibles()[id]; return h('button', { class: `rond r${i % 6}`, type: 'button', title: p ? p.texte : null, 'aria-label': p ? `${nomEspace(id)}, ${p.texte}` : null, onclick: () => aller(id) }, h('span', { class: 'rond-icone' }, icone((ONGLETS.find((o) => o[0] === id) || [])[2]), p ? pastille(p.n) : null), h('span', { class: 'rond-nom' }, nomEspace(id))); });
     ronds.push(h('button', { class: 'rond plus', type: 'button', 'aria-haspopup': 'dialog', 'aria-label': 'Plus : ouvrir tous les raccourcis', onclick: ouvrirPalette }, h('span', { class: 'rond-icone' }, icone('plus')), h('span', { class: 'rond-nom' }, 'Plus')));
     // Le prochain webinaire inscrit à l'agenda, avec son décompte.

@@ -167,7 +167,7 @@ test('la page livrée : le « + » remplace la loupe, le portail est servi par l
   assert.ok(Buffer.byteLength(vue) + Buffer.byteLength(style) < 60 * 1024, 'le portail reste léger');
   // Chaque univers de l'interface a sa couleur d'affiche.
   const axes = [...js.matchAll(/^ {4}\['([a-z]+)', '[^']+', \[/gm)].map((m) => m[1]);
-  assert.equal(axes.length, 13); for (const a of axes.filter((x) => x !== 'systeme')) assert.match(style, new RegExp(`\\[data-axe="${a}"\\] \\{ --teinte: #[0-9a-f]{6}; \\}`), a);
+  assert.equal(axes.length, 14); for (const a of axes.filter((x) => x !== 'systeme')) assert.match(style, new RegExp(`\\[data-axe="${a}"\\] \\{ --teinte: #[0-9a-f]{6}; \\}`), a);
 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'brain-os-portail-')); const brain = path.join(tmp, 'Mon Brain');
   process.env.BRAIN_OS_PRIVE = path.join(tmp, 'prive'); delete process.env.BRAIN_OS_AUTOMATIQUE;

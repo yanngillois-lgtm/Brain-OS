@@ -1,0 +1,155 @@
+/* Brain OS — l'univers « Bras droit » (competences.js) : la bibliothèque des compétences et les missions en Gantt. */
+
+/* Une teinte par rayon : le dos du livre, la puce, le trait du rayon. */
+[data-rayon] { --rayon: #64748b; }
+[data-rayon="missions"] { --rayon: #0891b2; }
+[data-rayon="organiser"] { --rayon: #6366f1; }
+[data-rayon="memoire"] { --rayon: #8b5cf6; }
+[data-rayon="entreprise"] { --rayon: #0ea5e9; }
+[data-rayon="contenu"] { --rayon: #d946ef; }
+[data-rayon="gestion"] { --rayon: #14b8a6; }
+[data-rayon="vie"] { --rayon: #ec4899; }
+[data-rayon="securite"] { --rayon: #f59e0b; }
+[data-rayon="assistant"] { --rayon: #f97316; }
+[data-rayon="a-ranger"] { --rayon: #94a3b8; }
+
+/* La barre de recherche et de filtres */
+.comp-barre { display: grid; gap: 14px; margin-bottom: 22px; }
+.comp-recherche { position: relative; }
+.comp-recherche svg { position: absolute; left: 16px; top: 50%; width: 19px; height: 19px; transform: translateY(-50%); color: var(--doux); pointer-events: none; }
+.comp-champ { padding-left: 46px; height: 48px; border-radius: 99px; font-size: 15px; }
+.comp-puces { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: thin; }
+.comp-puce { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border: 1px solid var(--trait); border-radius: 99px; background: var(--carte); color: var(--doux); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.comp-puce::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--rayon, var(--degrade)); }
+.comp-puce:not([data-rayon])::before { background: var(--degrade); }
+.comp-puce:hover { color: var(--texte); border-color: color-mix(in srgb, var(--rayon, var(--milieu)) 55%, var(--trait)); }
+.comp-puce[aria-pressed="true"] { color: var(--texte); border-color: var(--rayon, var(--milieu)); background: color-mix(in srgb, var(--rayon, var(--milieu)) 18%, transparent); }
+.comp-n { font-size: 11.5px; color: var(--discret); font-weight: 600; }
+.comp-filtres .comp-choix { min-width: 0; max-width: 240px; }
+.comp-legende { justify-content: space-between; }
+.comp-compte { font-weight: 700; font-size: 13.5px; }
+
+/* Les rayons : un titre, puis une étagère de livres */
+.comp-rayons { display: grid; gap: 30px; }
+.comp-rayon-tete { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid color-mix(in srgb, var(--rayon) 45%, transparent); }
+.comp-rayon-tete h2 { display: flex; align-items: baseline; gap: 8px; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; }
+.comp-rayon-tete h2 span { font-size: 13px; font-weight: 700; color: var(--rayon); }
+.comp-etagere { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
+
+/* Une vignette : le dos coloré du livre, puis son titre, ce qu'elle fait et la phrase pour la déclencher */
+.comp-vignette { display: flex; gap: 0; padding: 0; overflow: hidden; border: 1px solid var(--trait); border-radius: 16px; background: var(--carte); color: var(--texte); font: inherit; text-align: left; cursor: pointer; transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s; }
+.comp-vignette:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--rayon) 60%, var(--trait)); box-shadow: 0 14px 30px color-mix(in srgb, var(--rayon) 22%, transparent); }
+.comp-vignette:focus-visible { outline: 3px solid var(--rayon); outline-offset: 2px; }
+.comp-vignette.absente { border-style: dashed; }
+.comp-vignette.absente .comp-dos { opacity: 0.55; }
+.comp-dos { flex: none; width: 46px; display: grid; place-items: center; color: #fff; background: linear-gradient(180deg, var(--rayon), color-mix(in srgb, var(--rayon) 55%, #0b0c12)); box-shadow: inset -3px 0 0 rgba(0, 0, 0, 0.18); }
+.comp-dos svg { width: 21px; height: 21px; }
+.comp-texte { display: grid; gap: 6px; align-content: start; padding: 13px 14px 12px; min-width: 0; }
+.comp-titre { font-size: 15px; font-weight: 800; }
+.comp-resume-court { font-size: 13px; color: var(--doux); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.comp-essai { font-size: 12.5px; font-style: italic; color: var(--rayon, var(--debut)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.comp-etiquettes { display: flex; gap: 6px; flex-wrap: wrap; }
+.comp-type.t-outil { color: var(--texte); background: color-mix(in srgb, #0ea5e9 24%, transparent); }
+.comp-type.t-connaissance { color: var(--texte); background: color-mix(in srgb, #8b5cf6 24%, transparent); }
+.comp-type.t-process { color: var(--texte); background: color-mix(in srgb, #f97316 26%, transparent); }
+.comp-rien { display: grid; gap: 10px; justify-items: start; }
+
+/* La fiche, par-dessus la page */
+.comp-voile { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: rgba(4, 6, 14, 0.6); backdrop-filter: blur(4px); animation: comp-entre 0.16s ease-out; }
+@keyframes comp-entre { from { opacity: 0; } to { opacity: 1; } }
+.comp-fiche { width: min(680px, 100%); max-height: min(88vh, 900px); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--trait); border-radius: 22px; background: var(--fond); color: var(--texte); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45); }
+.comp-fiche-tete { display: flex; align-items: center; gap: 14px; padding: 18px 20px; border-bottom: 1px solid var(--trait); background: linear-gradient(100deg, color-mix(in srgb, var(--rayon) 20%, transparent), transparent 70%); }
+.comp-fiche-tete .comp-dos { width: 48px; height: 48px; border-radius: 14px; }
+.comp-fiche-tete > div { flex: 1; min-width: 0; }
+.comp-fiche-tete h2 { font-size: 21px; font-weight: 800; letter-spacing: -0.01em; }
+.comp-fermer { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid var(--trait); border-radius: 50%; background: var(--carte); color: var(--doux); cursor: pointer; }
+.comp-fermer svg { width: 17px; height: 17px; }
+.comp-fermer:hover { color: var(--texte); }
+.comp-fermer:focus-visible, .comp-mini:focus-visible, .comp-barre-g:focus-visible, .comp-defile:focus-visible { outline: 3px solid var(--milieu); outline-offset: 2px; }
+.comp-fiche-corps { overflow-y: auto; padding: 18px 20px; display: grid; gap: 16px; }
+.comp-fiche-corps h3 { font-size: 12.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--doux); margin-bottom: 6px; }
+.comp-resume { font-size: 15.5px; line-height: 1.5; }
+.comp-fiche .comp-essai { font-size: 17px; white-space: normal; color: var(--rayon); font-weight: 700; }
+.comp-commande { display: block; margin-top: 6px; padding: 10px 12px; border-radius: 10px; background: var(--carte-haut); font-size: 12.5px; overflow-x: auto; white-space: nowrap; user-select: all; }
+.comp-pas .prose h3 { text-transform: none; letter-spacing: 0; font-size: 14px; color: var(--texte); margin: 12px 0 4px; }
+.comp-pas .prose p, .comp-pas .prose li { font-size: 13.5px; color: var(--doux); line-height: 1.5; }
+.comp-pas .prose ul { padding-left: 18px; }
+.comp-fiche-pied { padding: 14px 20px; border-top: 1px solid var(--trait); justify-content: flex-end; }
+.comp-fiche-pied:empty { display: none; }
+
+/* Les missions */
+.comp-sous-titre { font-size: 17px; font-weight: 800; margin: 26px 0 12px; }
+.comp-missions { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.comp-mission { display: grid; gap: 10px; align-content: start; }
+.comp-mission h3 { font-size: 17px; font-weight: 800; }
+.comp-mission.modele { border-style: dashed; }
+.comp-chaine { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.comp-fleche { color: var(--discret); font-weight: 700; }
+.comp-retour { margin-bottom: 8px; }
+.comp-identite .comp-etiq { min-width: 0; }
+.comp-etiq { display: grid; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--doux); }
+.comp-etiq.en-ligne { display: flex; align-items: center; gap: 8px; }
+.comp-etiq.en-ligne .champ { width: 74px; }
+
+/* Le Gantt : les noms à gauche, les barres à droite, reliées par des flèches */
+.comp-gantt { display: grid; grid-template-columns: minmax(150px, 230px) minmax(0, 1fr); border: 1px solid var(--trait); border-radius: 14px; overflow: hidden; margin-bottom: 8px; }
+.comp-noms { list-style: none; margin: 0; padding: 26px 0 0; border-right: 1px solid var(--trait); background: var(--carte); }
+.comp-noms li { height: 46px; display: flex; align-items: center; gap: 9px; padding: 0 12px; border-top: 1px solid var(--trait); min-width: 0; }
+.comp-noms b { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11.5px; color: #fff; background: var(--degrade); }
+.comp-noms span { display: grid; min-width: 0; font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.comp-noms small { font-size: 11.5px; font-weight: 600; color: var(--discret); overflow: hidden; text-overflow: ellipsis; }
+.comp-defile { overflow-x: auto; scrollbar-width: thin; }
+.comp-pistes { position: relative; min-height: 100%; background-image: repeating-linear-gradient(90deg, transparent 0 calc(var(--bloc, 92px) - 1px), var(--trait) calc(var(--bloc, 92px) - 1px) var(--bloc, 92px)); }
+.comp-graduation { display: flex; height: 26px; border-bottom: 1px solid var(--trait); }
+.comp-graduation span { flex: none; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--discret); }
+.comp-liens { position: absolute; left: 0; top: 26px; pointer-events: none; overflow: visible; }
+.comp-liens path { fill: none; stroke: var(--doux); stroke-width: 1.6; stroke-dasharray: 4 3; opacity: 0.8; }
+.comp-barre-g { position: absolute; height: 34px; min-width: 0; margin-top: 6px; display: flex; align-items: center; gap: 6px; padding: 0 10px; border: 0; border-radius: 10px; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; background: linear-gradient(90deg, #64748b, #475569); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18); overflow: hidden; }
+.comp-barre-g span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.comp-barre-g.t-outil { background: linear-gradient(90deg, #0ea5e9, #2563eb); }
+.comp-barre-g.t-connaissance { background: linear-gradient(90deg, #8b5cf6, #6d28d9); }
+.comp-barre-g.t-process { background: linear-gradient(90deg, #f97316, #db2777); }
+.comp-barre-g.accord { box-shadow: 0 0 0 2px var(--alerte), 0 6px 16px rgba(0, 0, 0, 0.18); }
+.comp-barre-g:hover { filter: brightness(1.1); }
+.comp-main { flex: none; margin-left: auto; }
+.comp-alerte { padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--alerte) 18%, transparent); font-weight: 700; }
+
+/* Les étapes : un nœud par carte */
+.comp-noeuds { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; align-items: start; }
+.comp-noeud { display: grid; gap: 12px; border-left: 4px solid #64748b; }
+.comp-noeud.t-outil { border-left-color: #0ea5e9; }
+.comp-noeud.t-connaissance { border-left-color: #8b5cf6; }
+.comp-noeud.t-process { border-left-color: #f97316; }
+.comp-noeud header { flex-wrap: nowrap; gap: 6px; }
+.comp-noeud-titre { flex: 1; min-width: 0; font-weight: 700; }
+.comp-pastille-n { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #fff; background: var(--degrade); }
+.comp-mini { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--trait); border-radius: 9px; background: var(--carte); color: var(--doux); font: inherit; font-weight: 800; cursor: pointer; }
+.comp-mini svg { width: 15px; height: 15px; }
+.comp-mini:hover:not([disabled]) { color: var(--texte); }
+.comp-mini[disabled] { opacity: 0.35; cursor: default; }
+.comp-skill-aide { margin-top: -6px; }
+.comp-apres { border: 1px solid var(--trait); border-radius: 12px; padding: 8px 12px 10px; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.comp-apres legend { padding: 0 4px; font-size: 12.5px; font-weight: 700; color: var(--doux); }
+.comp-case { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; cursor: pointer; }
+.comp-case input { width: 17px; height: 17px; accent-color: var(--milieu); }
+.comp-reglages-noeud { justify-content: space-between; }
+.comp-ajouter { min-height: 120px; border-style: dashed; justify-content: center; }
+.comp-pied { justify-content: space-between; margin-top: 22px; }
+
+:root[data-mode="clair"] .comp-voile { background: rgba(15, 23, 42, 0.35); }
+:root[data-mode="clair"] .comp-vignette, :root[data-mode="clair"] .comp-puce { background: rgba(255, 255, 255, 0.85); }
+
+@media (max-width: 720px) {
+  .comp-etagere, .comp-noeuds, .comp-missions { grid-template-columns: 1fr; }
+  .comp-filtres .comp-choix { flex: 1 1 calc(50% - 6px); max-width: none; }
+  .comp-voile { padding: 0; place-items: end stretch; }
+  .comp-fiche { width: 100%; max-height: 92vh; border-radius: 22px 22px 0 0; }
+  .comp-fiche-pied { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .comp-gantt { grid-template-columns: 118px minmax(0, 1fr); }
+  .comp-noms small { display: none; }
+  .comp-barre-g { padding: 0 6px; font-size: 11.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .comp-vignette, .comp-voile { transition: none; animation: none; }
+  .comp-vignette:hover { transform: none; }
+}

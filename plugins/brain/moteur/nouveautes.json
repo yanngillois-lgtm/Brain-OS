@@ -1,5 +1,26 @@
 [
   {
+    "version": "1.38.0",
+    "date": "2026-12-20",
+    "resume": "Une bibliothèque de toutes les compétences de ton assistant, et des missions qui les enchaînent.",
+    "elements": [
+      {
+        "id": "bibliotheque-competences",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Nouvel univers « Bras droit » dans l'interface, avec l'espace Compétences : tous les savoir-faire de ton assistant rangés comme une bibliothèque, par rayon (s'organiser, mémoire, entreprise, contenu…), avec ce que chacun fait, la phrase pour le déclencher, et s'il est installé. Recherche et filtres par rayon, type, pack et état. Accès direct depuis l'accueil et le « + ».",
+        "actions": []
+      },
+      {
+        "id": "missions-process",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Les missions : enchaîne plusieurs compétences dans un ordre logique, étape par étape, et vois le plan se dessiner en Gantt. Chaque étape peut attendre ton accord. Pars d'un modèle, puis dis « lance la mission… » à ton assistant.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.37.0",
     "date": "2026-12-20",
     "resume": "Ton interface peut se lancer toute seule quand tu allumes ton ordinateur.",

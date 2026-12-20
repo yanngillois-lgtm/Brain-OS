@@ -12,9 +12,10 @@ export const ESPACES = [
   ['equipe', 'Équipe'], ['routines', 'Routines'], ['outils', 'Outils'], ['confiance', 'Confiance'],
   ['packs', 'Packs'], ['h24', '24 h sur 24'], ['maj', 'Mises à jour'], ['reglages', 'Réglages'],
   ['projets', 'Projets'], ['life', 'Life'], ['skools', 'Skools'], ['coaching', 'Coaching'],
+  ['competences', 'Compétences'], ['missions', 'Missions'],
 ];
 /** Les univers du menu du haut ; chacun a ses espaces dans le menu de gauche. « Système » s'ouvre par le rond des réglages. */
-export const AXES = [['dashboard', 'Dashboard'], ['life', 'Life'], ['work', 'Work'], ['projects', 'Projects'], ['gestion', 'Gestion'], ['offers', 'Offers'], ['content', 'Content'], ['clients', 'Clients'], ['skools', 'Skools'], ['ideas', 'Ideas'], ['planning', 'Planning'], ['coaching', 'Coaching'], ['systeme', 'Système']];
+export const AXES = [['dashboard', 'Dashboard'], ['life', 'Life'], ['work', 'Work'], ['projects', 'Projects'], ['gestion', 'Gestion'], ['offers', 'Offers'], ['content', 'Content'], ['clients', 'Clients'], ['skools', 'Skools'], ['ideas', 'Ideas'], ['planning', 'Planning'], ['coaching', 'Coaching'], ['assistant', 'Bras droit'], ['systeme', 'Système']];
 export const MODES = ['sombre', 'clair', 'auto'];
 /** Des jeux de couleurs tout prêts. « origine » est celui de Brain OS. */
 export const PALETTES = [

@@ -1,0 +1,943 @@
+{
+  "categories": [
+    {
+      "id": "organiser",
+      "titre": "S'organiser",
+      "aide": "Tâches, idées, journées, routines, objectifs."
+    },
+    {
+      "id": "memoire",
+      "titre": "Mémoire & savoir",
+      "aide": "Ce que ton assistant retient, range et retrouve."
+    },
+    {
+      "id": "entreprise",
+      "titre": "Entreprise & clients",
+      "aide": "Tes activités, leurs rôles, ton réseau, tes offres."
+    },
+    {
+      "id": "contenu",
+      "titre": "Contenu & croissance",
+      "aide": "Idées de contenu, vidéos, publication, ce qui marche."
+    },
+    {
+      "id": "gestion",
+      "titre": "Gestion & argent",
+      "aide": "Chiffres, ventes, factures, coûts de l'assistant."
+    },
+    {
+      "id": "vie",
+      "titre": "Vie perso",
+      "aide": "Budget, patrimoine, papiers, santé, apprentissage. Chaque partie demande ton accord."
+    },
+    {
+      "id": "securite",
+      "titre": "Sécurité & technique",
+      "aide": "Sauvegarde, coffre, mises à jour, serveur, outils connectés."
+    },
+    {
+      "id": "assistant",
+      "titre": "Ton assistant",
+      "aide": "Son installation, sa personnalité, ses règles, ses packs."
+    }
+  ],
+  "types": [
+    {
+      "id": "outil",
+      "titre": "Outil",
+      "aide": "Il agit : il crée, range, envoie ou règle quelque chose."
+    },
+    {
+      "id": "connaissance",
+      "titre": "Connaissance",
+      "aide": "Il sait : une méthode, un savoir, ce qu'il faut retrouver."
+    },
+    {
+      "id": "process",
+      "titre": "Process",
+      "aide": "Il enchaîne plusieurs étapes, comme une mission."
+    }
+  ],
+  "competences": [
+    {
+      "nom": "a-faire",
+      "titre": "À faire",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "organiser",
+      "type": "outil",
+      "resume": "La liste unique des tâches, reliée aux domaines, projets et agents — repère les tâches dans ce que dit la personne et ressort celles restées en suspens dans les anciennes sessions.",
+      "quand": "À utiliser pour « je dois… », « rappelle-moi… », « qu'est-ce qui traîne ? », « mes tâches », « c'est fait », « délègue ça ».",
+      "essayer": "qu'est-ce qui traîne ?"
+    },
+    {
+      "nom": "atelier-agents",
+      "titre": "Atelier des agents",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "assistant",
+      "type": "outil",
+      "resume": "Crée, améliore, teste et archive les agents du Brain, rangés par domaine › casquette › agent › mission, et garde leurs exemples réussis.",
+      "quand": "À utiliser pour « il me faudrait un agent qui… », « crée un agent », « garde ça en exemple », « à éviter », « quels agents j'ai ? », « archive cet agent ».",
+      "essayer": "crée un agent"
+    },
+    {
+      "nom": "auto-amelioration",
+      "titre": "Auto-amélioration",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "assistant",
+      "type": "connaissance",
+      "resume": "Relit les erreurs, les corrections et les exemples réussis pour proposer des améliorations aux fiches d'agents, aux casquettes et aux skills perso, que la personne valide.",
+      "quand": "À utiliser pour « améliore-toi », « tu refais toujours la même erreur », « rends cet agent meilleur ».",
+      "essayer": "améliore-toi"
+    },
+    {
+      "nom": "bibliotheque-skills",
+      "titre": "Bibliothèque de skills",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "assistant",
+      "type": "outil",
+      "resume": "Installe un skill partagé par la communauté ou par un autre membre, après l'avoir lu et vérifié, et prépare le partage d'un skill perso.",
+      "quand": "À utiliser pour « installe le skill de… », « y a-t-il un skill pour… ? », « partage mon skill ».",
+      "essayer": "y a-t-il un skill pour… ?"
+    },
+    {
+      "nom": "brief-du-matin",
+      "titre": "Brief du matin",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "organiser",
+      "type": "process",
+      "resume": "Prépare le brief du jour — les 3 priorités, les échéances, ce qui s'est passé depuis hier, ce qui attend une décision.",
+      "quand": "À utiliser pour « mon brief », « quoi de neuf ce matin ? », « qu'est-ce que j'ai aujourd'hui ? », et par la routine du matin.",
+      "essayer": "mon brief"
+    },
+    {
+      "nom": "capturer",
+      "titre": "Capturer",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "memoire",
+      "type": "outil",
+      "resume": "Dépose une note brute dans la boîte de réception, telle quelle, sans trier ni poser de question.",
+      "quand": "À utiliser pour « capture : … », « note ça », « garde ça pour plus tard », ou quand la personne colle un texte, un lien ou un vocal à ranger plus tard.",
+      "essayer": "note ça"
+    },
+    {
+      "nom": "check",
+      "titre": "Check du Brain",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "securite",
+      "type": "outil",
+      "resume": "Analyse tout le Brain pour trouver les doublons, les incohérences, les problèmes de rangement, de mémoire, de sécurité et de santé du système, puis les corrige un par un avec la personne.",
+      "quand": "À utiliser pour « check », « vérifie mon brain », « est-ce que tout est cohérent ? », « y a-t-il des doublons ? ».",
+      "essayer": "check"
+    },
+    {
+      "nom": "cockpit-entreprise",
+      "titre": "Cockpit d'entreprise",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "entreprise",
+      "type": "outil",
+      "resume": "Relie chaque entreprise du Brain à son cockpit (son site avec ses pôles et ses agents), lit l'état de toutes les entreprises en une fois et dépose des tâches dans le bon cockpit, sans recopier ce que le cockpit fait déjà.",
+      "quand": "À utiliser pour « connecte mon cockpit », « relie le site de mon entreprise », « comment vont mes entreprises ? », « l'état de <entreprise> », « mets ça dans le cockpit de… », « ma vue dirigeant », « reconnecte mon cockpit ».",
+      "essayer": "connecte mon cockpit"
+    },
+    {
+      "nom": "coffre-fort",
+      "titre": "Coffre-fort",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "securite",
+      "type": "outil",
+      "resume": "Sécurise le Brain — chiffrement du disque, clé du coffre et kit de récupération, protection des parties sensibles, compte GitHub verrouillé, droits de l'assistant.",
+      "quand": "À utiliser pour « sécurise mon brain », « est-ce que mes données sont protégées ? », « crée mon kit de récupération », « j'ai perdu ma clé ».",
+      "essayer": "sécurise mon brain"
+    },
+    {
+      "nom": "connaissances",
+      "titre": "Connaissances",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "memoire",
+      "type": "connaissance",
+      "resume": "Range un document ou une information à sa place dans le Brain et répond à « que sait-on sur… » en citant ses sources.",
+      "quand": "À utiliser pour « range ce document », « que sait-on sur… ? », « où est… ? », « ajoute ça à mes connaissances ».",
+      "essayer": "range ce document"
+    },
+    {
+      "nom": "connecter-outil",
+      "titre": "Connecter un outil",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "securite",
+      "type": "outil",
+      "resume": "Demande quels outils la personne utilise, les installe et les connecte tout seul, suit leur état, et écrit un pas-à-pas très simple pour ce qui doit être fini à la main.",
+      "quand": "À utiliser pour « connecte mes outils », « connecte Stripe », « mes outils », « avec quoi je fais… ? », « c'est fait » après un pas-à-pas.",
+      "essayer": "connecte mes outils"
+    },
+    {
+      "nom": "consentements",
+      "titre": "Consentements",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "assistant",
+      "type": "outil",
+      "resume": "Donne, ajuste ou retire l'accord de la personne pour chaque partie sensible du Brain — santé, vie perso, finances, patrimoine, introspection, état d'esprit, voix off.",
+      "quand": "À utiliser pour « active le patrimoine », « désactive la santé », « mes consentements », « ne me parle plus de… de toi-même ».",
+      "essayer": "active le patrimoine"
+    },
+    {
+      "nom": "creer-entreprise",
+      "titre": "Créer une entreprise",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "entreprise",
+      "type": "outil",
+      "resume": "Ajoute une entreprise ou une activité au Brain, comme un nouveau domaine avec ses départements et ses casquettes.",
+      "quand": "À utiliser pour « nouvelle entreprise : … », « ajoute mon activité de… », « je lance une deuxième activité ».",
+      "essayer": "je lance une deuxième activité"
+    },
+    {
+      "nom": "creer-projet",
+      "titre": "Créer un projet",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "organiser",
+      "type": "outil",
+      "resume": "Crée un projet — un objectif avec une fin — dans la bonne entreprise, avec sa feuille de route, sa mémoire et ses décisions.",
+      "quand": "À utiliser pour « nouveau projet : … », « je veux lancer… », « transforme cette idée en projet ».",
+      "essayer": "transforme cette idée en projet"
+    },
+    {
+      "nom": "decisions",
+      "titre": "Décisions",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "memoire",
+      "type": "connaissance",
+      "resume": "Tient le journal des décisions avec leurs raisons et les options écartées, et le relit avant de proposer un changement.",
+      "quand": "À utiliser pour « on a décidé… », « je choisis… », « pourquoi a-t-on décidé… ? », « on revient sur cette décision ».",
+      "essayer": "pourquoi a-t-on décidé… ?"
+    },
+    {
+      "nom": "desinstaller",
+      "titre": "Désinstaller",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "securite",
+      "type": "outil",
+      "resume": "Désinstalle Brain OS ou efface tout le Brain proprement, avec quatre verrous et un certificat de suppression.",
+      "quand": "À utiliser uniquement quand la personne le demande elle-même, sur son ordinateur — « je veux tout arrêter », « désinstalle Brain OS », « efface toutes mes données », « annule la désinstallation ».",
+      "essayer": "je veux tout arrêter"
+    },
+    {
+      "nom": "diagnostic",
+      "titre": "Diagnostic",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "securite",
+      "type": "outil",
+      "resume": "Produit un rapport technique anonyme à envoyer au support quand quelque chose ne marche pas — versions, états, compteurs, jamais de contenu ni de nom.",
+      "quand": "À utiliser pour « /diagnostic », « ça ne marche pas, prépare un rapport », « j'ai besoin d'aide du support ».",
+      "essayer": "/diagnostic"
+    },
+    {
+      "nom": "garde-budget",
+      "titre": "Garde-budget",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "gestion",
+      "type": "outil",
+      "resume": "Suit ce que coûtent les routines et les agents en IA, alerte à 80 % du plafond mensuel et suspend les routines à 100 %.",
+      "quand": "À utiliser pour « où en est mon budget IA ? », « combien ça me coûte ? », « change mon plafond », « quelle routine coûte le plus ? ».",
+      "essayer": "où en est mon budget IA ?"
+    },
+    {
+      "nom": "gerer-skills",
+      "titre": "Gérer les skills",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "assistant",
+      "type": "outil",
+      "resume": "Le chef d'orchestre des skills et des packs — liste ce qui est installé, active ou désactive un pack, crée un skill à partir d'une tâche répétée, en installe ou en archive un.",
+      "quand": "À utiliser pour « quels skills j'ai ? », « active le pack patrimoine », « fais-en un skill », « installe ce skill », « retire ce skill ».",
+      "essayer": "quels skills j'ai ?"
+    },
+    {
+      "nom": "idees",
+      "titre": "Idées",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "organiser",
+      "type": "outil",
+      "resume": "Gère toutes les idées de la personne en lui parlant — les note, les range par catégorie, les rattache à la bonne entreprise et au bon projet, découpe celles qui sont trop larges, y joint des liens et des fichiers, les retrouve et les ressort au bon moment.",
+      "quand": "À utiliser pour « 💡 … », « j'ai une idée », « /ideas », quand elle réfléchit à voix haute, pour « range ma boîte », « trie mes idées », « découpe cette idée », « quelles idées pour ce projet ? », « où en sont mes idées ? ».",
+      "essayer": "j'ai une idée"
+    },
+    {
+      "nom": "installer-jarvis",
+      "titre": "Installer l'assistant",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "assistant",
+      "type": "process",
+      "resume": "Installe Brain OS de A à Z dans un dossier de l'ordinateur — entretien, consentements, squelette, sécurité, sauvegarde, outils, routines, interface.",
+      "quand": "À utiliser quand la personne dit « installe mon Jarvis », « crée mon Brain », « installe Brain OS » ou « reprends l'installation ».",
+      "essayer": "installe mon Jarvis"
+    },
+    {
+      "nom": "interface-vocale",
+      "titre": "Interface et voix",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "assistant",
+      "type": "outil",
+      "resume": "Lance et règle l'interface locale de l'assistant — le tableau de bord dans le navigateur, le micro, la voix, le raccourci sur le bureau, le lancement automatique à l'ouverture de l'ordinateur.",
+      "quand": "À utiliser pour « lance l'interface », « ouvre mon cockpit », « je veux te parler », « change ta voix », « installe la voix locale », « lance l'interface au démarrage », « arrête de lancer l'interface toute seule ».",
+      "essayer": "lance l'interface"
+    },
+    {
+      "nom": "jarvis",
+      "titre": "Point d'entrée",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "assistant",
+      "type": "process",
+      "resume": "Le point d'entrée de l'assistant — fait le point, reprend là où on s'était arrêté, et envoie chaque demande vers la bonne casquette et le bon agent.",
+      "quand": "À utiliser pour « où j'en suis ? », « on reprend », « bonjour », ou toute demande qui ne correspond à aucun autre skill.",
+      "essayer": "où j'en suis ?"
+    },
+    {
+      "nom": "journal",
+      "titre": "Journal de session",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "memoire",
+      "type": "process",
+      "resume": "Écrit le journal de fin de session — ce qui a été fait et dit, les décisions, les tâches, les idées — et range chaque élément à sa place pour que la session suivante reprenne au bon endroit.",
+      "quand": "À utiliser pour « à demain », « on s'arrête là », « journal du jour », à la fin de toute session de travail, ou pour « qu'est-ce qu'on a fait hier ? ».",
+      "essayer": "à demain"
+    },
+    {
+      "nom": "journal-des-actions",
+      "titre": "Journal des actions",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "securite",
+      "type": "connaissance",
+      "resume": "Montre ce que l'assistant a fait dans les applications de la personne — envois, publications, suppressions, changements — avec ce qui l'a autorisé, et traite les actions dont le résultat est incertain.",
+      "quand": "À utiliser pour « qu'est-ce que tu as envoyé cette semaine ? », « qu'as-tu fait en mon nom ? », « est-ce que c'est bien parti ? », « pourquoi tu m'as demandé ? », « pourquoi tu ne l'as pas fait ? ».",
+      "essayer": "qu'est-ce que tu as envoyé cette semaine ?"
+    },
+    {
+      "nom": "ma-voix",
+      "titre": "Ma voix",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "contenu",
+      "type": "connaissance",
+      "resume": "Écrit comme la personne (ton, phrases signatures, orthographe gardée ou corrigée selon son choix) et gère sa voix off pour ses contenus.",
+      "quand": "À utiliser pour « écris-le comme moi », « garde mes fautes », « corrige tout », « analyse ma façon d'écrire », « enregistre ma voix », « supprime ma voix ».",
+      "essayer": "écris-le comme moi"
+    },
+    {
+      "nom": "memoire",
+      "titre": "Mémoire",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "memoire",
+      "type": "connaissance",
+      "resume": "Retient ce que la personne apprend à son assistant — préférences, corrections, faits, leçons — au bon endroit et avec une date, et sait le retrouver ou l'oublier.",
+      "quand": "À utiliser pour « retiens que… », « tu t'es trompé », « n'oublie pas que… », « qu'est-ce que tu sais sur… ? », « oublie ça ».",
+      "essayer": "tu t'es trompé"
+    },
+    {
+      "nom": "mes-regles",
+      "titre": "Mes règles",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "assistant",
+      "type": "outil",
+      "resume": "Règle ce que l'assistant peut faire sans demander, ce qu'il doit toujours demander, ce qu'il fait tout seul quand quelque chose arrive, et ce que ses routines ont le droit de lire.",
+      "quand": "À utiliser pour « demande-moi toujours avant de… », « tu peux… sans me demander », « dès que… arrive, fais… », « montre mes règles », « arrête de… tout seul », « tu peux regarder mes mails pendant tes tours ».",
+      "essayer": "tu peux… sans me demander"
+    },
+    {
+      "nom": "mesure-valeur",
+      "titre": "Mesure de la valeur",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "gestion",
+      "type": "connaissance",
+      "resume": "Compte ce que l'assistant a fait gagner à la personne — heures économisées, ventes aidées, tâches automatisées — pour un bilan chiffré et honnête.",
+      "quand": "À utiliser pour « qu'as-tu fait pour moi ce mois-ci ? », « combien de temps tu m'as fait gagner ? », « est-ce que ça vaut le coup ? ».",
+      "essayer": "qu'as-tu fait pour moi ce mois-ci ?"
+    },
+    {
+      "nom": "mettre-a-jour",
+      "titre": "Mettre à jour",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "securite",
+      "type": "process",
+      "resume": "Met à jour Brain OS comme un logiciel — va chercher la nouvelle version, explique ce qui change, demande l'accord élément par élément, installe sans toucher aux données, met à jour les skills, et sait revenir en arrière.",
+      "quand": "À utiliser pour « mets à jour Brain OS », « y a-t-il une nouvelle version ? », « ajoute ce que j'avais mis de côté », « reviens à la version d'avant », « plus tard » après une alerte de mise à jour.",
+      "essayer": "mets à jour Brain OS"
+    },
+    {
+      "nom": "missions",
+      "titre": "Missions",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "organiser",
+      "type": "process",
+      "resume": "Lance et mène une mission dessinée par la personne — un process qui enchaîne plusieurs skills (outils, connaissances, autres process) dans l'ordre de son plan Gantt — et l'aide à en concevoir une nouvelle.",
+      "quand": "À utiliser pour « lance la mission… », « lance le process… », « quelles missions j'ai ? », « fais-moi une mission qui… », « enchaîne ces skills ».",
+      "essayer": "quelles missions j'ai ?"
+    },
+    {
+      "nom": "mode-prof",
+      "titre": "Mode prof",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "assistant",
+      "type": "outil",
+      "resume": "Active ou désactive le mode où l'assistant explique ce qu'il fait et pourquoi, pour que la personne apprenne en regardant.",
+      "quand": "À utiliser pour « explique-moi », « mode prof », « apprends-moi en faisant », « arrête d'expliquer ».",
+      "essayer": "explique-moi"
+    },
+    {
+      "nom": "nettoyage",
+      "titre": "Nettoyage",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "memoire",
+      "type": "outil",
+      "resume": "Range et allège le Brain par petits lots validés par la personne, avec une corbeille de 30 jours, et tient à jour les index de dossier et le registre pour que l'assistant trouve vite.",
+      "quand": "À utiliser pour « fais le ménage », « range mon brain », « mon brain est en désordre », « mets à jour les index ».",
+      "essayer": "fais le ménage"
+    },
+    {
+      "nom": "objectifs",
+      "titre": "Objectifs",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "organiser",
+      "type": "connaissance",
+      "resume": "Relie la vision de la personne à ses objectifs de l'année, du trimestre et de la semaine, et fait le point sur leur avancée.",
+      "quand": "À utiliser pour « mes objectifs », « fixe mes objectifs 2027 », « où j'en suis de mes objectifs ? », « mes priorités de la semaine ».",
+      "essayer": "mes objectifs"
+    },
+    {
+      "nom": "packs",
+      "titre": "Packs",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "assistant",
+      "type": "outil",
+      "resume": "Présente les packs d'options de Brain OS, aide à choisir, installe ou retire un pack avec l'accord de la personne, et donne la première phrase à essayer.",
+      "quand": "À utiliser pour « quels packs existent ? », « installe le pack ERP », « j'ai besoin de suivre mes clients », « retire le pack studio », « c'est quoi le pack patrimoine ? ».",
+      "essayer": "quels packs existent ?"
+    },
+    {
+      "nom": "personnaliser-jarvis",
+      "titre": "Personnaliser l'assistant",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "assistant",
+      "type": "outil",
+      "resume": "Règle la personnalité de l'assistant — son prénom, son ton, le tutoiement, son humour, son niveau de détail.",
+      "quand": "À utiliser pour « sois plus direct », « appelle-toi autrement », « vouvoie-moi », « réponds plus court », « change ta personnalité ».",
+      "essayer": "sois plus direct"
+    },
+    {
+      "nom": "pouls",
+      "titre": "Pouls",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "organiser",
+      "type": "process",
+      "resume": "Le tour de veille de l'assistant — il regarde ce qui demande l'attention de la personne et ne la dérange que si ça compte.",
+      "quand": "À utiliser pour « fais ton tour », « y a-t-il quelque chose d'urgent ? », « règle ce que tu surveilles », et par la routine du pouls toutes les 30 minutes.",
+      "essayer": "fais ton tour"
+    },
+    {
+      "nom": "premiere-semaine",
+      "titre": "Première semaine",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "assistant",
+      "type": "process",
+      "resume": "Guide la personne pendant ses 7 premiers jours avec son assistant, un petit rituel par jour, pour que l'habitude s'installe.",
+      "quand": "À utiliser pour « on commence ? », « par où je commence ? », « jour 2 », « c'est quoi la suite ? » juste après l'installation.",
+      "essayer": "on commence ?"
+    },
+    {
+      "nom": "profil-dirigeant",
+      "titre": "Profil du dirigeant",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "memoire",
+      "type": "connaissance",
+      "resume": "Construit et tient à jour le profil complet du dirigeant — identité, expériences, problématiques, besoins, vision, goûts, compétences, fonctionnement — toujours avec sa validation.",
+      "quand": "À utiliser pour « montre-moi mon profil », « mets à jour mon profil », « ajoute à mes compétences… », « ce n'est plus vrai ».",
+      "essayer": "montre-moi mon profil"
+    },
+    {
+      "nom": "relances",
+      "titre": "Relances",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "organiser",
+      "type": "outil",
+      "resume": "Gère les relances préparées — ce que l'assistant a remarqué et déjà préparé en privé, signalé une seule fois avec une question courte.",
+      "quand": "À utiliser quand la personne répond à une relance (« montre », « montre-moi », « envoie-le », « rappelle-moi ce soir », « c'est fait », « pas intéressé », « ce n'était pas utile »), pour « qu'est-ce que tu as préparé ? », « moins de relances », « mets les relances en pause », et quand tu remarques toi-même quelque chose qui mérite d'être préparé.",
+      "essayer": "montre"
+    },
+    {
+      "nom": "retrospective",
+      "titre": "Rétrospective",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "organiser",
+      "type": "connaissance",
+      "resume": "Raconte le parcours de la personne sur la période de son choix — jour, semaine, mois, trimestre, année, depuis le début ou entre deux dates — avec les chiffres, les victoires, les leçons et trois conseils.",
+      "quand": "À utiliser pour « ma rétrospective du mois », « revue de la semaine », « qu'est-ce que j'ai accompli cette année ? », « bilan du 1er mars au 15 avril ».",
+      "essayer": "ma rétrospective du mois"
+    },
+    {
+      "nom": "routines",
+      "titre": "Routines",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "organiser",
+      "type": "outil",
+      "resume": "Gère ce que l'assistant fait tout seul à heure fixe — voir, créer, décaler, mettre en pause, lancer, et dire ce qui a tourné.",
+      "quand": "À utiliser pour « montre mes routines », « chaque lundi à 8h, fais… », « décale le brief à 7h », « mets le pouls en pause », « qu'est-ce qui a tourné cette nuit ? ».",
+      "essayer": "montre mes routines"
+    },
+    {
+      "nom": "sauvegarde-chiffree",
+      "titre": "Sauvegarde chiffrée",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "securite",
+      "type": "outil",
+      "resume": "Met en place et vérifie la sauvegarde chiffrée du Brain selon la règle 3-2-1, et sait tout restaurer sur un nouvel ordinateur.",
+      "quand": "À utiliser pour « sauvegarde mon brain », « teste ma sauvegarde », « mon ordi est cassé / volé », « restaure mon Brain », « où sont mes sauvegardes ? ».",
+      "essayer": "sauvegarde mon brain"
+    },
+    {
+      "nom": "synchroniser",
+      "titre": "Synchroniser",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "securite",
+      "type": "outil",
+      "resume": "Enregistre l'état du Brain et l'envoie sur sa copie GitHub privée, après avoir vérifié qu'aucun secret ni aucune partie sensible ne part en clair.",
+      "quand": "À utiliser pour « sauvegarde », « envoie sur GitHub », en fin de session, ou pour créer la copie GitHub privée.",
+      "essayer": "sauvegarde"
+    },
+    {
+      "nom": "archiver",
+      "titre": "Archiver",
+      "plugin": "brain-entreprise",
+      "pack": "entreprise",
+      "categorie": "entreprise",
+      "type": "outil",
+      "resume": "Archive un projet, une casquette ou une entreprise avec son bilan, et sait le restaurer.",
+      "quand": "À utiliser pour « archive le projet X », « ce projet est terminé », « restaure le projet… », « mets cette entreprise de côté ».",
+      "essayer": "archive le projet X"
+    },
+    {
+      "nom": "charte-graphique",
+      "titre": "Charte graphique",
+      "plugin": "brain-entreprise",
+      "pack": "entreprise",
+      "categorie": "entreprise",
+      "type": "connaissance",
+      "resume": "Importe, range et tient à jour la charte graphique de chaque entreprise à partir d'un site, d'un dépôt GitHub, d'un Design System Claude, de Figma ou de Canva, pour que tous les visuels la respectent.",
+      "quand": "À utiliser pour « importe la charte de… », « voici mon site, récupère mes couleurs », « sauvegarde mon design system », « quelles sont mes couleurs ? ».",
+      "essayer": "voici mon site, récupère mes couleurs"
+    },
+    {
+      "nom": "creer-casquette",
+      "titre": "Créer une casquette",
+      "plugin": "brain-entreprise",
+      "pack": "entreprise",
+      "categorie": "entreprise",
+      "type": "outil",
+      "resume": "Crée une casquette — un rôle durable de l'entreprise, comme directeur marketing ou responsable des ventes — avec sa mission, ses limites et ses sources.",
+      "quand": "À utiliser pour « crée une casquette pour… », « j'ai besoin d'un rôle de… », « ajoute la casquette ventes ».",
+      "essayer": "ajoute la casquette ventes"
+    },
+    {
+      "nom": "ecosysteme-ia",
+      "titre": "Écosystème IA",
+      "plugin": "brain-entreprise",
+      "pack": "entreprise",
+      "categorie": "entreprise",
+      "type": "connaissance",
+      "resume": "Suit et fait grandir l'écosystème IA d'une entreprise (son arbre, brique par brique avec la méthode SCALE) ou de toutes les entreprises ensemble (la forêt et les liens entre elles).",
+      "quand": "À utiliser pour « où en est mon écosystème ? », « quelle est ma prochaine brique ? », « comment mes entreprises se complètent ? », « fais le point sur mon écosystème IA ».",
+      "essayer": "où en est mon écosystème ?"
+    },
+    {
+      "nom": "enfiler-casquette",
+      "titre": "Enfiler une casquette",
+      "plugin": "brain-entreprise",
+      "pack": "entreprise",
+      "categorie": "entreprise",
+      "type": "connaissance",
+      "resume": "Fait répondre l'assistant sous une casquette précise de l'entreprise, avec ses méthodes, ses limites et ses sources.",
+      "quand": "À utiliser pour « en tant que mon CFO… », « enfile la casquette marketing », « qu'en pense mon directeur des ventes ? », « réunis mes casquettes sur… ».",
+      "essayer": "enfile la casquette marketing"
+    },
+    {
+      "nom": "notes-appel",
+      "titre": "Notes d'appel",
+      "plugin": "brain-entreprise",
+      "pack": "entreprise",
+      "categorie": "entreprise",
+      "type": "process",
+      "resume": "Transforme l'enregistrement ou la transcription d'un appel en résumé, décisions, tâches et idées rangés dans le Brain, avec leurs sources.",
+      "quand": "À utiliser pour « résume mon appel », « voici la transcription de ma réunion », « qu'est-ce qu'on s'est dit avec… ? ».",
+      "essayer": "résume mon appel"
+    },
+    {
+      "nom": "reseau",
+      "titre": "Réseau",
+      "plugin": "brain-entreprise",
+      "pack": "entreprise",
+      "categorie": "entreprise",
+      "type": "connaissance",
+      "resume": "Tient les fiches des personnes et des organisations qui comptent, l'historique des échanges et les engagements pris, et trouve qui peut aider.",
+      "quand": "À utiliser pour « ajoute X à mon réseau », « qui peut m'aider pour… ? », « qu'est-ce que j'ai promis à… ? », « à qui je n'ai pas parlé depuis longtemps ? ».",
+      "essayer": "ajoute X à mon réseau"
+    },
+    {
+      "nom": "tableau-de-bord",
+      "titre": "Tableau de bord",
+      "plugin": "brain-entreprise",
+      "pack": "entreprise",
+      "categorie": "gestion",
+      "type": "outil",
+      "resume": "Donne les chiffres d'une entreprise — chiffre d'affaires, ventes, clients, indicateurs — à partir des outils connectés et des tableaux du Brain.",
+      "quand": "À utiliser pour « mes chiffres du mois », « combien j'ai vendu ? », « comment va mon activité ? », « compare avec le mois dernier ».",
+      "essayer": "mes chiffres du mois"
+    },
+    {
+      "nom": "donnees-erp",
+      "titre": "Données de gestion",
+      "plugin": "brain-erp",
+      "pack": "erp",
+      "categorie": "gestion",
+      "type": "outil",
+      "resume": "Crée et tient les tableaux de gestion de l'entreprise — clients, opportunités, ventes, dépenses, produits, prestataires — et les relie entre eux.",
+      "quand": "À utiliser pour « ajoute ce client », « crée un tableau de… », « importe mon fichier de clients », « quelles opportunités sont en cours ? ».",
+      "essayer": "ajoute ce client"
+    },
+    {
+      "nom": "facturation-electronique",
+      "titre": "Facturation électronique",
+      "plugin": "brain-erp",
+      "pack": "erp",
+      "categorie": "gestion",
+      "type": "connaissance",
+      "resume": "Aide à se mettre en règle avec la facturation électronique en France — où elle en est, quelle plateforme agréée choisir, ce qu'il reste à faire — et à suivre ses factures.",
+      "quand": "À utiliser pour « suis-je en règle pour la facture électronique ? », « quelle plateforme agréée choisir ? », « prépare ma facture pour… », « quelles factures ne sont pas payées ? ».",
+      "essayer": "suis-je en règle pour la facture électronique ?"
+    },
+    {
+      "nom": "registre-applis",
+      "titre": "Registre des applis",
+      "plugin": "brain-erp",
+      "pack": "erp",
+      "categorie": "entreprise",
+      "type": "connaissance",
+      "resume": "Tient le registre de toutes les applications créées avec des outils de vibe coding (Lovable, Base44, Bolt, v0, Replit, Claude Code…) — où elles sont, à quoi elles servent, leur état, leurs accès — et les ouvre depuis l'interface.",
+      "quand": "À utiliser pour « liste mes applis », « ajoute mon appli Lovable », « où en est mon appli… ? », « quelles applis je paie ? ».",
+      "essayer": "liste mes applis"
+    },
+    {
+      "nom": "rgpd-clients",
+      "titre": "RGPD des clients",
+      "plugin": "brain-erp",
+      "pack": "erp",
+      "categorie": "securite",
+      "type": "connaissance",
+      "resume": "Aide à respecter les données personnelles des clients et des contacts — ce qui est gardé et pourquoi, le registre des traitements, les demandes d'accès ou d'effacement, les sous-traitants.",
+      "quand": "À utiliser pour « suis-je en règle avec le RGPD ? », « un client veut que je supprime ses données », « qu'est-ce que je garde sur… ? », « fais mon registre des traitements ».",
+      "essayer": "suis-je en règle avec le RGPD ?"
+    },
+    {
+      "nom": "vibe-coder",
+      "titre": "Vibe coder une appli",
+      "plugin": "brain-erp",
+      "pack": "erp",
+      "categorie": "entreprise",
+      "type": "process",
+      "resume": "Prépare et pilote la création d'une application avec un outil de vibe coding (Lovable, Base44, Bolt, v0, Replit, Claude Code) — le cahier des charges, le bon outil, le prompt de départ, puis le suivi version après version.",
+      "quand": "À utiliser pour « je veux créer une appli qui… », « écris le prompt pour Lovable », « quel outil pour construire… ? », « fais évoluer mon appli… ».",
+      "essayer": "écris le prompt pour Lovable"
+    },
+    {
+      "nom": "vues",
+      "titre": "Vues",
+      "plugin": "brain-erp",
+      "pack": "erp",
+      "categorie": "gestion",
+      "type": "outil",
+      "resume": "Crée et affiche des vues sur mesure dans l'interface du Brain — tableau, kanban, calendrier, cartes de chiffres — à partir des tableaux du Brain, comme un petit ERP interne.",
+      "quand": "À utiliser pour « montre-moi mon pipeline », « fais-moi une vue de mes clients », « affiche mes contenus en calendrier », « je veux un tableau de bord de… ».",
+      "essayer": "montre-moi mon pipeline"
+    },
+    {
+      "nom": "canal-messagerie",
+      "titre": "Canal de messagerie",
+      "plugin": "brain-24h",
+      "pack": "24h",
+      "categorie": "assistant",
+      "type": "outil",
+      "resume": "Relie l'assistant au téléphone par Telegram (et explique l'option WhatsApp) pour recevoir le brief et les alertes, déposer une idée ou poser une question quand on n'est pas devant l'ordinateur.",
+      "quand": "À utiliser pour « je veux te parler depuis mon téléphone », « relie Telegram », « et WhatsApp ? », « envoie-moi le brief sur mon téléphone ».",
+      "essayer": "je veux te parler depuis mon téléphone"
+    },
+    {
+      "nom": "deployer-vps",
+      "titre": "Déployer sur un serveur",
+      "plugin": "brain-24h",
+      "pack": "24h",
+      "categorie": "securite",
+      "type": "process",
+      "resume": "Installe le Brain sur un petit serveur (VPS Hostinger ou autre) pour que les routines et le canal de messagerie tournent 24 h sur 24, même ordinateur éteint, en gardant le serveur fermé et sécurisé.",
+      "quand": "À utiliser pour « je veux que ça tourne tout le temps », « installe mon Brain sur un VPS », « mon serveur Hostinger », « vérifie mon serveur ».",
+      "essayer": "je veux que ça tourne tout le temps"
+    },
+    {
+      "nom": "mediatheque",
+      "titre": "Médiathèque",
+      "plugin": "brain-studio",
+      "pack": "studio",
+      "categorie": "contenu",
+      "type": "outil",
+      "resume": "Range, retrouve et trie les images, vidéos, sons et visuels générés, par entreprise et par projet, avec une fiche pour chaque média (d'où il vient, le prompt, les droits).",
+      "quand": "À utiliser pour « range ces images », « retrouve la photo de… », « quels visuels j'ai pour ce projet ? », « fais le tri dans ma médiathèque ».",
+      "essayer": "range ces images"
+    },
+    {
+      "nom": "studio-video",
+      "titre": "Studio vidéo",
+      "plugin": "brain-studio",
+      "pack": "studio",
+      "categorie": "contenu",
+      "type": "process",
+      "resume": "Prépare et monte des vidéos courtes — script, découpage, sous-titres, montage simple avec les médias de la médiathèque — et range le résultat par entreprise et par projet.",
+      "quand": "À utiliser pour « fais un réel sur… », « monte cette vidéo », « ajoute les sous-titres », « découpe ce live en extraits ».",
+      "essayer": "monte cette vidéo"
+    },
+    {
+      "nom": "ce-qui-marche",
+      "titre": "Ce qui marche",
+      "plugin": "brain-croissance",
+      "pack": "croissance",
+      "categorie": "contenu",
+      "type": "connaissance",
+      "resume": "Dire ce qui marche pour une entreprise à partir de ses contenus publiés et mesurés — comparaisons par format, sujet, accroche, jour et heure avec leur fiabilité et les contenus cités, bilan d'un contenu, essais A/B, contenus à reprendre, chiffres notés à la main.",
+      "quand": "À utiliser pour « qu'est-ce qui marche chez moi ? », « quel format je dois faire ? », « fais le bilan de ce reel », « lance un essai entre ces deux accroches », « note les chiffres de mon carrousel », « quel contenu je peux reprendre ? ».",
+      "essayer": "qu'est-ce qui marche chez moi ?"
+    },
+    {
+      "nom": "demarrer-croissance",
+      "titre": "Démarrer Croissance",
+      "plugin": "brain-croissance",
+      "pack": "croissance",
+      "categorie": "contenu",
+      "type": "process",
+      "resume": "Mettre en route Croissance pas à pas chez quelqu'un qui vient d'installer le pack — regarde ce que son ordinateur sait faire, lui dit où il en est pour chaque entreprise et quelle est la prochaine étape, et l'accompagne jusqu'à son premier contenu publié.",
+      "quand": "À utiliser pour « installe Croissance », « je commence avec Croissance », « par où je commence pour mes contenus ? », « c'est quoi la suite ? », « est-ce que mon ordinateur suffit ? », « je veux publier même ordinateur éteint ».",
+      "essayer": "installe Croissance"
+    },
+    {
+      "nom": "idee-en-campagne",
+      "titre": "Idée en campagne",
+      "plugin": "brain-croissance",
+      "pack": "croissance",
+      "categorie": "contenu",
+      "type": "process",
+      "resume": "Transforme une idée du Brain en campagne de contenu pour une entreprise — choix des formats (reel, TikTok, short, vidéo YouTube, carrousel, post, article, newsletter, stories, publicité), un script par format écrit dans sa voix, puis validation.",
+      "quand": "À utiliser pour « fais des contenus avec cette idée », « transforme cette idée en reels », « décline ça en carrousel et en post », « écris le script de… ».",
+      "essayer": "fais des contenus avec cette idée"
+    },
+    {
+      "nom": "plan-de-la-semaine",
+      "titre": "Plan de la semaine",
+      "plugin": "brain-croissance",
+      "pack": "croissance",
+      "categorie": "contenu",
+      "type": "outil",
+      "resume": "Construit et tient la semaine de contenu d'une entreprise — ce qui est prévu jour par jour, ce qui reste à placer, le rythme tenu ou non, les conflits, et une proposition de plan.",
+      "quand": "À utiliser pour « mes contenus de la semaine », « planifie ma semaine de contenu », « qu'est-ce que je publie cette semaine ? », « où en est mon rythme ? », et par la routine du plan de la semaine.",
+      "essayer": "mes contenus de la semaine"
+    },
+    {
+      "nom": "publicite",
+      "titre": "Publicité",
+      "plugin": "brain-croissance",
+      "pack": "croissance",
+      "categorie": "contenu",
+      "type": "outil",
+      "resume": "Suivre la publicité Meta (Facebook et Instagram) d'une entreprise — lit les campagnes, les dépenses et les résultats, les explique simplement, propose une pause ou un changement de budget que la personne approuve dans l'interface, et sait tout mettre en pause en urgence.",
+      "quand": "À utiliser pour « comment marchent mes pubs ? », « combien j'ai dépensé ce mois-ci ? », « cette campagne coûte trop cher », « baisse le budget de… », « coupe tout », « arrête mes pubs ».",
+      "essayer": "comment marchent mes pubs ?"
+    },
+    {
+      "nom": "publier",
+      "titre": "Publier",
+      "plugin": "brain-croissance",
+      "pack": "croissance",
+      "categorie": "contenu",
+      "type": "outil",
+      "resume": "Publier et mesurer les contenus d'une entreprise — dit quels comptes sont reliés, ce qui est programmé, ce qui est parti, relève les résultats, tient la liste des concurrents et transforme un contenu repéré en idée.",
+      "quand": "À utiliser pour « qu'est-ce qui part cette semaine ? », « est-ce que mon reel est parti ? », « comment ont marché mes contenus ? », « annule la publication de… », « ajoute ce concurrent », « j'ai vu ce reel qui cartonne ».",
+      "essayer": "qu'est-ce qui part cette semaine ?"
+    },
+    {
+      "nom": "studio",
+      "titre": "Studio de Croissance",
+      "plugin": "brain-croissance",
+      "pack": "croissance",
+      "categorie": "contenu",
+      "type": "outil",
+      "resume": "Le Studio de Croissance — importe une vidéo, la transcrit sur l'ordinateur, monte un court (silences coupés, cadre vertical, sous-titres, titre d'accroche), découpe une longue vidéo en passages, fabrique des miniatures, et rattache le résultat à un contenu de la semaine.",
+      "quand": "À utiliser pour « monte cette vidéo », « fais des shorts de cette vidéo », « transcris cette vidéo », « fais-moi une miniature », « enlève l'intro de ce montage ».",
+      "essayer": "monte cette vidéo"
+    },
+    {
+      "nom": "installer-webinaire",
+      "titre": "Installer le webinaire",
+      "plugin": "brain-webinaire",
+      "pack": "webinaire",
+      "categorie": "entreprise",
+      "type": "process",
+      "resume": "Installe le serveur de webinaire de Brain OS sur le petit serveur (VPS) de la personne, avec son adresse en https, sa clé de régie et l'envoi des mails, puis le relie à Jarvis.",
+      "quand": "À utiliser pour « installe mon serveur de webinaire », « je veux faire des webinaires », « règle les mails de mon serveur de webinaire », « mets à jour mon serveur de webinaire », « mon serveur de webinaire ne répond plus ».",
+      "essayer": "installe mon serveur de webinaire"
+    },
+    {
+      "nom": "webinaire",
+      "titre": "Webinaire",
+      "plugin": "brain-webinaire",
+      "pack": "webinaire",
+      "categorie": "entreprise",
+      "type": "process",
+      "resume": "Prépare, lance et exploite un webinaire avec le serveur de webinaire de Brain OS — le sujet et la page d'inscription, le direct YouTube ou la séance automatisée, la régie (chat, sondage, offre), puis le bilan, les inscrits versés dans les contacts et la relance.",
+      "quand": "À utiliser pour « je veux faire un webinaire », « prépare mon webinaire », « comment je lance mon direct ? », « qui est venu à mon webinaire ? », « fais le bilan du webinaire », « un webinaire automatisé ».",
+      "essayer": "je veux faire un webinaire"
+    },
+    {
+      "nom": "acces-urgence",
+      "titre": "Accès d'urgence",
+      "plugin": "brain-vie",
+      "pack": "vie",
+      "categorie": "vie",
+      "type": "connaissance",
+      "resume": "Prépare la fiche « s'il m'arrive quelque chose » — qui prévenir, où sont les choses importantes, comment un proche de confiance peut reprendre la main — sans jamais y mettre un mot de passe.",
+      "quand": "À utiliser pour « prépare mon dossier d'urgence », « s'il m'arrive quelque chose », « qui peut reprendre mon entreprise ? », « mets à jour ma fiche d'urgence ».",
+      "essayer": "prépare mon dossier d'urgence"
+    },
+    {
+      "nom": "admin-impots",
+      "titre": "Administratif et impôts",
+      "plugin": "brain-vie",
+      "pack": "vie",
+      "categorie": "vie",
+      "type": "outil",
+      "resume": "Tient le calendrier administratif personnel, prépare les déclarations et range les papiers importants — impôts, assurances, contrats, pièces à garder.",
+      "quand": "À utiliser pour « quelles échéances ce mois-ci ? », « prépare ma déclaration », « où est mon attestation… ? », « combien de temps je garde ce papier ? ».",
+      "essayer": "quelles échéances ce mois-ci ?"
+    },
+    {
+      "nom": "apprentissage",
+      "titre": "Apprentissage",
+      "plugin": "brain-vie",
+      "pack": "vie",
+      "categorie": "vie",
+      "type": "connaissance",
+      "resume": "Organise ce qu'elle apprend — formations suivies, livres, compétences à développer, notes et mise en pratique — avec un plan réaliste et des révisions.",
+      "quand": "À utiliser pour « je veux apprendre… », « fais-moi un plan de formation », « résume ce que j'ai appris de ce livre », « où j'en suis de ma formation ? », « interroge-moi sur… ».",
+      "essayer": "fais-moi un plan de formation"
+    },
+    {
+      "nom": "bilan-patrimoine",
+      "titre": "Bilan patrimonial",
+      "plugin": "brain-vie",
+      "pack": "vie",
+      "categorie": "vie",
+      "type": "connaissance",
+      "resume": "Dresse et suit la photo du patrimoine — ce qu'elle possède, ce qu'elle doit, la répartition, l'évolution — à partir de ce qu'elle déclare.",
+      "quand": "À utiliser pour « fais mon bilan patrimonial », « où en est mon patrimoine ? », « mets à jour mes placements », « comment est réparti ce que j'ai ? ».",
+      "essayer": "fais mon bilan patrimonial"
+    },
+    {
+      "nom": "budget-perso",
+      "titre": "Budget perso",
+      "plugin": "brain-vie",
+      "pack": "vie",
+      "categorie": "vie",
+      "type": "outil",
+      "resume": "Aide à tenir le budget personnel — revenus, dépenses par grandes catégories, reste à vivre, abonnements, objectifs d'épargne — à partir de ce qu'elle déclare ou d'un relevé qu'elle fournit.",
+      "quand": "À utiliser pour « fais mon budget », « où part mon argent ? », « combien je peux mettre de côté ? », « liste mes abonnements ».",
+      "essayer": "fais mon budget"
+    },
+    {
+      "nom": "immobilier",
+      "titre": "Immobilier",
+      "plugin": "brain-vie",
+      "pack": "vie",
+      "categorie": "vie",
+      "type": "outil",
+      "resume": "Suit les biens immobiliers — fiche de chaque bien, loyers, charges, emprunt, travaux, cashflow, échéances — y compris la location courte durée.",
+      "quand": "À utiliser pour « ajoute mon appartement », « quel est le cashflow de mon bien ? », « mes locations ce mois-ci », « quelles échéances pour mes biens ? ».",
+      "essayer": "ajoute mon appartement"
+    },
+    {
+      "nom": "introspection",
+      "titre": "Introspection",
+      "plugin": "brain-vie",
+      "pack": "vie",
+      "categorie": "vie",
+      "type": "connaissance",
+      "resume": "Accompagne la connaissance de soi à son rythme — ikigai, valeurs, paradoxes, croyances limitantes, blocages, check-up — à partir de ce qu'elle dit vraiment, sans étiquette ni diagnostic.",
+      "quand": "À utiliser pour « trouve mon ikigai », « quelles sont mes valeurs ? », « travaillons mes croyances limitantes », « qu'est-ce qui me bloque ? », « fais mon check-up ».",
+      "essayer": "trouve mon ikigai"
+    },
+    {
+      "nom": "sante-energie",
+      "titre": "Santé et énergie",
+      "plugin": "brain-vie",
+      "pack": "vie",
+      "categorie": "vie",
+      "type": "outil",
+      "resume": "Aide à suivre son énergie et ses habitudes de vie — sommeil, sport, rythme, rendez-vous de suivi — pour tenir dans la durée, sans jamais poser de diagnostic.",
+      "quand": "À utiliser pour « note mon énergie », « comment va mon rythme en ce moment ? », « prépare mon rendez-vous médical », « mes habitudes de la semaine ».",
+      "essayer": "note mon énergie"
+    },
+    {
+      "nom": "vie-perso",
+      "titre": "Vie perso",
+      "plugin": "brain-vie",
+      "pack": "vie",
+      "categorie": "vie",
+      "type": "connaissance",
+      "resume": "Tient la partie vie personnelle du Brain — les proches et les dates qui comptent, les projets de vie, les voyages, la maison, l'équilibre avec le travail.",
+      "quand": "À utiliser pour « note l'anniversaire de… », « organise mon voyage », « mes projets perso », « est-ce que je garde du temps pour moi ? ».",
+      "essayer": "organise mon voyage"
+    }
+  ]
+}

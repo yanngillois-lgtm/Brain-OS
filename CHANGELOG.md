@@ -1,5 +1,17 @@
 # Journal des versions
 
+## 1.38.0 — 20 décembre 2026
+
+Ton bras droit a sa bibliothèque : toutes ses compétences rangées par rayon, et des missions qui les enchaînent.
+
+- **Univers « Bras droit »** dans l'interface, avec deux espaces : Compétences et Missions. Un rond « Compétences » sur l'accueil, et deux affiches dans le portail « + ».
+- **Compétences** : les 80 skills des 8 plugins, plus ceux créés pour ce Brain (`03_skills/`, et ceux d'un agent), rangés en 8 rayons (S'organiser, Mémoire & savoir, Entreprise & clients, Contenu & croissance, Gestion & argent, Vie perso, Sécurité & technique, Ton assistant) et 3 types (Outil, Connaissance, Process). Une vignette par compétence : son nom lisible, ce qu'elle fait, la phrase pour la déclencher, son pack, son état (installée, à installer, créée pour toi). La fiche montre quand l'utiliser, le texte du skill quand il est lisible, les missions qui l'utilisent, et propose de dire la phrase à l'assistant. Recherche par mots, filtres par rayon, type, origine et état. Lecture seule : rien ne s'installe ni ne se retire d'ici.
+- **D'où vient la liste** : `competences.json`, livré avec le moteur et fabriqué par `scripts/catalogue.mjs` depuis les en-têtes des SKILL.md ; le rayon et le type de chaque skill sont tenus dans ce script (`CLASSEMENT`), sans toucher aux en-têtes des skills. L'état « installé » vient de la liste des plugins de Claude Code ; sans elle, l'état reste « inconnu ». Un skill créé pour un Brain peut donner son rayon par `categorie:` et `type:` dans son en-tête, sinon il va dans « À ranger ».
+- **Missions** (des « process » pour le moteur) : un plan d'étapes, chacune avec une compétence, ce qu'elle attend, sa durée en blocs et, si besoin, une pause pour ton accord. Le Gantt se dessine tout seul, avec les étapes qui peuvent avancer en même temps ; un lien qui ferait tourner les étapes en rond est refusé. Deux modèles pour démarrer. Chaque mission vit dans `03_skills/process/<id>/` (`process.json` et un `SKILL.md` réécrit à chaque enregistrement) ; la retirer la range dans `archives/skills/process/`.
+- **Nouveau skill `missions`** : « lance la mission… » fait dérouler le plan à l'assistant, skill par skill, en s'arrêtant là où tu l'as demandé.
+- **Moteur** : `brain competences [lister|voir <nom>]` et `brain process lister|voir|enregistrer|archiver`. Routes `/api/v1/competences…`.
+- **Vérification** : `scripts/verifier.mjs` signale un skill sans rayon et une bibliothèque qui n'est plus à jour.
+
 ## 1.37.0 — 20 décembre 2026
 
 L'interface se lance toute seule à l'ouverture de l'ordinateur, vite, et en un seul exemplaire.

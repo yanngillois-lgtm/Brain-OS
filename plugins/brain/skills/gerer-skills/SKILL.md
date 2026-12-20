@@ -9,6 +9,7 @@ description: Le chef d'orchestre des skills et des packs — liste ce qui est in
 
 - Les packs installés : `claude plugin list` (ceux qui finissent par `@brain-os`).
 - Les skills créés pour ce Brain : `05_registre/skills.md`.
+- Toute la bibliothèque, rangée par rayon (avec ce qui est installé ou à installer) : `node 00_systeme/moteur/brain.mjs competences lister`, ou l’espace **Compétences** de l’interface. Les missions (des skills enchaînés) : skill `missions`.
 Présente par pack, avec une phrase par skill. Ne récite pas tout : commence par ceux qu'elle utilise.
 
 ## Les packs

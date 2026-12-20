@@ -42,6 +42,8 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   telegram jeton @fichier | associer | envoyer --texte "…" | ecouter
   maj verifier | etat | nouveautes | appliquer [--elements a,b] [--jamais c] [--refuses d] | ajouter <élément> | plugins | revenir | reporter [--jours 7] [--ignorer X.Y.Z]
   packs lister | installer <entreprise|erp|24h|studio|croissance|vie> | retirer <pack>
+  competences [lister] [--rayon … --type outil|connaissance|process --q …] | voir <nom>   (la bibliothèque des skills, rangée par rayon)
+  process lister | voir <id> | enregistrer @plan.json | archiver <id>   (les missions : des skills enchaînés, dessinés en Gantt dans l'interface)
   apparence [voir] | regler --json '{"mode":"clair","palette":"ocean","noms":{"espaces":{"taches":"À faire"}}}' | remettre   (l'habillage de l'interface)
   webinaire [etat] | inscrits <webinaire> | contacts <webinaire> [--domaine … --presents]   (pack Webinaire : le serveur de webinaire relié)
   stack [etat] | audit | catalogue <mot> | ajouter --nom … [--catalogue canva --site … --formule mensuel --montant 12 --prelevement 2026-12-15 --usage semaine] | modifier --id … | factures   (les outils et abonnements, leur coût, l'audit ; « factures » liste celles repérées dans les mails, sans rien télécharger)
@@ -333,6 +335,22 @@ async function principal() {
       if (sous === 'installer') return dire(k.installerPack(brain, reste[0] || opt.pack));
       if (sous === 'retirer') return dire(k.retirerPack(brain, reste[0] || opt.pack));
       erreur('Commandes : packs lister | installer <pack> | retirer <pack>');
+      break;
+    }
+    case 'competences': {
+      const c = await import('./lib/competences.mjs');
+      if (sous === 'voir') return dire(c.ficheCompetence(brain, String(reste[0] || opt.nom || '')));
+      if (sous && sous !== 'lister') erreur('Commandes : competences [lister] | voir <nom>');
+      const b = c.bibliotheque(brain); const q = String(opt.q || '').toLowerCase();
+      return dire({ ...b, competences: b.competences.filter((x) => (!opt.rayon || x.categorie === opt.rayon) && (!opt.type || x.type === opt.type) && (!q || `${x.nom} ${x.titre} ${x.resume} ${x.quand}`.toLowerCase().includes(q))) });
+    }
+    case 'process': {
+      const p = await import('./lib/process.mjs');
+      if (!sous || sous === 'lister') return dire(p.listerProcess(brain));
+      if (sous === 'voir') return dire(p.lireProcess(brain, String(reste[0] || opt.id || '')));
+      if (sous === 'enregistrer') { const c = await import('./lib/competences.mjs'); return dire(p.enregistrerProcess(brain, JSON.parse(lireValeur(reste[0] || opt.plan) || '{}'), c.donneesBibliotheque().competences)); }
+      if (sous === 'archiver') return dire(p.archiverProcess(brain, String(reste[0] || opt.id || '')));
+      erreur('Commandes : process lister | voir <id> | enregistrer @plan.json | archiver <id>');
       break;
     }
     case 'apparence': {
