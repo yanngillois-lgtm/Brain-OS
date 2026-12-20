@@ -1,5 +1,18 @@
 # Journal des versions
 
+## 1.35.0 — 20 décembre 2026
+
+Des pastilles chiffrées sur les raccourcis, comme sur les applications d'un téléphone.
+
+- **Un chiffre par espace qui a quelque chose à traiter** : Aujourd'hui (relances préparées), Tâches (en retard ou pour aujourd'hui), Mails (à traiter), Routines (dernier passage en échec), Outils (points « à faire » de l'audit de la stack, seulement si la stack n'est pas vide), Confiance (actions incertaines), Croissance (contenus à valider), Idées (à trier), Agenda (chevauchements d'aujourd'hui et de demain), Mises à jour. Un espace sans notion claire de « à traiter » n'a pas de pastille. Rien à traiter : pas de pastille. Au-delà de 99 : « 99+ ».
+- **Partout où l'on navigue** : menu de gauche (au bout de la ligne, ou au coin de l'icône quand le menu est réduit), barre du haut (la somme des espaces de l'univers), rond des réglages (mise à jour), bulles de l'accueil, affiches du portail « + », barre du bas sur téléphone.
+- **Un seul calcul, côté moteur** : `lib/pastilles.mjs` (`comptesPastilles`), servi dans l'état général (`pastilles` dans `/api/etat`). Aucun appel à l'IA, aucun appel réseau : les mails et l'agenda viennent de la copie locale déjà lue pour l'accueil ; sans compte Google relié, ces deux espaces n'ont pas de pastille. Un compte qui échoue vaut zéro et n'empêche jamais l'interface de s'ouvrir.
+- **À jour toutes seules** : après chaque action faite dans l'interface, chaque minute, et au retour sur la page, les comptes sont relus ; le menu n'est redessiné que si un chiffre a bougé, jamais pendant qu'on y navigue au clavier.
+- **La cloche** : sa pastille compte les messages arrivés depuis sa dernière ouverture (retenu sur l'ordinateur).
+- **Réglable** : Réglages › Apparence › « Pastilles de notification sur le menu ». Tout couper, ou espace par espace (`pastilles: { actif, sans }` dans `00_systeme/interface.json`). « Revenir à l'apparence d'origine » les rallume.
+- **Lisible par tous** : un rouge fixe et un chiffre blanc en gras, identiques en clair et en sombre et quelle que soit la palette ; le chiffre est dit en toutes lettres par le nom du bouton (« Mails, 3 mails à traiter ») pour les lecteurs d'écran.
+- **Parties sensibles** : aucune n'a d'espace dans l'interface, donc aucune ne remonte de chiffre.
+
 ## 1.34.0 — 20 décembre 2026
 
 Le portail des raccourcis : le « + » ouvre tous les espaces sur tout l'écran.

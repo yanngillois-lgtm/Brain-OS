@@ -27,6 +27,7 @@ import { listerAgents, listerCasquettes, listerDomaines, listerOutils, listerPro
 import { lancerClaudeAsync, listerRoutines } from '../lib/routines.mjs';
 import { associer, enregistrerJeton, envoyerTelegram, telegramConfigure, telegramExiste } from '../lib/telegram.mjs';
 import { lireActions, lireRegles } from '../lib/garde.mjs';
+import { comptesPastilles } from '../lib/pastilles.mjs';
 import { ajouterElement, appliquer as appliquerMaj, etatMaj, mettreAJourPlugins, reporter as reporterMaj, revenir as revenirMaj, verifier as verifierMaj } from '../lib/maj.mjs';
 import { catalogue, claudeDisponible, commandesPlugins, installerPack, listerPacks } from '../lib/kit.mjs';
 import { lister as listerRelances, regler as reglerRelances, repondre as repondreRelance } from '../lib/relances.mjs';
@@ -163,6 +164,8 @@ function etatGeneral() {
   const aujourdhui = dateLocale();
   const v = voixLocale();
   const hab = apparence(brain);
+  const jour = journee();
+  const maj = (e.maj && e.maj.disponible && comparerVersions(e.maj.disponible, versionMoteur()) > 0 && !(e.maj.rappel && e.maj.rappel > aujourdhui)) ? e.maj.disponible : '';
   return {
     version: versionMoteur(), lancement: LANCEMENT, assistant: hab.noms.assistant || c.assistant || 'Jarvis', prenom: c.prenom || '', date: aujourdhui,
     theme: { couleurs: hab.couleurs }, apparence: hab, budget: budget(brain), notifications: notifications(), brief: brief(),
@@ -179,11 +182,13 @@ function etatGeneral() {
     actions_incertaines: lireActions(brain, { jours: 30 }).filter((x) => x.statut === 'incertain').length,
     priorites: taches.sort((a, b) => ordrePriorite(a) - ordrePriorite(b) || String(a.echeance || '9').localeCompare(String(b.echeance || '9'))).slice(0, 6),
     sauvegarde: { derniere: (e.sauvegarde && e.sauvegarde.derniere) || '', test: (e.sauvegarde && e.sauvegarde.test) || null },
-    mise_a_jour: (e.maj && e.maj.disponible && comparerVersions(e.maj.disponible, versionMoteur()) > 0 && !(e.maj.rappel && e.maj.rappel > aujourdhui)) ? e.maj.disponible : '',
+    mise_a_jour: maj,
+    // Les pastilles du menu : un chiffre par espace qui a quelque chose à traiter, calculé ici, sans IA ni réseau.
+    pastilles: comptesPastilles(brain, { journee: jour, miseAJour: maj, aujourdhui }),
     telegram: { jeton: telegramExiste(), associe: telegramConfigure() },
     serveur: existe(path.join(brain, '00_systeme/outils/serveur.md')),
     voix: { ecoute_locale: v.ecoute, parole_locale: v.parole },
-    journee: journee(),
+    journee: jour,
     entreprises: entreprisesAccueil(),
   };
 }

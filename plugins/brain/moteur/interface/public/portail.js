@@ -16,8 +16,8 @@
     // Une affiche : la grande icône de l'espace sur le dégradé de son univers, son nom dessous.
     function affiche(x) {
       const sous = x.sous || (x.masque ? `${x.nomAxe} · masqué` : x.nomAxe);
-      return h('button', { class: `portail-affiche${x.note ? ' note' : ''}`, type: 'button', tabindex: '-1', 'data-axe': x.axe, 'aria-current': x.ici ? 'page' : null, 'aria-label': `${x.nom}, ${sous}${x.compte ? `, ${x.compte} en attente` : ''}` },
-        h('span', { class: 'portail-image', 'aria-hidden': 'true' }, h('span', { class: 'portail-fantome' }, icone(x.ic)), h('span', { class: 'portail-picto' }, icone(x.ic)), x.compte ? h('span', { class: 'portail-compte' }, x.compte) : null),
+      return h('button', { class: `portail-affiche${x.note ? ' note' : ''}`, type: 'button', tabindex: '-1', 'data-axe': x.axe, 'aria-current': x.ici ? 'page' : null, 'aria-label': `${x.nom}, ${sous}${x.compte ? `, ${x.attente || `${x.compte} en attente`}` : ''}` },
+        h('span', { class: 'portail-image', 'aria-hidden': 'true' }, h('span', { class: 'portail-fantome' }, icone(x.ic)), h('span', { class: 'portail-picto' }, icone(x.ic)), x.compte ? h('span', { class: 'portail-compte' }, x.compte > 99 ? '99+' : x.compte) : null),
         h('span', { class: 'portail-nom' }, x.nom), h('span', { class: 'portail-sous' }, sous));
     }
 

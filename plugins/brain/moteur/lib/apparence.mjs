@@ -65,6 +65,8 @@ export function lireApparence(brain) {
       axes: nomsConnus(noms.axes, AXES),
     },
     masques: Array.isArray(t.masques) ? [...new Set(t.masques.filter((id) => ids.includes(id) && !TOUJOURS_LA.includes(id)))] : [],
+    // Les pastilles chiffrées du menu : allumées d'origine ; on peut tout couper, ou couper espace par espace.
+    pastilles: { actif: objet(t.pastilles).actif !== false, sans: Array.isArray(objet(t.pastilles).sans) ? [...new Set(t.pastilles.sans.filter((id) => ids.includes(id)))] : [] },
   };
 }
 
@@ -75,14 +77,14 @@ export function apparence(brain) {
 
 /**
  * Change une partie de l'apparence. Seul ce qui est donné change ; un nom vide revient au nom d'origine.
- * `changement` : { mode, palette, couleurs: {debut…}, noms: { assistant, sous_titre, espaces: {id: nom}, axes: {id: nom} }, masques: [id…] }
+ * `changement` : { mode, palette, couleurs: {debut…}, noms: { assistant, sous_titre, espaces: {id: nom}, axes: {id: nom} }, masques: [id…], pastilles: { actif, sans: [id…] } }
  */
 export function reglerApparence(brain, changement) {
   if (process.env.BRAIN_OS_AUTOMATIQUE) erreur('L\'apparence se règle seulement quand tu es là : jamais depuis une routine, la voix ou le téléphone.');
   const ch = objet(changement);
   const brut = objet(lireJson(fichier(brain), {}));
   const actuel = lireApparence(brain);
-  const suite = { ...brut, mode: actuel.mode, couleurs: { ...actuel.couleurs }, noms: { assistant: actuel.noms.assistant, sous_titre: actuel.noms.sous_titre, espaces: { ...actuel.noms.espaces }, axes: { ...actuel.noms.axes } }, masques: [...actuel.masques] };
+  const suite = { ...brut, mode: actuel.mode, couleurs: { ...actuel.couleurs }, noms: { assistant: actuel.noms.assistant, sous_titre: actuel.noms.sous_titre, espaces: { ...actuel.noms.espaces }, axes: { ...actuel.noms.axes } }, masques: [...actuel.masques], pastilles: { actif: actuel.pastilles.actif, sans: [...actuel.pastilles.sans] } };
 
   if (ch.mode !== undefined) { if (!MODES.includes(ch.mode)) erreur(`Mode inconnu : « ${ch.mode} ». Choisis ${MODES.join(', ')}.`); suite.mode = ch.mode; }
   if (ch.palette !== undefined) {
@@ -120,11 +122,24 @@ export function reglerApparence(brain, changement) {
     }
     suite.masques = [...new Set(ch.masques)];
   }
+  if (ch.pastilles !== undefined) {
+    const p = objet(ch.pastilles);
+    if (p.actif !== undefined) { if (typeof p.actif !== 'boolean') erreur('Les pastilles s\'allument ou se coupent : oui ou non.'); suite.pastilles.actif = p.actif; }
+    if (p.sans !== undefined) {
+      if (!Array.isArray(p.sans)) erreur('Les espaces sans pastille se donnent en liste.');
+      const ids = ESPACES.map(([id]) => id);
+      for (const id of p.sans) if (!ids.includes(id)) erreur(`Je ne connais pas l'espace « ${id} ».`);
+      suite.pastilles.sans = [...new Set(p.sans)];
+    }
+  }
   // Le fichier reste court : on n'écrit que ce qui s'écarte de l'origine.
   for (const cle of ['assistant', 'sous_titre']) if (!suite.noms[cle]) delete suite.noms[cle];
   for (const cle of ['espaces', 'axes']) if (!Object.keys(suite.noms[cle]).length) delete suite.noms[cle];
   for (const cle of ['couleurs', 'noms']) if (!Object.keys(suite[cle]).length) delete suite[cle];
   if (!suite.masques.length) delete suite.masques;
+  if (suite.pastilles.actif) delete suite.pastilles.actif;
+  if (!suite.pastilles.sans.length) delete suite.pastilles.sans;
+  if (!Object.keys(suite.pastilles).length) delete suite.pastilles;
   if (suite.mode === 'sombre') delete suite.mode;
   ecrireJson(fichier(brain), suite);
   return apparence(brain);
@@ -136,7 +151,7 @@ export function remettreApparence(brain) {
   const f = fichier(brain);
   if (fs.existsSync(f)) fs.copyFileSync(f, path.join(path.dirname(f), 'interface.avant.json'));
   const brut = objet(lireJson(f, {}));
-  for (const cle of ['mode', 'couleurs', 'noms', 'masques']) delete brut[cle];
+  for (const cle of ['mode', 'couleurs', 'noms', 'masques', 'pastilles']) delete brut[cle];
   ecrireJson(f, brut);
   return apparence(brain);
 }

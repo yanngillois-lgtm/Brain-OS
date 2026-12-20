@@ -1,5 +1,33 @@
 [
   {
+    "version": "1.35.0",
+    "date": "2026-12-20",
+    "resume": "Des pastilles chiffrées sur les raccourcis : tu vois d'un coup d'œil ce qui t'attend, comme sur un téléphone.",
+    "elements": [
+      {
+        "id": "pastilles-menu",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Un petit chiffre rouge se pose sur un raccourci quand quelque chose t'attend : mails à traiter, tâches en retard ou du jour, idées à trier, relances préparées, contenus à valider, routines en échec, actions à vérifier, chevauchements d'agenda, points à régler dans ta stack, mise à jour. Dans le menu de gauche, la barre du haut, les bulles de l'accueil, le portail « + » et la barre du bas sur téléphone. Rien à traiter : pas de pastille.",
+        "actions": []
+      },
+      {
+        "id": "pastilles-cloche",
+        "type": "amelioration",
+        "pack": "essentiel",
+        "titre": "La cloche affiche le nombre de messages arrivés depuis la dernière fois que tu l'as ouverte.",
+        "actions": []
+      },
+      {
+        "id": "pastilles-reglage",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Dans Réglages › Apparence, « Pastilles de notification sur le menu » permet de tout couper, ou de couper espace par espace. Chaque ligne dit ce que son chiffre compte.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.34.0",
     "date": "2026-12-20",
     "resume": "Un bouton « + » ouvre le portail des raccourcis : tout l'écran, une recherche en haut, une affiche par espace, en vignettes ou en 3D.",

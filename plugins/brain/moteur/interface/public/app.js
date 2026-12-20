@@ -119,6 +119,7 @@
     try { r = await fetch(chemin, options); } catch { throw new Error('L\'interface ne répond plus. Est-elle toujours lancée sur ton ordinateur ?'); }
     if (r.status === 401) { porte(); throw new Error('Code d\'accès périmé.'); }
     if (!r.ok) { let m = 'Une erreur est survenue.'; try { m = (await r.json()).erreur || m; } catch { /* pas de détail */ } throw new Error(m); }
+    if (corps !== undefined) surveillerPastilles();
     return brut ? r.blob() : r.json();
   }
   function porte() {
@@ -203,20 +204,49 @@
       h('div', { class: 'piste' }, ['e1', 'e2', 'e3', 'e4'].map((x) => h('div', { class: `etoile ${x}` })), h('div', { class: 'nuage' }), h('div', { class: 'astre' }, ['c1', 'c2', 'c3'].map((x) => h('div', { class: `cratere ${x}` })))));
   }
 
+  // ---------- Les pastilles : le petit chiffre posé sur un raccourci quand quelque chose attend ----------
+  // Les comptes arrivent avec l'état général (`pastilles`) ; ici on ne fait que les poser. Elles se coupent dans Réglages › Apparence.
+  function pastillesVisibles() {
+    const p = (etat.general && etat.general.pastilles) || {};
+    if (p.actif === false) return {};
+    return Object.fromEntries((p.espaces || []).filter((x) => x.n > 0 && !x.coupe).map((x) => [x.id, x]));
+  }
+  // Le chiffre est caché aux lecteurs d'écran : c'est le nom du bouton qui le dit en toutes lettres (« Mails, 3 mails à traiter »).
+  const pastille = (n) => (n > 0 ? h('span', { class: 'pastille-n', 'aria-hidden': 'true' }, n > 99 ? '99+' : String(n)) : null);
+  // Après une action, et de temps en temps, les comptes sont relus ; le menu n'est redessiné que si un chiffre a bougé.
+  let attentePastilles = null;
+  const empreintePastilles = (g) => JSON.stringify([g && g.pastilles, g && (g.notifications || []).length]);
+  function surveillerPastilles(delai = 700) {
+    clearTimeout(attentePastilles);
+    attentePastilles = setTimeout(async () => {
+      if (!code || !etat.general || document.visibilityState !== 'visible') return;
+      try {
+        const avant = empreintePastilles(etat.general);
+        const r = await fetch('/api/etat', { headers: { 'x-brain-code': code } });
+        if (!r.ok) return;
+        const g = await r.json();
+        etat.general.pastilles = g.pastilles; etat.general.notifications = g.notifications;
+        if (empreintePastilles(etat.general) === avant) return;
+        // On ne redessine pas sous les doigts : ni panneau ouvert, ni clavier posé dans le menu. Le prochain dessin sera juste.
+        const actif = document.activeElement; const dansMenu = actif && actif.closest && actif.closest('#barre, #haut');
+        if (!fermerPanneauHaut && !dansMenu) dessinerBarre();
+      } catch { /* l'interface s'est arrêtée : rien à mettre à jour */ }
+    }, delai);
+  }
+
   // ---------- Le menu ----------
   const etroit = () => Boolean(garde.lire('menu-etroit', false));
   function plierMenu(v) { garde.ecrire('menu-etroit', Boolean(v)); dessinerBarre(); }
   function dessinerBarre() {
-    const g = etat.general; const c = (g && g.compteurs) || {};
-    const j = (g && g.journee) || {};
-    const comptes = { idees: c.idees, taches: c.taches, mails: j.courrier && j.courrier.a_traiter ? j.courrier.a_traiter : 0, maj: g && g.mise_a_jour ? '1' : 0 };
+    const g = etat.general;
+    const comptes = pastillesVisibles();
     const hab = habillage(); const masques = hab.masques || [];
     const reduit = etroit();
     document.getElementById('app').classList.toggle('etroit', reduit);
     const barre = document.getElementById('barre');
     const ancien = barre.querySelector('.menu'); const hauteur = ancien ? ancien.scrollTop : 0;
     const fermes = replies();
-    const bouton = ([id, , ic]) => { const nom = nomEspace(id); return h('button', { class: 'onglet', type: 'button', title: reduit ? nom : null, 'aria-current': etat.onglet === id ? 'page' : null, onclick: () => aller(id) }, icone(ic), h('span', { class: 'nom-onglet' }, nom), comptes[id] ? h('span', { class: `compte${id === 'maj' ? ' vif' : ''}` }, comptes[id]) : null); };
+    const bouton = ([id, , ic]) => { const nom = nomEspace(id); const p = comptes[id]; return h('button', { class: 'onglet', type: 'button', title: p ? `${nom} · ${p.texte}` : reduit ? nom : null, 'aria-label': p ? `${nom}, ${p.texte}` : null, 'aria-current': etat.onglet === id ? 'page' : null, onclick: () => aller(id) }, icone(ic), h('span', { class: 'nom-onglet' }, nom), p ? pastille(p.n) : null); };
     // Sous l'espace ouvert, ses entrées propres (pour les idées : la boîte, puis chaque catégorie).
     const sousMenu = (id) => {
       const m = SOUS_MENUS[id];
@@ -263,13 +293,18 @@
       // Un univers dont tous les espaces sont masqués disparaît du menu, sauf si on est dedans.
       const ids = tous.filter((id) => !masques.includes(id));
       if (!ids.length && cle !== ici) return null;
-      const total = ids.reduce((n, id) => n + (Number(comptes[id]) || 0), 0);
+      const dedans = ids.map((id) => comptes[id]).filter(Boolean);
+      const total = dedans.reduce((n, p) => n + p.n, 0);
       const vers = ids.includes(dernierEspace[cle]) ? dernierEspace[cle] : (ids[0] || tous[0]);
-      return h('button', { class: 'haut-onglet', type: 'button', 'aria-current': cle === ici ? 'true' : null, onclick: () => aller(vers) }, icone(ICONE_AXE[cle]), h('span', null, nomAxe(cle)), total ? h('span', { class: 'compte' }, total) : null);
+      return h('button', { class: 'haut-onglet', type: 'button', title: total ? dedans.map((p) => p.texte).join(' · ') : null, 'aria-label': total ? `${nomAxe(cle)}, ${dedans.map((p) => p.texte).join(', ')}` : null, 'aria-current': cle === ici ? 'true' : null, onclick: () => aller(vers) }, icone(ICONE_AXE[cle]), h('span', null, nomAxe(cle)), pastille(total));
     }));
     // La cloche : les derniers messages de l'assistant, sans quitter la page.
     const notes = (g && g.notifications) || [];
-    const cloche = h('button', { class: 'haut-rond', type: 'button', title: 'Messages de ton assistant', 'aria-label': `Messages de ton assistant (${notes.length})`, 'aria-expanded': 'false' }, icone('cloche'), notes.length ? h('span', { class: 'point' }) : null);
+    // Sa pastille compte les messages arrivés depuis la dernière fois qu'on l'a ouverte (retenu sur cet ordinateur).
+    const moment = (n) => `${n.date} ${n.heure}`;
+    const vus = String(garde.lire('cloche-vue', ''));
+    const neufs = g && g.pastilles && g.pastilles.actif === false ? 0 : notes.filter((n) => moment(n) > vus).length;
+    const cloche = h('button', { class: 'haut-rond', type: 'button', title: 'Messages de ton assistant', 'aria-label': neufs ? `Messages de ton assistant, ${neufs} nouveau${neufs > 1 ? 'x' : ''}` : `Messages de ton assistant (${notes.length})`, 'aria-expanded': 'false' }, icone('cloche'), neufs ? pastille(neufs) : notes.length ? h('span', { class: 'point' }) : null);
     const panneau = h('div', { class: 'haut-panneau', hidden: true }, h('h2', null, 'Messages de ton assistant'),
       notes.length ? h('ul', { class: 'liste' }, notes.slice(0, 6).map((n) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, n.titre), h('div', { class: 'detail' }, n.texte), h('div', { class: 'detail' }, `${jourLisible(n.date)} · ${n.heure}`)))))
         : h('p', { class: 'vide' }, 'Aucun message pour l\'instant.'));
@@ -278,6 +313,8 @@
     cloche.addEventListener('click', () => {
       if (!panneau.hidden) { fermer(); return; }
       panneau.hidden = false; cloche.setAttribute('aria-expanded', 'true'); fermerPanneauHaut = fermer;
+      // Ouvrir la cloche, c'est avoir vu les messages : sa pastille s'éteint.
+      if (notes.length) { garde.ecrire('cloche-vue', notes.map(moment).sort().pop()); const p = cloche.querySelector('.pastille-n'); if (p) p.replaceWith(h('span', { class: 'point' })); cloche.setAttribute('aria-label', `Messages de ton assistant (${notes.length})`); }
       document.addEventListener('click', dehors, true); document.addEventListener('keydown', dehors, true);
     });
     const prenom = g && g.prenom && !/^à remplir$/i.test(g.prenom) ? g.prenom : '';
@@ -287,7 +324,7 @@
       h('button', { class: 'haut-rond raccourci-portail', type: 'button', title: `Tous les raccourcis (${/Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘' : 'Ctrl'} + K)`, 'aria-label': 'Ouvrir tous les raccourcis', 'aria-haspopup': 'dialog', onclick: ouvrirPalette }, icone('plus')),
       h('button', { class: 'haut-rond vif micro-tel', type: 'button', title: `Parler à ${(g && g.assistant) || 'ton assistant'}`, 'aria-label': `Parler à ${(g && g.assistant) || 'ton assistant'}`, 'aria-current': etat.onglet === 'parler' ? 'page' : null, onclick: () => aller('parler') }, icone('micro')),
       cloche,
-      h('button', { class: 'haut-rond avatar', type: 'button', title: nomEspace('reglages'), 'aria-label': nomEspace('reglages'), 'aria-current': ici === 'systeme' ? 'true' : null, onclick: () => aller('reglages') }, prenom ? prenom[0].toUpperCase() : icone('reglage'), comptes.maj ? h('span', { class: 'point' }) : null),
+      h('button', { class: 'haut-rond avatar', type: 'button', title: nomEspace('reglages'), 'aria-label': comptes.maj ? `${nomEspace('reglages')}, ${comptes.maj.texte}` : nomEspace('reglages'), 'aria-current': ici === 'systeme' ? 'true' : null, onclick: () => aller('reglages') }, prenom ? prenom[0].toUpperCase() : icone('reglage'), comptes.maj ? pastille(comptes.maj.n) : null),
       panneau));
     onglets.scrollLeft = glisse;
     const courant = onglets.querySelector('[aria-current]'); if (courant && courant.scrollIntoView) courant.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -296,9 +333,10 @@
   function ouvrirPalette() { if (portail) portail.ouvrir(); }
   // Ce que le portail montre : chaque espace avec son nom choisi, son univers, et s'il est masqué.
   function espacesDuPortail() {
-    const masques = habillage().masques || []; const g = etat.general; const c = (g && g.compteurs) || {}; const j = (g && g.journee) || {};
-    const comptes = { idees: c.idees, taches: c.taches, mails: j.courrier && j.courrier.a_traiter ? j.courrier.a_traiter : 0 };
-    return GROUPES.flatMap(([cle, , ids]) => ids.map((id) => { const o = ONGLETS.find((x) => x[0] === id); return o && PAGES[id] ? { id, ic: o[2], nom: nomEspace(id), origine: o[1], axe: cle, nomAxe: nomAxe(cle), masque: masques.includes(id), compte: Number(comptes[id]) || 0, ici: etat.onglet === id } : null; })).filter(Boolean)
+    const masques = habillage().masques || [];
+    // Les mêmes pastilles que dans le menu : un seul calcul, côté moteur.
+    const comptes = pastillesVisibles();
+    return GROUPES.flatMap(([cle, , ids]) => ids.map((id) => { const o = ONGLETS.find((x) => x[0] === id); return o && PAGES[id] ? { id, ic: o[2], nom: nomEspace(id), origine: o[1], axe: cle, nomAxe: nomAxe(cle), masque: masques.includes(id), compte: comptes[id] ? comptes[id].n : 0, attente: comptes[id] ? comptes[id].texte : '', ici: etat.onglet === id } : null; })).filter(Boolean)
       .concat(PAGES.parler && !GROUPES.some((x) => x[2].includes('parler')) ? [{ id: 'parler', ic: 'micro', nom: nomEspace('parler'), origine: 'Parler', axe: 'dashboard', nomAxe: nomAxe('dashboard'), masque: masques.includes('parler'), compte: 0, ici: false }] : []);
   }
   document.addEventListener('keydown', (e) => {
@@ -525,7 +563,7 @@
       h('button', { class: 'question-micro', type: 'button', title: `Parler à ${g.assistant}`, 'aria-label': `Parler à ${g.assistant}`, onclick: poserQuestion }, icone('micro')));
     // Les raccourcis : un rond par espace utile au quotidien. Un espace masqué dans les réglages n'y figure pas.
     const ronds = ['agenda', 'mails', 'taches', 'idees', 'contacts', 'webinaires', 'croissance', 'dirigeant', 'outils'].filter((id) => PAGES[id] && !masques.includes(id))
-      .map((id, i) => h('button', { class: `rond r${i % 6}`, type: 'button', onclick: () => aller(id) }, h('span', { class: 'rond-icone' }, icone((ONGLETS.find((o) => o[0] === id) || [])[2])), h('span', { class: 'rond-nom' }, nomEspace(id))));
+      .map((id, i) => { const p = pastillesVisibles()[id]; return h('button', { class: `rond r${i % 6}`, type: 'button', title: p ? p.texte : null, 'aria-label': p ? `${nomEspace(id)}, ${p.texte}` : null, onclick: () => aller(id) }, h('span', { class: 'rond-icone' }, icone((ONGLETS.find((o) => o[0] === id) || [])[2]), p ? pastille(p.n) : null), h('span', { class: 'rond-nom' }, nomEspace(id))); });
     ronds.push(h('button', { class: 'rond plus', type: 'button', 'aria-haspopup': 'dialog', 'aria-label': 'Plus : ouvrir tous les raccourcis', onclick: ouvrirPalette }, h('span', { class: 'rond-icone' }, icone('plus')), h('span', { class: 'rond-nom' }, 'Plus')));
     // Le prochain webinaire inscrit à l'agenda, avec son décompte.
     const w = j.prochain_webinaire;
@@ -3166,6 +3204,18 @@
         return h('div', { class: 'espace-ligne' }, cases[id], icone(o[2]), champsEspaces[id]);
       }));
     }));
+    // Les pastilles : tout couper d'un geste, ou espace par espace. Chaque ligne dit ce que son chiffre compte.
+    const past = g.pastilles || { actif: true, espaces: [] };
+    const pastOui = h('input', { type: 'checkbox', role: 'switch' }); pastOui.checked = past.actif !== false;
+    const pastCases = past.espaces.map((p) => { const c = h('input', { type: 'checkbox', disabled: past.actif === false }); c.checked = !p.coupe; return [p, c]; });
+    const sansPastille = () => pastCases.filter(([, c]) => !c.checked).map(([p]) => p.id);
+    pastOui.addEventListener('change', () => enregistrer({ pastilles: { actif: pastOui.checked } }, pastOui.checked ? 'Pastilles affichées.' : 'Pastilles coupées.'));
+    for (const [, c] of pastCases) c.addEventListener('change', () => enregistrer({ pastilles: { sans: sansPastille() } }, 'C’est enregistré.'));
+    const pastDetails = h('details', null, h('summary', null, 'Pastilles de notification sur le menu'),
+      h('p', { class: 'petit' }, 'Un petit chiffre se pose sur un raccourci quand quelque chose t’attend, comme sur les applications d’un téléphone. Rien à traiter : pas de pastille.'),
+      h('label', { class: 'case' }, pastOui, 'Afficher les pastilles'),
+      h('div', { class: 'pastilles-reglage' }, pastCases.map(([p, c]) => h('label', { class: 'case' }, c, h('span', null, h('strong', null, nomEspace(p.id)), h('span', { class: 'petit' }, ` · ${p.quoi}`), p.n ? h('span', { class: 'petit' }, ` (${p.n} en ce moment)`) : null)))));
+    pastDetails.open = Boolean(etat.pastillesOuvertes); pastDetails.addEventListener('toggle', () => { etat.pastillesOuvertes = pastDetails.open; });
     const tout = () => ({ noms: { assistant: nom.value, sous_titre: sous.value, axes: Object.fromEntries(Object.entries(champsAxes).map(([k, c]) => [k, c.value])), espaces: Object.fromEntries(Object.entries(champsEspaces).map(([k, c]) => [k, c.value])) }, masques: Object.entries(cases).filter(([, c]) => !c.checked).map(([k]) => k) });
     // Revenir à l'origine demande deux clics : le premier prévient, le second le fait.
     let pret = false;
@@ -3185,6 +3235,7 @@
       h('p', { class: 'petit' }, 'Le nom change ici, dans l’interface. Pour qu’il se présente aussi sous ce nom dans Claude Code, dis-lui « change ton nom ».'),
       details,
       h('div', { class: 'rangee' }, h('button', { class: 'bouton plein', type: 'button', onclick: () => enregistrer(tout(), 'Noms et espaces enregistrés.') }, 'Enregistrer les noms'), remettre),
+      pastDetails,
       h('p', { class: 'petit' }, 'Ton apparence est gardée dans ton Brain (00_systeme/interface.json) : elle te suit sur un autre ordinateur.'));
   }
 
@@ -3270,5 +3321,8 @@
     rafraichir().then(() => { const voulu = location.hash.slice(1); return aller(garde.lire('apres-maj', null) ? 'maj' : PAGES[voulu] ? voulu : 'aujourdhui', true); }).catch((e) => { if (document.getElementById('scene')) scene().replaceChildren(h('div', { class: 'carte' }, h('h2', null, 'Un souci'), h('p', null, e.message))); });
     // Les nouvelles notifications arrivent sans recharger la page.
     setInterval(() => { if (document.visibilityState === 'visible' && etat.onglet === 'aujourdhui') pageAujourdhui().catch(() => {}); }, 60000);
+    // Ailleurs que sur l'accueil, seules les pastilles du menu sont relues : chaque minute, et quand on revient sur la page.
+    setInterval(() => { if (etat.onglet !== 'aujourdhui') surveillerPastilles(0); }, 60000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') surveillerPastilles(0); });
   }
 })();
