@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 1.41.0 — 20 décembre 2026
+
+Une barre du haut plus vivante au survol.
+
+- **Univers du haut** : au survol (ou au clavier), l'icône grossit (×1,22) avec un léger rebond, passe au rose de la marque avec une lueur, et l'onglet se soulève d'un pixel avec une ombre douce. Tout revient en place quand la souris part.
+- **Ronds de droite** (cerveau, idée, « + », cloche, réglages) : même effet, le rond grossit (×1,1) avec un contour et une ombre roses.
+- **Moins d'animations** : si l'appareil le demande, la couleur et l'ombre restent, sans mouvement.
+- Seul `interface/public/style.css` change.
+
 ## 1.40.0 — 20 décembre 2026
 
 Des pastilles plus discrètes, et une barre du haut au calme.

@@ -1044,3 +1044,18 @@ button.plan-case[aria-pressed="true"] { outline: 2px solid var(--texte); outline
 /* Dans le portail des raccourcis, le chiffre d'une affiche prend la même allure discrète que les pastilles du menu. */
 .portail-affiche .portail-compte { min-width: 18px; padding: 0 5px; background: #475569; color: #fff; font-size: 10.5px; font-weight: 700; line-height: 18px; }
 :root[data-mode="clair"] .portail-affiche .portail-compte { background: #64748b; }
+
+/* Barre du haut : au survol, l'icône grossit, prend la couleur de la marque et une ombre douce ; elle revient en place quand la souris part. */
+.haut-onglets { padding-block: 4px; margin-block: -4px; }
+.haut-onglet { transition: background 0.2s ease, color 0.2s ease, box-shadow 0.25s ease, transform 0.25s cubic-bezier(.34, 1.56, .64, 1); }
+.haut-onglet svg { transition: transform 0.25s cubic-bezier(.34, 1.56, .64, 1), color 0.2s ease, filter 0.25s ease; }
+.haut-onglet:hover, .haut-onglet:focus-visible { transform: translateY(-1px); color: var(--texte); background: color-mix(in srgb, var(--milieu) 10%, var(--carte)); box-shadow: 0 6px 16px color-mix(in srgb, var(--milieu) 22%, transparent); }
+.haut-onglet:hover svg, .haut-onglet:focus-visible svg { transform: scale(1.22); color: var(--milieu); filter: drop-shadow(0 3px 6px color-mix(in srgb, var(--milieu) 55%, transparent)); }
+.haut-onglet:active svg { transform: scale(1.08); }
+.haut-rond { transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease, transform 0.25s cubic-bezier(.34, 1.56, .64, 1); }
+.haut-rond svg { transition: transform 0.25s cubic-bezier(.34, 1.56, .64, 1); }
+.haut-rond:hover, .haut-rond:focus-visible { transform: translateY(-1px) scale(1.1); color: var(--texte); border-color: color-mix(in srgb, var(--milieu) 45%, transparent); background: color-mix(in srgb, var(--milieu) 14%, var(--carte)); box-shadow: 0 6px 18px color-mix(in srgb, var(--milieu) 30%, transparent); }
+.haut-rond:hover svg, .haut-rond:focus-visible svg { transform: scale(1.12); }
+.haut-rond.vif:hover, .haut-rond.vif:focus-visible { background: var(--degrade); color: #fff; }
+.haut-rond:active { transform: scale(1.02); }
+@media (prefers-reduced-motion: reduce) { .haut-onglet:hover, .haut-onglet:focus-visible, .haut-rond:hover, .haut-rond:focus-visible, .haut-onglet:hover svg, .haut-rond:hover svg { transform: none; } }

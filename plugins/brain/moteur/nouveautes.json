@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.41.0",
+    "date": "2026-12-20",
+    "resume": "La barre du haut s'anime au survol : les icônes grossissent, prennent la couleur de la marque et une ombre douce.",
+    "elements": [
+      {
+        "id": "survol-barre-haut",
+        "type": "amelioration",
+        "pack": "essentiel",
+        "titre": "Au passage de la souris, chaque icône de la barre du haut grossit, se colore en rose avec une lueur, et revient doucement en place quand la souris part. Les ronds de droite (cerveau, idée, « + », cloche, réglages) font de même. Le réglage « moins d'animations » de l'appareil garde la couleur sans le mouvement."
+      }
+    ]
+  },
+  {
     "version": "1.40.0",
     "date": "2026-12-20",
     "resume": "Les pastilles chiffrées se font discrètes, et la barre du haut n'en garde qu'une : celle de la cloche.",
