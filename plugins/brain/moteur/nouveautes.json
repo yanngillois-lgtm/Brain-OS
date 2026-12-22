@@ -8,7 +8,7 @@
         "id": "reunions-accueil",
         "type": "nouveau",
         "pack": "essentiel",
-        "titre": "Au bord droit de l'accueil, un petit encart montre le nombre de réunions qui restent aujourd'hui ; au survol, une bulle dit lesquelles. Un clic l'ouvre : pour chaque réunion, l'heure, le temps restant (« Dans 12 min », « En cours »), les participants et un bouton « Rejoindre » quand c'est une visio. Les liens Zoom, Teams, Webex, Whereby ou Jitsi écrits dans le lieu ou la description sont reconnus tout seuls, sans IA. Les réunions sont celles de ton agenda Google relié.",
+        "titre": "Au bord droit de l'accueil, un petit encart montre le nombre de réunions qui restent aujourd'hui ; au survol, une bulle dit lesquelles. Un clic l'ouvre : pour chaque réunion, l'heure, le temps restant (« Dans 12 min », « En cours »), les participants et un bouton « Rejoindre » quand c'est une visio. Les liens Zoom, Teams, Webex, Whereby ou Jitsi écrits dans le lieu ou la description sont reconnus tout seuls, sans IA. Seules les réunions de ton agenda Google relié y figurent.",
         "actions": []
       }
     ]

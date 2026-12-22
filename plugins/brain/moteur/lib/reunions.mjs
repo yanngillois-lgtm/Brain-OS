@@ -68,14 +68,15 @@ export function participants(e) {
 }
 
 /**
- * Les réunions qui restent dans la journée : à heure fixe, pas refusées, pas encore finies.
+ * Les réunions qui restent dans la journée : celles de l'agenda Google relié (pas les copies des cockpits d'entreprise),
+ * à heure fixe, pas refusées, pas encore finies.
  * Chacune porte ses minutes avant le début (négatives si elle a commencé), « en_cours », sa visio et ses participants.
  */
 export function prochainesReunions(liste, { maintenant = new Date(), max = 4 } = {}) {
   const t = maintenant.getTime();
   const fin = new Date(maintenant); fin.setHours(24, 0, 0, 0);
   return (liste || [])
-    .filter((e) => !e.journee && e.reponse !== 'declined' && new Date(e.fin).getTime() > t && new Date(e.debut).getTime() < fin.getTime())
+    .filter((e) => !e.cockpit && !e.journee && e.reponse !== 'declined' && new Date(e.fin).getTime() > t && new Date(e.debut).getTime() < fin.getTime())
     .sort((a, b) => new Date(a.debut) - new Date(b.debut))
     .slice(0, max)
     .map((e) => {

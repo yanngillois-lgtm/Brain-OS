@@ -54,10 +54,11 @@ test('réunions : ce qui reste aujourd\'hui, dans l\'ordre, avec le décompte', 
     { id: 'non', titre: 'Refusé', debut: iso('11:00'), fin: iso('12:00'), reponse: 'declined' },
     { id: 'jour', titre: 'Congés', debut: '2026-12-22', fin: '2026-12-23', journee: true },
     { id: 'bientot', titre: 'Bientôt', debut: iso('10:20'), fin: iso('10:50'), description: 'https://zoom.us/j/9' },
+    { id: 'cockpit', titre: 'Rendez-vous du cockpit', debut: iso('12:00'), fin: iso('12:30'), cockpit: 'jardin' },
     { id: 'demain', titre: 'Demain', debut: iso('23:30'), fin: new Date('2026-12-23T01:00:00').toISOString() },
   ];
   const r = prochainesReunions(liste, { maintenant, max: 10 });
-  assert.deepEqual(r.map((x) => x.id), ['cours', 'bientot', 'tard', 'demain']);
+  assert.deepEqual(r.map((x) => x.id), ['cours', 'bientot', 'tard', 'demain'], 'seulement l\'agenda Google : pas les copies des cockpits');
   assert.equal(r[0].en_cours, true);
   assert.equal(r[0].minutes_avant, -15);
   assert.equal(r[0].visio.outil, 'Google Meet');
