@@ -87,3 +87,46 @@ export function prochainesReunions(liste, { maintenant = new Date(), max = 4 } =
       };
     });
 }
+
+/** Une description lisible : sans balises HTML ni entités, espaces resserrés, coupée à `n` caractères. */
+export function texteSimple(v, n = 1200) {
+  return String(v || '')
+    .replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li)>/gi, '\n').replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, '\'')
+    .replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim().slice(0, n);
+}
+
+export const FILTRES_REUNIONS = ['toutes', 'visio', 'sur-place'];
+/**
+ * L'espace Réunions : les rendez-vous de l'agenda Google relié, à venir (du plus proche au plus lointain) ou passés
+ * (du plus récent au plus ancien). Ni les journées entières, ni les rendez-vous refusés, ni les copies des cockpits.
+ * `filtre` : toutes, visio (une visio reconnue) ou sur-place (sans visio). `recherche` : dans le titre, le lieu et les invités.
+ * Rend { reunions, compte: { avenir, passees }, compte_filtre: { toutes, visio, 'sur-place' } } pour le côté choisi.
+ */
+export function listerReunions(liste, { quand = 'avenir', filtre = 'toutes', recherche = '', maintenant = new Date(), max = 300 } = {}) {
+  const t = maintenant.getTime();
+  const reunions = (liste || []).filter((e) => !e.cockpit && !e.journee && e.reponse !== 'declined');
+  const passees = reunions.filter((e) => new Date(e.fin).getTime() <= t);
+  const avenir = reunions.filter((e) => new Date(e.fin).getTime() > t);
+  const cote = quand === 'passees' ? passees.sort((a, b) => new Date(b.debut) - new Date(a.debut)) : avenir.sort((a, b) => new Date(a.debut) - new Date(b.debut));
+  const mots = String(recherche || '').toLowerCase().trim().split(/\s+/).filter(Boolean).slice(0, 8);
+  const trouve = (e) => {
+    if (!mots.length) return true;
+    const foin = [e.titre, e.lieu, ...(e.invites || []).flatMap((i) => [i.nom, i.email])].join(' ').toLowerCase();
+    return mots.every((m) => foin.includes(m));
+  };
+  const avecVisio = cote.filter(trouve).map((e) => ({ e, visio: trouverVisio(e) }));
+  const compte_filtre = { toutes: avecVisio.length, visio: avecVisio.filter((x) => x.visio).length, 'sur-place': avecVisio.filter((x) => !x.visio).length };
+  const f = FILTRES_REUNIONS.includes(filtre) ? filtre : 'toutes';
+  const garde = avecVisio.filter((x) => (f === 'visio' ? x.visio : f === 'sur-place' ? !x.visio : true)).slice(0, max);
+  return {
+    reunions: garde.map(({ e, visio }) => ({
+      id: e.id, compte: e.compte, titre: e.titre, debut: e.debut, fin: e.fin, lieu: e.lieu || '', calendrier_nom: e.calendrier_nom || '', couleur: e.couleur || '',
+      visio, participants: participants(e), invites: (e.invites || []).slice(0, 100).map((i) => ({ nom: i.nom || '', email: i.email || '', reponse: i.reponse || '' })),
+      organisateur: e.organisateur || '', moi_organisateur: Boolean(e.moi_organisateur), description: texteSimple(e.description), lien: /^https:\/\//.test(e.lien || '') ? e.lien : '',
+      recurrent: Boolean(e.recurrent),
+    })),
+    compte: { avenir: avenir.length, passees: passees.length },
+    compte_filtre,
+  };
+}

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { outilVisio, liensDuTexte, trouverVisio, participants, prochainesReunions } = await import(pathToFileURL(path.join(RACINE, 'plugins/brain/moteur/lib/reunions.mjs')).href);
+const { outilVisio, liensDuTexte, trouverVisio, participants, prochainesReunions, listerReunions, texteSimple } = await import(pathToFileURL(path.join(RACINE, 'plugins/brain/moteur/lib/reunions.mjs')).href);
 
 test('réunions : les outils de visio connus sont reconnus par leur adresse', () => {
   assert.equal(outilVisio('https://meet.google.com/abc-defg-hij'), 'Google Meet');
@@ -69,4 +69,41 @@ test('réunions : ce qui reste aujourd\'hui, dans l\'ordre, avec le décompte', 
   assert.equal(prochainesReunions(liste, { maintenant }).length, 4, '4 au plus par défaut');
   assert.equal(prochainesReunions(liste, { maintenant, max: 2 }).length, 2);
   assert.deepEqual(prochainesReunions([], { maintenant }), []);
+});
+
+test('réunions : une description en HTML devient un texte simple', () => {
+  assert.equal(texteSimple('Bonjour<br>Ordre du jour :<ul><li>devis</li><li>planning</li></ul><p>Merci &amp; à bientôt</p>'), 'Bonjour\nOrdre du jour :devis\nplanning\nMerci & à bientôt');
+  assert.equal(texteSimple('<script>alert(1)</script>ok'), 'alert(1)ok', 'les balises disparaissent, rien n\'est interprété');
+  assert.equal(texteSimple('a'.repeat(2000)).length, 1200);
+  assert.equal(texteSimple(undefined), '');
+});
+
+test('réunions : l\'espace Réunions, à venir et passées, filtres et recherche', () => {
+  const maintenant = new Date('2026-12-22T10:00:00');
+  const iso = (j, h) => new Date(`2026-12-${j}T${h}:00`).toISOString();
+  const liste = [
+    { id: 'p1', titre: 'Bilan chantier', debut: iso('15', '09:00'), fin: iso('15', '10:00'), lieu: 'Quiberon' },
+    { id: 'p2', titre: 'Visio fournisseur', debut: iso('20', '14:00'), fin: iso('20', '14:30'), visio: 'https://meet.google.com/a' },
+    { id: 'a1', titre: 'Démo client', debut: iso('22', '11:00'), fin: iso('22', '11:30'), description: 'Zoom : https://zoom.us/j/1', invites: [{ email: 'claire@lilas.fr', nom: 'Claire Dubois' }] },
+    { id: 'a2', titre: 'Devis terrasse', debut: iso('28', '09:00'), fin: iso('28', '10:00'), lieu: '12 rue des Lilas' },
+    { id: 'en-cours', titre: 'Point hebdo', debut: iso('22', '09:30'), fin: iso('22', '10:15'), visio: 'https://teams.microsoft.com/l/x' },
+    { id: 'jour', titre: 'Congés', debut: '2026-12-24', fin: '2026-12-25', journee: true },
+    { id: 'refus', titre: 'Refusée', debut: iso('23', '09:00'), fin: iso('23', '10:00'), reponse: 'declined' },
+    { id: 'cockpit', titre: 'Du cockpit', debut: iso('23', '11:00'), fin: iso('23', '12:00'), cockpit: 'jardin' },
+  ];
+  const a = listerReunions(liste, { maintenant });
+  assert.deepEqual(a.reunions.map((r) => r.id), ['en-cours', 'a1', 'a2'], 'à venir : la plus proche d\'abord, celle en cours comprise');
+  assert.deepEqual(a.compte, { avenir: 3, passees: 2 });
+  assert.deepEqual(a.compte_filtre, { toutes: 3, visio: 2, 'sur-place': 1 });
+  assert.equal(a.reunions[1].visio.outil, 'Zoom');
+  assert.equal(a.reunions[1].description, 'Zoom : https://zoom.us/j/1');
+  const p = listerReunions(liste, { quand: 'passees', maintenant });
+  assert.deepEqual(p.reunions.map((r) => r.id), ['p2', 'p1'], 'passées : la plus récente d\'abord');
+  assert.deepEqual(listerReunions(liste, { maintenant, filtre: 'visio' }).reunions.map((r) => r.id), ['en-cours', 'a1']);
+  assert.deepEqual(listerReunions(liste, { maintenant, filtre: 'sur-place' }).reunions.map((r) => r.id), ['a2']);
+  assert.deepEqual(listerReunions(liste, { maintenant, filtre: 'nimporte' }).reunions.length, 3, 'un filtre inconnu = toutes');
+  assert.deepEqual(listerReunions(liste, { maintenant, recherche: 'claire' }).reunions.map((r) => r.id), ['a1'], 'on trouve par invité');
+  assert.deepEqual(listerReunions(liste, { maintenant, recherche: 'lilas devis' }).reunions.map((r) => r.id), ['a2'], 'tous les mots doivent y être');
+  assert.deepEqual(listerReunions(liste, { maintenant, recherche: 'claire', filtre: 'sur-place' }).compte_filtre, { toutes: 1, visio: 1, 'sur-place': 0 });
+  assert.deepEqual(listerReunions([], { maintenant }).reunions, []);
 });

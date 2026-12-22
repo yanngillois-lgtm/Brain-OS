@@ -15,7 +15,8 @@ import { evenementsCockpits } from './cockpits.mjs';
 import { trouverVisio } from './reunions.mjs';
 
 const fichier = (email) => path.join(dossierPrive(), 'agenda', `${cleCompte(email)}.json`);
-const JOURS_AVANT = 7;
+// 30 jours en arrière : assez pour revoir les réunions du mois passé (espace Réunions) sans rappeler Google.
+const JOURS_AVANT = 30;
 const JOURS_APRES = 90;
 
 const local = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T00:00:00`) : new Date(iso));
@@ -55,7 +56,7 @@ function normaliser(e, cal, email) {
   return r;
 }
 
-/** Recopie sur cet ordinateur les agendas suivis d'un compte, de 7 jours avant à 90 jours après aujourd'hui. */
+/** Recopie sur cet ordinateur les agendas suivis d'un compte, de 30 jours avant à 90 jours après aujourd'hui. */
 export async function synchroniserAgenda(email, { maintenant = new Date() } = {}) {
   const ancien = lireJson(fichier(email), {}) || {};
   const choix = ancien.choix || {};
@@ -139,7 +140,7 @@ const enDirect = new Map(); // « compte|du|au » → { quand, liste } : une lec
 const DUREE_DIRECT = 5 * 60 * 1000;
 /**
  * Les rendez-vous d'une période quelconque (un mois de l'an prochain, par exemple).
- * La copie locale ne couvre que 7 jours avant et 90 jours après aujourd'hui : au-delà, on lit Google en direct, sans rien écrire.
+ * La copie locale ne couvre que 30 jours avant et 90 jours après aujourd'hui : au-delà, on lit Google en direct, sans rien écrire.
  * Rend { evenements, incomplet } : « incomplet » liste les comptes que Google n'a pas pu donner (hors ligne, accès expiré).
  */
 export async function evenementsPeriode({ du, au }) {

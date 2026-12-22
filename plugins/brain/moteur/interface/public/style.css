@@ -1090,3 +1090,35 @@ button.plan-case[aria-pressed="true"] { outline: 2px solid var(--texte); outline
   .reunions-panneau { top: 12px; bottom: 96px; }
 }
 @media (prefers-reduced-motion: reduce) { .reunions-encart { transition: none; } }
+
+/* ---------- L'espace Réunions (univers Planning) ---------- */
+.reunions-outils { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 16px; }
+.reunions-outils .puces { display: flex; flex-wrap: wrap; gap: 6px; }
+.reunions-outils .champ { flex: 1 1 220px; min-width: 0; }
+.reunions-jour-groupe { margin-bottom: 14px; }
+.reunions-jour-groupe h2 { margin-bottom: 8px; }
+.reunion-ligne { display: flex; align-items: flex-start; gap: 16px; padding: 12px 0; border-top: 1px solid var(--trait); }
+.reunion-ligne:first-child { border-top: 0; }
+.reunion-ligne.passee { opacity: 0.82; }
+.reunion-ligne .corps { flex: 1 1 auto; min-width: 0; display: grid; gap: 3px; }
+.reunion-ligne .titre { font-weight: 700; overflow-wrap: anywhere; }
+.reunion-ligne .titre .etiquette { margin-left: 8px; vertical-align: middle; }
+.reunion-ligne .detail { overflow-wrap: anywhere; }
+.reunion-quand { display: grid; gap: 2px; width: 92px; flex: none; }
+.reunion-quand strong { font-size: 17px; font-variant-numeric: tabular-nums; }
+.reunion-ligne.proche .reunion-decompte { color: var(--debut); font-size: 12px; font-weight: 700; }
+.reunion-actions { display: grid; justify-items: end; gap: 6px; flex: none; }
+.reunion-actions .rejoindre { text-decoration: none; color: #fff; }
+.reunion-actions a.relire { text-decoration: none; }
+.reunion-details summary { cursor: pointer; color: var(--doux); font-size: 13px; font-weight: 600; width: fit-content; }
+.reunion-details[open] { padding-bottom: 4px; }
+.reunion-invites { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 4px; }
+.reunion-invites li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+.reunion-description { white-space: pre-line; overflow-wrap: anywhere; color: var(--doux); margin: 6px 0 0; }
+@media (max-width: 920px) {
+  .reunion-ligne { flex-wrap: wrap; gap: 6px 12px; }
+  .reunion-quand { width: auto; grid-auto-flow: column; justify-content: start; align-items: baseline; gap: 10px; flex: 1 1 100%; }
+  .reunion-actions { flex: 1 1 100%; justify-items: stretch; }
+  .reunion-actions .rejoindre { justify-content: center; }
+  .reunion-actions a.relire { justify-self: start; }
+}

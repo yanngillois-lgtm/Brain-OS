@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.43.0",
+    "date": "2026-12-22",
+    "resume": "Un espace « Réunions » dans le Planning : tes rendez-vous à venir et passés, avec la visio reconnue.",
+    "elements": [
+      {
+        "id": "espace-reunions",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Dans l'univers Planning, à côté de l'Agenda et du Planning stratégique, l'espace « Réunions » liste les rendez-vous de ton agenda Google : à venir (90 jours) et passés (30 jours), jour par jour. Filtres « En visio » et « Sur place », recherche par titre, lieu ou personne, détails (invités et leur réponse, description), bouton « Rejoindre » et lien vers Google Agenda. Rien ne change dans ton agenda depuis cet espace.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.42.0",
     "date": "2026-12-22",
     "resume": "Un petit encart « Réunions » au bord de l'accueil : le nombre de réunions qui restent, et la liste avec un bouton pour rejoindre la visio.",

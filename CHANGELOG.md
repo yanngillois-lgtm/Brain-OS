@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 1.43.0 — 22 décembre 2026
+
+Un espace « Réunions » dans l'univers Planning.
+
+- **Où** : dans l'univers Planning, entre l'Agenda et le Planning stratégique (on peut le renommer ou le masquer dans Réglages › Apparence, comme les autres espaces).
+- **À venir / Passées** : les rendez-vous à heure fixe de ton agenda Google relié, les 90 prochains jours (le plus proche d'abord, avec « En cours » ou « Dans 12 min ») ou les 30 derniers jours (le plus récent d'abord), groupés par jour. Ni les journées entières, ni les rendez-vous refusés, ni les copies des cockpits d'entreprise.
+- **Filtres et recherche** : « Toutes », « En visio », « Sur place », chacun avec son nombre ; une recherche par titre, lieu ou personne invitée (tous les mots doivent y être).
+- **Chaque réunion** : horaires, outil de visio ou lieu, durée, agenda, participants, l'étiquette « Récurrente ». « Détails » déplie l'organisateur, les invités avec leur réponse (vient, ne vient pas, peut-être, pas répondu) et la description en texte simple (le HTML de Google n'est jamais interprété). Bouton « Rejoindre » pour une visio à venir, lien « Ouvrir dans Google ».
+- **Copie locale élargie** : l'agenda est maintenant recopié de 30 jours avant (au lieu de 7) à 90 jours après aujourd'hui, pour revoir le mois passé sans rappeler Google à chaque affichage. Lecture seule : cet espace ne crée, ne modifie ni n'annule rien.
+
 ## 1.42.0 — 22 décembre 2026
 
 Un petit encart « Réunions » au bord de l'accueil.
