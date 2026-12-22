@@ -12,6 +12,7 @@ import path from 'node:path';
 import { dossierPrive, erreur, lireJson } from './base.mjs';
 import { URLS, appelGoogle, cleCompte, ecrirePrive, listerComptes, sert } from './google.mjs';
 import { evenementsCockpits } from './cockpits.mjs';
+import { trouverVisio } from './reunions.mjs';
 
 const fichier = (email) => path.join(dossierPrive(), 'agenda', `${cleCompte(email)}.json`);
 const JOURS_AVANT = 7;
@@ -37,7 +38,7 @@ function normaliser(e, cal, email) {
   const marque = (e.extendedProperties && e.extendedProperties.private && e.extendedProperties.private.brain_type) || '';
   const type = marque === 'webinaire' ? 'webinaire' : e.hangoutLink ? 'meet' : 'rendez-vous';
   const planning = (e.extendedProperties && e.extendedProperties.private && e.extendedProperties.private.brain_planning) || '';
-  return {
+  const r = {
     id: e.id, ical: e.iCalUID || e.id, calendrier: cal.id, calendrier_nom: cal.nom, couleur: cal.couleur, compte: email,
     titre: String(e.summary || '(sans titre)').slice(0, 300), debut: (e.start && (e.start.dateTime || e.start.date)) || '', fin: (e.end && (e.end.dateTime || e.end.date)) || '',
     journee, type, lieu: lienSur(e.location) ? '' : String(e.location || '').slice(0, 300), visio: /^https:\/\//.test(visio) ? visio : '', lien: /^https:\/\//.test(e.htmlLink || '') ? e.htmlLink : '',
@@ -48,6 +49,10 @@ function normaliser(e, cal, email) {
     organisateur: (e.organizer && e.organizer.email) || '', moi_organisateur: Boolean(e.organizer && e.organizer.self) || !(e.attendees || []).length,
     planning: String(planning).slice(0, 40), recurrent: Boolean(e.recurringEventId), modifiable: ['owner', 'writer'].includes(cal.acces), maj: e.updated || '',
   };
+  // Une visio Zoom, Teams… dont le lien est écrit dans le lieu ou la description : reconnue par règles, sans IA.
+  const v = trouverVisio(r);
+  if (v) { r.visio = v.lien; r.visio_outil = v.outil; }
+  return r;
 }
 
 /** Recopie sur cet ordinateur les agendas suivis d'un compte, de 7 jours avant à 90 jours après aujourd'hui. */

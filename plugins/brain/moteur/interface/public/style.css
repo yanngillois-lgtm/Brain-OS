@@ -1059,3 +1059,34 @@ button.plan-case[aria-pressed="true"] { outline: 2px solid var(--texte); outline
 .haut-rond.vif:hover, .haut-rond.vif:focus-visible { background: var(--degrade); color: #fff; }
 .haut-rond:active { transform: scale(1.02); }
 @media (prefers-reduced-motion: reduce) { .haut-onglet:hover, .haut-onglet:focus-visible, .haut-rond:hover, .haut-rond:focus-visible, .haut-onglet:hover svg, .haut-rond:hover svg { transform: none; } }
+/* ---------- Les réunions du jour : un petit encart au bord droit de l'accueil, qui s'ouvre ---------- */
+.reunions-encart { position: fixed; right: 0; top: 50%; transform: translateY(-50%); z-index: 6; display: grid; justify-items: center; gap: 6px; padding: 12px 10px 10px 12px; border: 1px solid var(--trait); border-right: 0; border-radius: 16px 0 0 16px; background: var(--barre-pleine); backdrop-filter: blur(14px); color: var(--texte); font: inherit; cursor: pointer; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18); transition: padding 0.15s ease; }
+.reunions-encart:hover { padding-right: 14px; }
+.reunions-encart svg { width: 20px; height: 20px; }
+.reunions-encart[aria-expanded='true'] { color: var(--milieu); }
+.reunions-nombre { min-width: 22px; padding: 1px 6px; border-radius: 999px; background: var(--carte-haut); box-shadow: inset 0 0 0 1px var(--trait); font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; text-align: center; }
+.reunions-encart.imminente .reunions-nombre { background: var(--degrade); color: #fff; box-shadow: none; }
+.reunions-panneau { position: fixed; right: 12px; top: 76px; bottom: 16px; z-index: 7; width: min(400px, calc(100vw - 24px)); overflow-y: auto; display: grid; align-content: start; gap: 12px; padding: 16px; border: 1px solid var(--trait); border-radius: 18px; background: var(--barre-pleine); backdrop-filter: blur(18px); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3); }
+.reunions-panneau[hidden] { display: none; }
+.reunions-panneau .tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.reunions-panneau .relire { justify-self: start; }
+.fermer-panneau { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 10px; background: transparent; color: var(--doux); cursor: pointer; }
+.fermer-panneau:hover { background: var(--survol); color: var(--texte); }
+.fermer-panneau svg { width: 18px; height: 18px; }
+.liste.reunions { display: grid; gap: 8px; }
+.reunion { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 14px; border-radius: 14px; background: var(--carte); border: 1px solid var(--trait); }
+.reunion.premiere { background: linear-gradient(100deg, color-mix(in srgb, var(--debut) 12%, transparent), var(--carte) 70%); }
+.reunion .corps { flex: 1 1 100%; min-width: 0; }
+.reunion .titre { font-weight: 700; overflow-wrap: anywhere; }
+.reunion .participants { overflow-wrap: anywhere; }
+.reunion-heure { display: flex; align-items: baseline; gap: 12px; flex: 1 1 100%; }
+.reunion-heure strong { font-size: 17px; font-variant-numeric: tabular-nums; }
+.reunion-decompte { font-size: 12px; font-weight: 700; color: var(--doux); }
+.reunion.imminente .reunion-decompte { color: var(--debut); }
+.reunion .rejoindre { flex: 1 1 100%; text-decoration: none; color: var(--texte); }
+.reunion .rejoindre.plein { color: #fff; }
+@media (max-width: 920px) {
+  .reunions-encart { top: 40%; }
+  .reunions-panneau { top: 12px; bottom: 96px; }
+}
+@media (prefers-reduced-motion: reduce) { .reunions-encart { transition: none; } }

@@ -33,7 +33,9 @@ const evenementsGoogle = {
     { id: 'e2', iCalUID: 'u2', summary: 'Point équipe', start: { dateTime: a('11:00') }, end: { dateTime: a('11:30') }, organizer: { self: true } },
     { id: 'e3', iCalUID: 'u3', summary: 'Congés de Léa', start: { date: jour }, end: { date: new Date(Date.now() + 86400000).toLocaleDateString('sv-SE') }, transparency: 'transparent' },
   ],
-  equipe: [{ id: 'f1', iCalUID: 'u2', summary: 'Point équipe', start: { dateTime: a('11:00') }, end: { dateTime: a('11:30') } }],
+  equipe: [{ id: 'f1', iCalUID: 'u2', summary: 'Point équipe', start: { dateTime: a('11:00') }, end: { dateTime: a('11:30') } },
+    // Demain : une visio Zoom dont le lien n'est écrit que dans la description (en HTML, comme Google la rend).
+    { id: 'f2', iCalUID: 'u9', summary: 'Démo client', start: { dateTime: new Date(Date.now() + 86400000).toISOString() }, end: { dateTime: new Date(Date.now() + 86400000 + 1800000).toISOString() }, description: 'Ordre du jour : <a href="https://docs.exemple.fr/ordre">doc</a><br>Rejoindre : <a href="https://us02web.zoom.us/j/123?pwd=a&amp;b=1">Zoom</a>' }],
 };
 let sansMeet = false;
 const google = http.createServer((req, res) => {
@@ -155,6 +157,14 @@ test('agenda : synchronisation, doublon par identifiant, chevauchement signalé,
   assert.equal(ag.conflits(ag.evenements({ du: jour })).length, 0);
   await ag.creerEvenement('yann@exemple.fr', 'principal', { titre: 'Atelier IA', debut: a('17:00'), fin: a('18:00') });
   assert.ok(ag.evenements({ du: jour }).some((e) => e.titre === 'Atelier IA'));
+});
+
+test('agenda : une visio Zoom écrite dans la description est reconnue à la synchronisation', () => {
+  const demain = new Date(Date.now() + 86400000).toLocaleDateString('sv-SE');
+  const demo = ag.evenements({ du: demain }).find((e) => e.titre === 'Démo client');
+  assert.equal(demo.visio, 'https://us02web.zoom.us/j/123?pwd=a&b=1', 'le lien de la visio, pas celui du document');
+  assert.equal(demo.visio_outil, 'Zoom');
+  assert.equal(ag.evenements({ du: jour }).find((e) => e.titre === 'Appel découverte').visio_outil, 'Google Meet');
 });
 
 test('agenda : un rendez-vous avec Google Meet, un webinaire avec son lien de connexion', async () => {

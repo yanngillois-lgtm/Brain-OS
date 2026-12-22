@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 1.42.0 — 22 décembre 2026
+
+Un petit encart « Réunions » au bord de l'accueil.
+
+- **L'encart, fermé** : au bord droit de l'accueil, une petite languette avec l'icône visio et le nombre de réunions qui restent aujourd'hui (en couleur à moins de 15 minutes du début, ou pendant). Au survol, une bulle dit le nombre et la prochaine (« 4 réunions encore aujourd'hui · prochaine à 19:10 : Démo client »). Il ne prend pas de place sur la page.
+- **L'encart, ouvert** (un clic ; Échap ou la croix le referment) : les réunions à heure fixe qui restent aujourd'hui (12 au plus), sans celles que tu as refusées. Pour chacune : l'heure, le décompte (« Dans 12 min », « Dans 1 h 35 », « En cours · finit à 19:13 »), la durée, l'outil ou le lieu, et les participants (4 noms, puis « et N autres »). Le lien « Tout l'agenda » mène à l'Agenda.
+- **Les réunions affichées** sont celles de ton agenda Google relié (sa copie locale) : rien n'est inventé ni ajouté.
+- **Bouton « Rejoindre »** quand c'est une visio : il ouvre le lien dans un nouvel onglet, et le lecteur d'écran dit sur quel outil (« Rejoindre « Démo client » sur Zoom »). Le premier rendez-vous a le bouton plein.
+- **Visios reconnues par règles, sans IA** (`lib/reunions.mjs`) : le lien de conférence de Google (Meet), sinon un lien d'un outil connu (Zoom, Microsoft Teams, Webex, Whereby, Jitsi, GoTo Meeting, Livestorm, FaceTime, Skype) écrit dans le lieu ou la description, même en HTML. Un autre lien de la description (un document, un site) n'est jamais pris pour une visio. L'agenda affiche aussi le nom de l'outil (`visio_outil`) au lieu de « Visio ».
+- **Rien de neuf côté Google** : tout se lit dans la copie locale de l'agenda, aucun appel en plus, aucun nouveau droit.
 ## 1.41.0 — 20 décembre 2026
 
 Une barre du haut plus vivante au survol.

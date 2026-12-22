@@ -30,6 +30,7 @@ import { lancerClaudeAsync, listerRoutines } from '../lib/routines.mjs';
 import { associer, enregistrerJeton, envoyerTelegram, telegramConfigure, telegramExiste } from '../lib/telegram.mjs';
 import { lireActions, lireRegles } from '../lib/garde.mjs';
 import { comptesPastilles } from '../lib/pastilles.mjs';
+import { prochainesReunions } from '../lib/reunions.mjs';
 import { ajouterElement, appliquer as appliquerMaj, etatMaj, mettreAJourPlugins, reporter as reporterMaj, revenir as revenirMaj, verifier as verifierMaj } from '../lib/maj.mjs';
 import { catalogue, claudeDisponible, commandesPlugins, installerPack, listerPacks } from '../lib/kit.mjs';
 import { lister as listerRelances, regler as reglerRelances, repondre as repondreRelance } from '../lib/relances.mjs';
@@ -245,6 +246,8 @@ function journee() {
     relie: true, client: true, synchro: synchro.etat,
     prochain_webinaire: w ? { titre: w.titre, debut: w.debut } : null,
     rendez_vous: rdv, conflits: conflits(rdv).length,
+    // Les réunions qui restent aujourd'hui, en tête de l'accueil : visio reconnue, participants, minutes avant le début.
+    reunions: prochainesReunions(rdv, { max: 12 }),
     courrier: { a_traiter: c.a_traiter, non_lus: c.non_lus, suspects: c.suspects, importants: c.importants, mode: c.reglages.mode },
     comptes: comptes.map((x) => ({ email: x.email, statut: x.statut || 'ok', services: x.services })),
   };

@@ -24,6 +24,7 @@
     paquet: 'M3 8l9-5 9 5v8l-9 5-9-5z M3 8l9 5 9-5 M12 13v8',
     maj: 'M12 4v11 M7 11l5 5 5-5 M5 20h14',
     webinaire: 'M3 4h18v12H3z M10 7.5l5 2.5-5 2.5z M8 20h8 M12 16v4',
+    visio: 'M3 7h12v10H3z M15 10.5l6-3.5v10l-6-3.5',
     agenda: 'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5 M8 14h3 M13 14h3 M8 17h3',
     strategie: 'M3 4v16h18 M7 7h6 M10 11h8 M7 15h5 M15 15h4',
     mail: 'M3 6h18v12H3z M3 7l9 6 9-6',
@@ -546,6 +547,58 @@
       souci ? h('span', { class: 'alerte-ligne' }, ` · La dernière tentative a échoué${souci.email ? ` (${souci.email})` : ''} : ${souci.erreur}`) : null);
   };
 
+  // ---------- Les prochaines réunions du jour, en tête de l'accueil ----------
+  // Le décompte se recalcule à chaque affichage (la page se redessine chaque minute) à partir de l'heure de début.
+  function decompteReunion(r) {
+    const m = Math.round((new Date(r.debut) - Date.now()) / 60000);
+    if (m <= 0) return { texte: `En cours · finit à ${heureDe(r.fin)}`, vif: true };
+    if (m < 60) return { texte: `Dans ${m} min`, vif: m <= 15 };
+    return { texte: `Dans ${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}`, vif: false };
+  }
+  // Un petit encart au bord droit de l'accueil : fermé, il montre le nombre de réunions qui restent (et la prochaine
+  // dans sa bulle) ; ouvert, il déplie la liste. Les rendez-vous viennent de l'agenda Google relié (copie locale).
+  function encartReunions(j) {
+    if (!j || !j.relie) return null;
+    const liste = j.reunions || [];
+    const n = liste.length;
+    const prochaine = liste[0];
+    const bulleTexte = n
+      ? `${n} réunion${n > 1 ? 's' : ''} encore aujourd'hui · ${prochaine.minutes_avant <= 0 || new Date(prochaine.debut) <= new Date() ? `en cours : ${prochaine.titre}` : `prochaine à ${heureDe(prochaine.debut)} : ${prochaine.titre}`}`
+      : 'Plus de réunion aujourd\'hui';
+    const panneau = h('aside', { class: 'reunions-panneau', id: 'panneau-reunions', 'aria-labelledby': 'titre-reunions-jour', hidden: !etat.reunionsOuvert },
+      h('div', { class: 'tete' }, h('h2', { id: 'titre-reunions-jour' }, 'Réunions du jour'),
+        h('button', { class: 'fermer-panneau', type: 'button', 'aria-label': 'Fermer les réunions', title: 'Fermer', onclick: () => basculer(false) }, icone('croix'))),
+      n ? listeReunions(liste) : h('p', { class: 'vide' }, 'Plus de réunion aujourd\'hui.'),
+      h('button', { class: 'relire', type: 'button', onclick: () => aller('agenda') }, 'Tout l\'agenda'));
+    const bouton = h('button', { class: `reunions-encart${n && decompteReunion(prochaine).vif ? ' imminente' : ''}`, type: 'button', title: bulleTexte, 'aria-label': `Réunions : ${bulleTexte}`, 'aria-expanded': String(Boolean(etat.reunionsOuvert)), 'aria-controls': 'panneau-reunions', onclick: () => basculer(!etat.reunionsOuvert) },
+      icone('visio'), h('span', { class: 'reunions-nombre', 'aria-hidden': 'true' }, String(n)));
+    function basculer(ouvert) {
+      etat.reunionsOuvert = ouvert;
+      panneau.hidden = !ouvert;
+      bouton.setAttribute('aria-expanded', String(ouvert));
+      if (ouvert) { const f = panneau.querySelector('a, button'); if (f) f.focus(); } else bouton.focus();
+    }
+    panneau.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); basculer(false); } });
+    return h('div', { class: 'reunions-bord' }, bouton, panneau);
+  }
+  function listeReunions(liste) {
+    const ligne = (r, i) => {
+      const d = decompteReunion(r);
+      const p = r.participants || { noms: [], total: 0 };
+      const autres = p.total - p.noms.length;
+      const avec = p.total ? `Avec ${p.noms.join(', ')}${autres > 0 ? ` et ${autres} autre${autres > 1 ? 's' : ''}` : ''}` : 'Sans invité';
+      const visio = r.visio && lienSur(r.visio.lien) ? r.visio : null;
+      return h('li', { class: `reunion${i === 0 ? ' premiere' : ''}${d.vif ? ' imminente' : ''}` },
+        h('div', { class: 'reunion-heure' }, h('strong', null, heureDe(r.debut)), h('span', { class: 'reunion-decompte' }, d.texte)),
+        h('div', { class: 'corps' },
+          h('div', { class: 'titre' }, r.titre),
+          h('div', { class: 'detail' }, [visio ? visio.outil : '', !visio && r.lieu ? r.lieu : '', dureeLisible(r.debut, r.fin)].filter(Boolean).join(' · ')),
+          h('div', { class: 'detail participants' }, avec)),
+        visio ? h('a', { class: `bouton${i === 0 ? ' plein' : ''} rejoindre`, href: visio.lien, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `Rejoindre « ${r.titre} » sur ${visio.outil} (s'ouvre dans un nouvel onglet)` }, icone('visio'), 'Rejoindre') : null);
+    };
+    return h('ul', { class: 'liste reunions' }, liste.map(ligne));
+  }
+
   // ---------- Aujourd'hui : la journée en un coup d'œil ----------
   async function pageAujourdhui() {
     await rafraichir();
@@ -566,7 +619,7 @@
           return h('li', { class: `ligne${actuel ? ' actuel' : ''}${new Date(e.fin) < new Date() ? ' passe' : ''}` },
             h('div', { class: 'heure' }, e.journee ? 'Journée' : heureDe(e.debut)),
             h('div', { class: 'corps' }, h('div', { class: 'titre' }, e.titre),
-              h('div', { class: 'detail' }, [e.type === 'webinaire' ? 'Webinaire' : e.visio ? 'Visio' : e.lieu ? e.lieu : '', e.journee ? '' : dureeLisible(e.debut, e.fin)].filter(Boolean).join(' · ')),
+              h('div', { class: 'detail' }, [e.type === 'webinaire' ? 'Webinaire' : e.visio ? (e.visio_outil || 'Visio') : e.lieu ? e.lieu : '', e.journee ? '' : dureeLisible(e.debut, e.fin)].filter(Boolean).join(' · ')),
               h('div', { class: 'bas' }, h('span', { class: 'etiquette' }, e.calendrier_nom), bientot ? h('span', { class: 'bientot' }, bientot) : null)));
         })) : h('p', { class: 'vide' }, 'Aucun rendez-vous aujourd\'hui.'),
       j.conflits ? h('p', { class: 'alerte-ligne' }, `${j.conflits} chevauchement${j.conflits > 1 ? 's' : ''} aujourd'hui`, ' · ', h('button', { class: 'relire', type: 'button', onclick: () => aller('agenda') }, 'voir')) : null);
@@ -616,6 +669,7 @@
         h('h1', null, `${salut}${prenom}, `, h('span', { class: 'degrade' }, 'voici ta journée.')),
         question,
         webinaire),
+      encartReunions(j) || h('div', { hidden: true }),
       h('nav', { class: 'ronds', 'aria-label': 'Raccourcis' }, ronds),
       h('div', { class: 'compteurs instruments' },
         tuile(j.relie ? rdv.filter((e) => !e.journee).length : '–', j.conflits ? `rendez-vous · ${j.conflits} chevauchement${j.conflits > 1 ? 's' : ''}` : 'rendez-vous', 'agenda'),
