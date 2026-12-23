@@ -15,6 +15,11 @@ export const CHEMINS_SENSIBLES = [
   '00_systeme/moi/fonctionnement.md',
   '00_systeme/moi/ma-voix/voix-off',
 ];
+/** Vrai si ce chemin (relatif au Brain) est dans une partie sensible : il ne sort jamais du Brain. */
+export function estSensible(relatif) {
+  const r = String(relatif || '').replace(/\\/g, '/');
+  return CHEMINS_SENSIBLES.some((p) => r === p || r.startsWith(`${p}/`));
+}
 
 // Chaque consentement ouvre un ou plusieurs chemins.
 export const CONSENTEMENTS = {

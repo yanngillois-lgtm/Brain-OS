@@ -18,6 +18,7 @@ Quand le dirigeant dit une de ces phrases, voici le skill à utiliser. Ce tablea
 | « retiens que… », « tu t'es trompé » | `memoire` |
 | « demande-moi toujours avant de… », « tu peux… sans demander », « dès que… arrive, fais… », « montre mes règles » | `mes-regles` |
 | « montre », « c'est fait », « pas intéressé », « rappelle-moi ce soir » (en réponse à une relance), « qu'as-tu préparé ? » | `relances` |
+| « branche mes agents IA sur le Brain », « serveur MCP du Brain », « la carte de l'agent… » | `agents-ia` |
 | « qu'as-tu envoyé cette semaine ? », « est-ce que c'est parti ? », « pourquoi tu m'as demandé ? » | `journal-des-actions` |
 | « on a décidé… », « pourquoi a-t-on décidé… » | `decisions` |
 | « mes objectifs » | `objectifs` |

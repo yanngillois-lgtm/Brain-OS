@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 1.48.0 — 23 décembre 2026
+
+Le Brain prêt pour les agents IA autonomes, premier lot : il leur ouvre une porte, sur ton ordinateur seulement.
+
+- **Le serveur MCP du Brain** (`brain.mjs mcp`) : MCP est le branchement standard entre un agent et ses outils. Un agent y trouve la liste de tes agents, tes missions, tes tâches, tes idées, tes contenus, tes process et le journal des actions. Il peut ouvrir une mission, y noter chaque étape, y déposer ses fichiers (.md, .txt, .csv, .json, sans jamais en écraser un), la clore avec son rapport et son coût, et ajouter une tâche ou une idée.
+- **Les limites** : le serveur parle seulement aux programmes de ton ordinateur, sans aucun port réseau. Aucun outil pour envoyer, publier, payer ou supprimer. Les parties sensibles (vie perso, finances, introspection) ne sont jamais servies. Les contacts et les clients restent hors de portée. Aucun chemin ne sort du Brain. Une mission close ne bouge plus.
+- **Le journal** : chaque écriture d'un agent est notée dans le journal des actions, avec le nom du programme qui l'a faite (« décision : interne »). Le contrôle des actions ne la compte pas deux fois.
+- **Le brancher** : `brain.mjs mcp installer` le déclare dans le `.mcp.json` du Brain, sans toucher aux autres serveurs ; Claude Code te le propose à la session suivante et tu l'acceptes. `mcp etat` et `mcp retirer` aussi. Le skill `agents-ia` guide l'assistant.
+- **Les cartes d'agent** : une fiche JSON par agent au format A2A (« Agent Card ») dans `05_registre/cartes/`, refaite à chaque registre : ce qu'il fait, ce qu'il rend, ses mots-déclencheurs, ses limites, son budget par mission. Pas d'adresse Internet : on joint l'agent par le serveur MCP. `brain.mjs agent carte <nom>` la montre.
+- Non fait dans ce lot : le plan et la vérification des missions, la file d'approbation, les budgets par agent, le journal par agent et les packs d'agents arrivent dans les lots suivants. Pas d'A2A en réseau : le Brain ne s'ouvre pas sur Internet.
+
 ## 1.47.0 — 23 décembre 2026
 
 Les raccourcis : une seule ligne de ronds sur l'accueil, et trois vues dans le portail du « + ».

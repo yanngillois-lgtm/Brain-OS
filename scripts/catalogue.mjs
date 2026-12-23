@@ -40,7 +40,7 @@ const CLASSEMENT = {
   'interface-vocale': ['assistant', 'outil', 'Interface et voix'], jarvis: ['assistant', 'process', 'Point d\'entrée'], journal: ['memoire', 'process', 'Journal de session'],
   'journal-des-actions': ['securite', 'connaissance', 'Journal des actions'], 'ma-voix': ['contenu', 'connaissance', 'Ma voix'], memoire: ['memoire', 'connaissance', 'Mémoire'],
   'mes-regles': ['assistant', 'outil', 'Mes règles'], 'mesure-valeur': ['gestion', 'connaissance', 'Mesure de la valeur'], 'mettre-a-jour': ['securite', 'process', 'Mettre à jour'],
-  missions: ['organiser', 'process', 'Missions'], 'mode-prof': ['assistant', 'outil', 'Mode prof'], nettoyage: ['memoire', 'outil', 'Nettoyage'],
+  missions: ['organiser', 'process', 'Missions'], 'agents-ia': ['organiser', 'outil', 'Agents IA'], 'mode-prof': ['assistant', 'outil', 'Mode prof'], nettoyage: ['memoire', 'outil', 'Nettoyage'],
   objectifs: ['organiser', 'connaissance', 'Objectifs'], packs: ['assistant', 'outil', 'Packs'], 'personnaliser-jarvis': ['assistant', 'outil', 'Personnaliser l\'assistant'],
   pouls: ['organiser', 'process', 'Pouls'], 'premiere-semaine': ['assistant', 'process', 'Première semaine'], 'profil-dirigeant': ['memoire', 'connaissance', 'Profil du dirigeant'],
   relances: ['organiser', 'outil', 'Relances'], retrospective: ['organiser', 'connaissance', 'Rétrospective'], routines: ['organiser', 'outil', 'Routines'],

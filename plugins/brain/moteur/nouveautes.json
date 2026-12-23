@@ -1,5 +1,26 @@
 [
   {
+    "version": "1.48.0",
+    "date": "2026-12-23",
+    "resume": "Ton Brain s'ouvre aux agents IA autonomes : un serveur MCP local et une carte d'agent (format A2A) pour chacun de tes agents.",
+    "elements": [
+      {
+        "id": "serveur-mcp-brain",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Le serveur MCP du Brain : un agent IA (Claude Code, Claude Desktop, Codex…) lit tes agents, tes missions, tes tâches et tes idées, et mène ses missions dans le Brain : il en ouvre une, note chaque étape, dépose ses fichiers, la clôt avec un rapport et un coût. Il reste sur ton ordinateur (aucun accès réseau), ne peut ni envoyer, ni publier, ni payer, ni supprimer, ne touche pas aux parties sensibles, et chaque écriture est notée dans le journal des actions. Pour le brancher : dis « branche mes agents IA sur le Brain ».",
+        "actions": []
+      },
+      {
+        "id": "cartes-agent-a2a",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Chaque agent a sa carte au format A2A dans 05_registre/cartes/ : ce qu'il sait faire, ce qu'il rend, ses limites et son budget, pour qu'un autre agent sache à qui confier quoi. Le moteur la refait à chaque registre.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.47.0",
     "date": "2026-12-23",
     "resume": "Une seule ligne de ronds sur l'accueil, et trois vues dans le portail du « + » : Ronds, Vignettes, 3D.",

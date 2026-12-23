@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  DOSSIER_MODELES, erreur, dateLocale, slug, existe, lire, ecrire, enTete, avecEnTete, modele, remplir,
+  DOSSIER_MODELES, erreur, dateLocale, heureLocale, slug, existe, lire, ecrire, enTete, avecEnTete, modele, remplir, estSensible,
 } from './base.mjs';
 import { resoudreDomaine, cheminSensible } from './squelette.mjs';
 import { regenererRegistre, trouverAgent, listerAgents } from './registre.mjs';
@@ -169,4 +169,80 @@ export function modelesAgents() {
     const e = enTete(lire(path.join(d, f))).donnees;
     return { id: f.replace(/\.md$/, ''), role: e.role || '', casquette_conseillee: e.casquette_conseillee || '' };
   });
+}
+
+// ---------- Lire et suivre les missions (pour l'assistant et pour les autres agents, via le serveur MCP) ----------
+
+const STATUTS_MISSION = ['en-cours', 'terminee', 'abandonnee'];
+
+/** Toutes les missions des agents, les plus récentes d'abord. Filtre possible par agent et par statut. */
+export function listerMissions(brain, { agent, statut, sensibles = false } = {}) {
+  if (statut && !STATUTS_MISSION.includes(statut)) erreur(`Statut inconnu : ${statut}. Statuts : ${STATUTS_MISSION.join(', ')}.`);
+  const liste = [];
+  for (const a of listerAgents(brain)) {
+    if (agent && a.nom !== slug(agent)) continue;
+    if (!sensibles && estSensible(a.chemin)) continue;
+    const d = path.join(brain, a.chemin, 'missions');
+    if (!existe(d)) continue;
+    for (const m of fs.readdirSync(d, { withFileTypes: true })) {
+      if (!m.isDirectory() || !existe(path.join(d, m.name, 'mission.md'))) continue;
+      const { donnees } = enTete(lire(path.join(d, m.name, 'mission.md')));
+      const s = donnees.statut || 'en-cours';
+      if (statut && s !== statut) continue;
+      liste.push({ id: m.name, titre: donnees.titre || m.name, agent: a.nom, statut: s, cree: donnees.cree || '', terminee: donnees.terminee || '', cout: donnees.cout || '', chemin: `${a.chemin}/missions/${m.name}` });
+    }
+  }
+  return liste.sort((x, y) => String(y.id).localeCompare(String(x.id)));
+}
+
+const CHEMIN_MISSION = /^01_domaines\/[^/]+\/casquettes\/[^/]+\/agents\/[^/]+\/missions\/[^/]+$/;
+function missionVisible(brain, m, sensibles) {
+  // Une mission se nomme par son dossier ou par son chemin dans le Brain, jamais par un chemin qui en sort.
+  if (/(^|[\\/])\.\.([\\/]|$)|^[\\/]|^[a-z]:/i.test(String(m || ''))) erreur('Mission introuvable : donne le nom de son dossier.');
+  const dossier = resoudreMission(brain, m);
+  if (!CHEMIN_MISSION.test(dossier)) erreur('Mission introuvable : donne le nom de son dossier.');
+  if (!sensibles && estSensible(dossier)) erreur('Cette mission est dans une partie sensible du Brain : elle ne se lit pas d\'ici.');
+  return dossier;
+}
+
+/** Le texte de la mission et la liste de ses fichiers de travail. */
+export function lireMission(brain, m, { sensibles = false } = {}) {
+  const dossier = missionVisible(brain, m, sensibles);
+  const travail = path.join(brain, dossier, 'travail');
+  const fichiers = existe(travail) ? fs.readdirSync(travail, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name).sort() : [];
+  const texte = lire(path.join(brain, dossier, 'mission.md'));
+  return { mission: dossier, ...enTete(texte).donnees, texte, travail: fichiers };
+}
+
+/** Ajoute une ligne datée au journal de la mission (« ## Avancement »). Ne réécrit rien d'autre. */
+export function noterMission(brain, m, texte, { qui = 'assistant', sensibles = false } = {}) {
+  const t = String(texte || '').replace(/\r?\n+/g, ' ').trim();
+  if (!t) erreur('Il manque le texte à noter dans la mission.');
+  if (t.length > 1000) erreur('1 000 caractères au plus par note : découpe, ou dépose un fichier de travail.');
+  const dossier = missionVisible(brain, m, sensibles);
+  const f = path.join(brain, dossier, 'mission.md');
+  const { donnees, corps } = enTete(lire(f));
+  if (donnees.statut && donnees.statut !== 'en-cours') erreur('Cette mission est close : on n\'y ajoute plus rien.');
+  const ligne = `- ${dateLocale()} ${heureLocale()} · ${slug(qui)} · ${t}`;
+  const nouveau = /^## Avancement\s*$/m.test(corps)
+    ? corps.replace(/^## Avancement\s*$([\s\S]*?)(?=^## |(?![\s\S]))/m, (bloc) => `${bloc.trimEnd()}\n${ligne}\n\n`)
+    : `${corps.trimEnd()}\n\n## Avancement\n${ligne}\n`;
+  ecrire(f, avecEnTete(donnees, nouveau), { ecraser: true });
+  return { mission: dossier, note: ligne };
+}
+
+const NOM_FICHIER = /^[a-z0-9][a-z0-9-]{0,60}\.(md|txt|csv|json)$/;
+/** Dépose un fichier texte dans le dossier travail/ d'une mission ouverte. N'écrase jamais un fichier existant. */
+export function deposerFichier(brain, m, nom, contenu, { sensibles = false } = {}) {
+  const n = String(nom || '').toLowerCase();
+  if (!NOM_FICHIER.test(n)) erreur('Nom de fichier refusé : lettres minuscules, chiffres et tirets, puis .md, .txt, .csv ou .json (par exemple « prospects.csv »).');
+  if (typeof contenu !== 'string') erreur('Le contenu doit être du texte.');
+  if (Buffer.byteLength(contenu) > 512 * 1024) erreur('512 Ko au plus par fichier.');
+  const dossier = missionVisible(brain, m, sensibles);
+  const { donnees } = enTete(lire(path.join(brain, dossier, 'mission.md')));
+  if (donnees.statut && donnees.statut !== 'en-cours') erreur('Cette mission est close : on n\'y dépose plus rien.');
+  const f = path.join(brain, dossier, 'travail', n);
+  if (existe(f)) erreur(`« ${n} » existe déjà dans cette mission : choisis un autre nom (par exemple avec -v2).`);
+  ecrire(f, contenu);
+  return { mission: dossier, fichier: `${dossier}/travail/${n}`, octets: Buffer.byteLength(contenu) };
 }

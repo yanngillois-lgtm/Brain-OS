@@ -13,7 +13,7 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   casquette creer --id marketing [--domaine …]
   projet creer --nom "…" [--domaine …] [--modele lancer-offre]
   agent creer --nom … --casquette … --role "…" [--declencheurs "a, b"] [--modele recherche] [--temporaire] [--agit --accord]
-  agent lister | agent modeles | agent archiver --nom …
+  agent lister | agent modeles | agent archiver --nom … | agent carte <nom>   (la carte d'agent au format A2A, refaite à chaque registre dans 05_registre/cartes/)
   mission creer --agent … --titre "…" [--avec a,b] | mission terminer --mission … [--cout 0.12]
   exemple garder --mission … --pourquoi "…"
   consentement <partie> <oui|non|plus-tard> [--parler librement|sur-demande]
@@ -82,6 +82,7 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   croissance studio clips <entreprise> <média> [--chercher] | clip <entreprise> <clip> | miniature <entreprise> <média> --texte "…" [--t 12] [--variantes] | attacher <entreprise> <montage> <contenu>
   desinstaller inventaire | demander --mode 1|2|3 --phrase "…" | annuler | confirmer
   demarrage [etat] | installer [--sans-ouvrir] [--port 4173] | retirer | lancer | arreter   (l'interface se lance toute seule à l'ouverture de session)
+  mcp [servir] | installer | retirer | etat   (le serveur MCP du Brain, local : les agents IA lisent le Brain et y mènent leurs missions, sans réseau)
   diagnostic | interface [--port 4173] | version
 
 Ajoute --brain <dossier> si tu n'es pas dans le dossier du Brain.`;
@@ -119,6 +120,14 @@ async function principal() {
     return dire(restaurer({ depuis: opt.depuis, vers: opt.vers }));
   }
 
+  if (cmd === 'mcp' && (!sous || sous === 'servir')) {
+    // Le serveur MCP parle par l'entrée et la sortie : rien d'autre ne doit y être écrit. Sans Brain, il répond par des erreurs claires.
+    let ici = null;
+    try { ici = trouverBrain(opt.brain !== true ? opt.brain : undefined); } catch { ici = null; }
+    const { servir } = await import('./lib/mcp.mjs');
+    await servir(ici);
+    return undefined;
+  }
   const brain = trouverBrain(opt.brain !== true ? opt.brain : undefined);
   const S = () => import('./lib/squelette.mjs');
   const R = () => import('./lib/registre.mjs');
@@ -146,7 +155,14 @@ async function principal() {
       if (sous === 'archiver') return dire(a.archiverAgent(brain, { nom: opt.nom || reste[0] }));
       if (sous === 'modeles') return dire(a.modelesAgents());
       if (sous === 'lister') return dire((await R()).listerAgents(brain));
-      erreur('Commandes : agent creer | lister | modeles | archiver');
+      if (sous === 'carte') {
+        const ag = (await R()).trouverAgent(brain, String(opt.nom || reste[0] || ''));
+        if (!ag) erreur(`Agent introuvable : ${opt.nom || reste[0] || '(aucun nom)'}`);
+        const carte = (await import('./lib/cartes.mjs')).carteAgent(brain, ag);
+        if (!carte) erreur('Cet agent est dans une partie sensible du Brain : il n\'a pas de carte, il ne sort pas du Brain.');
+        return dire(carte);
+      }
+      erreur('Commandes : agent creer | lister | modeles | archiver | carte <nom>');
       break;
     }
     case 'mission': {
@@ -701,6 +717,14 @@ async function principal() {
         return undefined;
       }
       erreur('Commandes : demarrage [etat] | installer [--sans-ouvrir] [--port 4173] | retirer | lancer [--sans-ouvrir] | arreter');
+      break;
+    }
+    case 'mcp': {
+      const m = await import('./lib/mcp.mjs');
+      if (sous === 'installer') return dire(m.installer(brain));
+      if (sous === 'retirer') return dire(m.retirer(brain));
+      if (sous === 'etat') return dire(m.etatMcp(brain));
+      erreur('Commandes : mcp [servir] | installer | retirer | etat');
       break;
     }
     case 'interface': {

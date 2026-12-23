@@ -87,6 +87,8 @@ export function classer(outil, entree = {}) {
   if (!/^mcp__/.test(outil)) return null;
   const { serveur, nom } = nomCourt(outil);
   if (HORS_CHAMP.test(serveur)) return null;
+  // Le serveur MCP du Brain n'agit que dans le Brain (jamais envoyer, publier, payer, supprimer) et note lui-même ses écritures.
+  if (/^brain$/i.test(serveur)) return null;
   const m = mots(nom);
   let action = null;
   for (const mot of m) { if (PAR_VERBE.has(mot)) { action = PAR_VERBE.get(mot); break; } }
@@ -243,6 +245,15 @@ export function verifierAction(brain, id, statut) {
   if (!a) erreur(`Aucune action ne porte le numéro ${id}.`);
   ecrireJournal(brain, { t: 'fin', id, quand: new Date().toISOString(), statut, note: 'vérifié par la personne' });
   return { id, statut };
+}
+
+/** Note dans le journal une écriture faite dans le Brain par un agent (serveur MCP du Brain). Elle est faite, pas demandée. */
+export function noterInterne(brain, { outil, cible = '', origine: qui = 'agent' }) {
+  const id = `x-${Date.now().toString(36)}${crypto.randomBytes(2).toString('hex')}`;
+  const quand = new Date().toISOString();
+  ecrireJournal(brain, { t: 'debut', id, quand, date: dateLocale(), outil: String(outil).slice(0, 80), action: 'modifier', cible: String(cible).slice(0, 160), decision: 'interne', par: 'serveur-mcp', origine: String(qui).slice(0, 60), statut: 'en-cours', empreinte: '', appel: '' });
+  ecrireJournal(brain, { t: 'fin', id, quand, statut: 'fait' });
+  return id;
 }
 
 // ---------- La décision ----------

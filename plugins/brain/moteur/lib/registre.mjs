@@ -2,6 +2,7 @@
 // Le registre est la carte du Brain : l'assistant lit un seul fichier au lieu de fouiller les dossiers.
 import fs from 'node:fs';
 import path from 'node:path';
+import { ecrireCartes } from './cartes.mjs';
 import { config, dateLocale, ecrire, enTete, existe, lire, lireJson, parcourir, versionMoteur } from './base.mjs';
 
 function dossiers(d) {
@@ -137,7 +138,9 @@ export function regenererRegistre(brain) {
     '',
   ];
   ecrire(path.join(brain, '00_systeme/brain.md'), lignes.join('\n'), { ecraser: true });
-  return { domaines: domaines.length, casquettes: casquettes.length, agents: agents.length, projets: projets.length, skills: skills.length, outils: outils.length };
+  // Les cartes d'agent (format A2A), pour qu'un autre agent sache qui fait quoi.
+  const cartes = ecrireCartes(brain, agents);
+  return { cartes, domaines: domaines.length, casquettes: casquettes.length, agents: agents.length, projets: projets.length, skills: skills.length, outils: outils.length };
 }
 
 // --- Index de dossier ---------------------------------------------------------------------
@@ -167,6 +170,7 @@ const ROLES = [
   [/^04_espace-de-travail$/, 'Le travail en cours : ce qui arrive, ce qui se fait, ce qui s\'est dit.', 'boîte de réception, journal, missions en cours, notifications', 'ce qui doit durer (→ domaines ou partage)'],
   [/^04_espace-de-travail\/boite-de-reception$/, 'Les dépôts bruts du dirigeant, non triés.', 'tout ce qui arrive, tel quel', 'ce qui est déjà trié'],
   [/^04_espace-de-travail\/journal$/, 'Le journal : un fichier par session de travail.', 'un fichier par session', 'les décisions durables seules (elles vont aussi dans `decisions.md`)'],
+  [/^05_registre\/cartes$/, 'Les cartes d\'agent au format A2A, écrites par le moteur : ce que chaque agent sait faire, pour les autres agents.', 'un fichier `.json` par agent, rien à la main', 'les agents des parties sensibles'],
   [/^05_registre$/, 'La carte du Brain, écrite par le moteur : domaines, casquettes, agents, skills, outils.', 'rien à la main', 'des notes'],
   [/^archives$/, 'Ce qui est terminé ou mis de côté, toujours récupérable.', 'des dossiers datés', 'du travail en cours'],
 ];

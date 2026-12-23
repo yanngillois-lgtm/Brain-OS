@@ -71,6 +71,17 @@
       "essayer": "qu'est-ce qui traîne ?"
     },
     {
+      "nom": "agents-ia",
+      "titre": "Agents IA",
+      "plugin": "brain",
+      "pack": "essentiel",
+      "categorie": "organiser",
+      "type": "outil",
+      "resume": "Branche le Brain aux agents IA autonomes — le serveur MCP local du Brain (les agents lisent les agents, missions, tâches et idées, et mènent leurs missions dedans) et les cartes d'agent au format A2A.",
+      "quand": "À utiliser pour « branche mes agents IA sur le Brain », « installe le serveur MCP du Brain », « qu'est-ce qu'un agent peut faire dans mon Brain ? », « montre la carte de l'agent… », « débranche le serveur MCP ».",
+      "essayer": "branche mes agents IA sur le Brain"
+    },
+    {
       "nom": "atelier-agents",
       "titre": "Atelier des agents",
       "plugin": "brain",
