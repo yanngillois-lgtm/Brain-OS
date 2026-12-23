@@ -31,6 +31,8 @@ const evenementsGoogle = {
   principal: [
     { id: 'e1', iCalUID: 'u1', summary: 'Appel découverte', start: { dateTime: a('10:30') }, end: { dateTime: a('11:15') }, hangoutLink: 'https://meet.google.com/abc', attendees: [{ email: 'yann@exemple.fr', self: true, responseStatus: 'accepted' }, { email: 'x@morel.fr' }], organizer: { email: 'x@morel.fr' } },
     { id: 'e2', iCalUID: 'u2', summary: 'Point équipe', start: { dateTime: a('11:00') }, end: { dateTime: a('11:30') }, organizer: { self: true } },
+    // Un anniversaire de contact Google (type « birthday »), dans 10 jours.
+    { id: 'b1', iCalUID: 'b1', eventType: 'birthday', summary: 'Anniversaire de Claire', start: { date: new Date(Date.now() + 10 * 86400000).toLocaleDateString('sv-SE') }, end: { date: new Date(Date.now() + 11 * 86400000).toLocaleDateString('sv-SE') }, transparency: 'transparent', birthdayProperties: { type: 'birthday', contact: 'people/c42' } },
     { id: 'e3', iCalUID: 'u3', summary: 'Congés de Léa', start: { date: jour }, end: { date: new Date(Date.now() + 86400000).toLocaleDateString('sv-SE') }, transparency: 'transparent' },
   ],
   equipe: [{ id: 'f1', iCalUID: 'u2', summary: 'Point équipe', start: { dateTime: a('11:00') }, end: { dateTime: a('11:30') } },
@@ -157,6 +159,13 @@ test('agenda : synchronisation, doublon par identifiant, chevauchement signalé,
   assert.equal(ag.conflits(ag.evenements({ du: jour })).length, 0);
   await ag.creerEvenement('yann@exemple.fr', 'principal', { titre: 'Atelier IA', debut: a('17:00'), fin: a('18:00') });
   assert.ok(ag.evenements({ du: jour }).some((e) => e.titre === 'Atelier IA'));
+});
+
+test('agenda : les anniversaires des contacts sont recopiés avec l\'agenda, en lecture seule', () => {
+  const { liste, releve_le } = ag.anniversairesCopies();
+  assert.deepEqual(liste.map((x) => [x.nom, x.contact]), [['Claire', 'people/c42']], 'seuls les événements « birthday », pas les rendez-vous');
+  assert.ok(releve_le);
+  assert.ok(!vus.some((v) => /^(POST|PATCH|DELETE) .*b1/.test(v)), 'rien n\'est écrit dans Google');
 });
 
 test('agenda : une visio Zoom écrite dans la description est reconnue à la synchronisation', () => {

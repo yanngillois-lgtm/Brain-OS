@@ -1145,3 +1145,23 @@ button.plan-case[aria-pressed="true"] { outline: 2px solid var(--texte); outline
 .reunion-ligne > .reunion-suivi, .suivi-corps > * { min-width: 0; }
 .suivi-corps .sous-onglets { flex-wrap: wrap; max-width: 100%; }
 @media (max-width: 520px) { .suivi-corps { padding: 10px; } .suivi-corps .sous-onglets button { padding-inline: 10px; } }
+
+/* ---------- Les anniversaires (univers Planning) ---------- */
+.anniv-ligne { display: flex; align-items: flex-start; gap: 14px; padding: 12px 0; border-top: 1px solid var(--trait); }
+.anniv-ligne:first-child { border-top: 0; }
+.anniv-ligne .corps { flex: 1 1 auto; min-width: 0; display: grid; gap: 3px; }
+.anniv-ligne .titre { font-weight: 700; overflow-wrap: anywhere; }
+.anniv-ligne .titre .etiquette { margin-left: 8px; vertical-align: middle; }
+.anniv-date { flex: none; width: 52px; height: 56px; display: grid; place-content: center; text-align: center; border-radius: 14px; background: var(--carte-haut); border: 1px solid var(--trait); line-height: 1.1; }
+.anniv-date strong { font-size: 20px; }
+.anniv-date span { font-size: 12px; color: var(--doux); text-transform: uppercase; letter-spacing: 0.04em; }
+.anniv-ligne.aujourdhui .anniv-date { background: linear-gradient(135deg, var(--debut), var(--fin)); color: #fff; border-color: transparent; }
+.anniv-ligne.aujourdhui .anniv-date span { color: #fff; }
+.anniv-quand { flex: none; font-size: 13px; font-weight: 700; color: var(--doux); padding-top: 2px; }
+.anniv-ligne.proche .anniv-quand, .anniv-ligne.aujourdhui .anniv-quand { color: var(--texte); }
+.anniv-annee > summary { cursor: pointer; color: var(--milieu); font-size: 13px; font-weight: 700; width: fit-content; }
+.anniv-annee-corps { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.anniv-annee-corps label { font-size: 13px; font-weight: 700; }
+.anniv-annee-corps .champ { width: 120px; }
+.anniv-annee-corps p { flex: 1 1 100%; margin: 0; }
+@media (max-width: 520px) { .anniv-ligne { flex-wrap: wrap; row-gap: 4px; } .anniv-ligne .corps { flex-basis: calc(100% - 66px); } .anniv-quand { order: 3; flex-basis: 100%; padding: 0 0 0 66px; } }

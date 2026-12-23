@@ -25,6 +25,7 @@
     maj: 'M12 4v11 M7 11l5 5 5-5 M5 20h14',
     webinaire: 'M3 4h18v12H3z M10 7.5l5 2.5-5 2.5z M8 20h8 M12 16v4',
     visio: 'M3 7h12v10H3z M15 10.5l6-3.5v10l-6-3.5',
+    gateau: 'M4 21h16 M5 21v-8h14v8 M5 16c2 1.5 4 1.5 7 0s5-1.5 7 0 M12 13V9 M12 6.5c-.8-.8-.8-2 0-3.5.8 1.5.8 2.7 0 3.5z',
     agenda: 'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5 M8 14h3 M13 14h3 M8 17h3',
     strategie: 'M3 4v16h18 M7 7h6 M10 11h8 M7 15h5 M15 15h4',
     mail: 'M3 6h18v12H3z M3 7l9 6 9-6',
@@ -162,7 +163,7 @@
   // ---------- L'état ----------
   const etat = { onglet: 'aujourdhui', agendaDu: '', vueMails: '', compteMails: '', rechercheMails: '', mailOuvert: null, packNeuf: '', general: null, session: '', fil: [], sousIdees: 'idees', vue: '', question: '', moisVue: null, registre: null, agendaVue: garde.lire('agenda-vue', 'semaine') === 'mois' ? 'mois' : 'semaine', agendaMois: '', agendaJour: '' };
   const ONGLETS = [
-    ['aujourdhui', 'Aujourd\'hui', 'accueil'], ['agenda', 'Agenda', 'agenda'], ['reunions', 'Réunions', 'visio'], ['strategie', 'Planning stratégique', 'strategie'], ['contacts', 'Contacts', 'contacts'], ['webinaires', 'Webinaires', 'webinaire'], ['mails', 'Mails', 'mail'], ['dirigeant', 'Dirigeant', 'dirigeant'], ['parler', 'Parler', 'micro'], ['idees', 'Idées', 'idee'], ['taches', 'Tâches', 'tache'], ['croissance', 'Croissance', 'croissance'], ['mediatheque', 'Médiathèque', 'image'],
+    ['aujourdhui', 'Aujourd\'hui', 'accueil'], ['agenda', 'Agenda', 'agenda'], ['reunions', 'Réunions', 'visio'], ['anniversaires', 'Anniversaires', 'gateau'], ['strategie', 'Planning stratégique', 'strategie'], ['contacts', 'Contacts', 'contacts'], ['webinaires', 'Webinaires', 'webinaire'], ['mails', 'Mails', 'mail'], ['dirigeant', 'Dirigeant', 'dirigeant'], ['parler', 'Parler', 'micro'], ['idees', 'Idées', 'idee'], ['taches', 'Tâches', 'tache'], ['croissance', 'Croissance', 'croissance'], ['mediatheque', 'Médiathèque', 'image'],
     ['vues', 'Vues', 'vues'], ['equipe', 'Équipe', 'equipe'], ['routines', 'Routines', 'routine'], ['outils', 'Outils', 'outil'], ['confiance', 'Confiance', 'bouclier'], ['packs', 'Packs', 'paquet'], ['h24', '24 h sur 24', 'serveur'], ['maj', 'Mises à jour', 'maj'], ['reglages', 'Réglages', 'reglage'],
     ['projets', 'Projets', 'dossier'], ['life', 'Life', 'coeur'], ['skools', 'Skools', 'ecole'], ['coaching', 'Coaching', 'boussole'],
     ['competences', 'Compétences', 'livres'], ['missions', 'Missions', 'mission'],
@@ -180,7 +181,7 @@
     ['clients', 'Clients', ['contacts']],
     ['skools', 'Skools', ['skools']],
     ['ideas', 'Ideas', ['idees']],
-    ['planning', 'Planning', ['agenda', 'reunions', 'strategie']],
+    ['planning', 'Planning', ['agenda', 'reunions', 'anniversaires', 'strategie']],
     ['coaching', 'Coaching', ['coaching']],
     ['assistant', 'Bras droit', ['competences', 'missions']],
     ['systeme', 'Système', ['packs', 'h24', 'maj', 'reglages']],

@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.45.0",
+    "date": "2026-12-23",
+    "resume": "Une vue « Anniversaires » dans le Planning : ceux de tes contacts Google, par prochaine date.",
+    "elements": [
+      {
+        "id": "vue-anniversaires",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Dans l'univers Planning, la vue « Anniversaires » montre les anniversaires que Google Agenda connaît (tes contacts Google qui ont une date d'anniversaire), sur les 12 prochains mois, triés par prochaine date : aujourd'hui, cette semaine, ce mois-ci, plus tard. Google ne donne pas l'année de naissance : tu peux la noter toi-même pour voir l'âge. Lecture seule, avec la permission que tu as déjà donnée.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.44.0",
     "date": "2026-12-23",
     "resume": "Le suivi de tes rendez-vous, façon CRM : contact, statut, notes, résultat et prochaine étape.",

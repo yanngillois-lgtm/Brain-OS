@@ -22,6 +22,7 @@ import {
 import { ajouter, budget, lister, modifier, tables } from '../lib/donnees.mjs';
 import { RACINE_PLANNING, ecrirePlannings, lirePlannings } from './routes/planning.mjs';
 import { RACINE_REUNIONS, ecrireReunions, lireReunions } from './routes/reunions.mjs';
+import { RACINE_ANNIVERSAIRES, ecrireAnniversaires, lireAnniversaires } from './routes/anniversaires.mjs';
 import { DEPOT_PIECE, TAILLE_DEPOT, deposerPiece, RACINE_IDEES, ecrireIdees, lireIdees, resumeIdees } from './routes/idees.mjs';
 import { RACINE_CERVEAU, ecrireCerveau, lireCerveau } from './routes/cerveau.mjs';
 import { RACINE_COMPETENCES, ecrireCompetences, lireCompetences } from './routes/competences.mjs';
@@ -72,7 +73,7 @@ import { MODELES as MODELES_MINIATURE, creerMiniature, variantes as variantesMin
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ICI, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
-const FICHIERS = new Set(['/index.html', '/style.css', '/cerveau.css', '/portail.css', '/competences.css', '/medias.css', '/idees.js', '/medias.js', '/planning.js', '/reunions.js', '/cerveau.js', '/cerveau-scene.js', '/portail.js', '/competences.js', '/vendor/three.min.js', '/app.js', '/icone.svg', '/polices/plus-jakarta-sans.woff2']);
+const FICHIERS = new Set(['/index.html', '/style.css', '/cerveau.css', '/portail.css', '/competences.css', '/medias.css', '/idees.js', '/medias.js', '/planning.js', '/reunions.js', '/anniversaires.js', '/cerveau.js', '/cerveau-scene.js', '/portail.js', '/competences.js', '/vendor/three.min.js', '/app.js', '/icone.svg', '/polices/plus-jakarta-sans.woff2']);
 const COULEUR = /^#[0-9a-fA-F]{6}$/;
 
 const { opt } = lireArgs(process.argv.slice(2));
@@ -424,6 +425,7 @@ async function api(req, res, url) {
   if (req.method === 'GET') {
     if (chemin === '/api/etat') return repondre(res, 200, etatGeneral());
     if (chemin.startsWith(RACINE_IDEES)) { const r = lireIdees(brain, chemin, url.searchParams); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
+    if (chemin.startsWith(RACINE_ANNIVERSAIRES)) { const r = lireAnniversaires(brain, chemin, url.searchParams); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
     if (chemin.startsWith(RACINE_REUNIONS)) { const r = lireReunions(brain, chemin, url.searchParams); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
     if (chemin.startsWith(RACINE_PLANNING)) { const r = lirePlannings(brain, chemin, url.searchParams); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
     if (chemin.startsWith(RACINE_CERVEAU)) { const r = lireCerveau(brain, chemin, url.searchParams); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
@@ -583,6 +585,7 @@ async function api(req, res, url) {
   }
   const corps = await lireJsonCorps(req);
   if (chemin.startsWith(RACINE_IDEES)) { const r = await ecrireIdees(brain, chemin, corps); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
+  if (chemin.startsWith(RACINE_ANNIVERSAIRES)) { const r = ecrireAnniversaires(brain, chemin, corps); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
   if (chemin.startsWith(RACINE_REUNIONS)) { const r = ecrireReunions(brain, chemin, corps); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
   if (chemin.startsWith(RACINE_PLANNING)) { const r = await ecrirePlannings(brain, chemin, corps); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
   if (chemin.startsWith(RACINE_CERVEAU)) { const r = ecrireCerveau(brain, chemin, corps); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }

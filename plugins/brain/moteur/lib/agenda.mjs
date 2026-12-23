@@ -13,6 +13,7 @@ import { dossierPrive, erreur, lireJson } from './base.mjs';
 import { URLS, appelGoogle, cleCompte, ecrirePrive, listerComptes, sert } from './google.mjs';
 import { evenementsCockpits } from './cockpits.mjs';
 import { trouverVisio } from './reunions.mjs';
+import { extraireAnniversaires } from './anniversaires.mjs';
 
 const fichier = (email) => path.join(dossierPrive(), 'agenda', `${cleCompte(email)}.json`);
 // 30 jours en arrière : assez pour revoir les réunions du mois passé (espace Réunions) sans rappeler Google.
@@ -83,9 +84,33 @@ export async function synchroniserAgenda(email, { maintenant = new Date() } = {}
       p = r.nextPageToken;
     } while (p);
   }
+  // Les anniversaires des contacts Google, sur 12 mois, dans l'agenda principal (lecture seule, permission déjà donnée).
+  // Si cette lecture échoue, on garde l'ancienne copie.
+  let anniversaires = ancien.anniversaires || [];
+  let anniversairesLe = ancien.anniversaires_le || '';
+  const principal = calendriers.find((c) => c.principal);
+  // Une fois par jour suffit : les anniversaires bougent peu.
+  const frais = anniversairesLe && Date.now() - new Date(anniversairesLe).getTime() < 20 * 3600000;
+  if (principal && !frais) {
+    try {
+      const items = [];
+      const deb = new Date(maintenant); deb.setHours(0, 0, 0, 0);
+      const an = new Date(deb); an.setDate(an.getDate() + 366);
+      let p;
+      do {
+        const r = await appelGoogle(email, 'GET', `${URLS.agenda}/calendars/${encodeURIComponent(principal.id)}/events`, {
+          params: { timeMin: deb.toISOString(), timeMax: an.toISOString(), eventTypes: 'birthday', singleEvents: 'true', orderBy: 'startTime', maxResults: 250, pageToken: p },
+        });
+        items.push(...(r.items || []));
+        p = r.nextPageToken;
+      } while (p && items.length < 5000);
+      anniversaires = extraireAnniversaires(items);
+      anniversairesLe = new Date().toISOString();
+    } catch { /* on garde la copie d'avant */ }
+  }
   enDirect.clear();
-  ecrirePrive(fichier(email), { email, calendriers, choix, evenements, fenetre: { debut: debut.toISOString(), fin: fin.toISOString() }, derniere: new Date().toISOString() });
-  return { email, calendriers: calendriers.length, suivis: calendriers.filter((c) => c.suivi).length, evenements: evenements.length };
+  ecrirePrive(fichier(email), { email, calendriers, choix, evenements, anniversaires, anniversaires_le: anniversairesLe, fenetre: { debut: debut.toISOString(), fin: fin.toISOString() }, derniere: new Date().toISOString() });
+  return { email, calendriers: calendriers.length, suivis: calendriers.filter((c) => c.suivi).length, evenements: evenements.length, anniversaires: anniversaires.length };
 }
 
 export async function synchroniserTousLesAgendas() {
@@ -112,6 +137,18 @@ export function etatAgendas() {
     const d = lireJson(fichier(c.email), null);
     return { email: c.email, domaine: c.domaine || '', statut: c.statut || 'ok', derniere: (d && d.derniere) || '', calendriers: (d && d.calendriers) || [] };
   });
+}
+
+/** Les anniversaires recopiés de tous les comptes reliés, et la date de la copie la plus ancienne. */
+export function anniversairesCopies() {
+  const liste = []; const dates = [];
+  for (const c of listerComptes().filter((x) => sert(x, 'agenda'))) {
+    const d = lireJson(fichier(c.email), null);
+    if (!d) continue;
+    liste.push(...(d.anniversaires || []));
+    if (d.anniversaires_le) dates.push(d.anniversaires_le);
+  }
+  return { liste, releve_le: dates.sort()[0] || '' };
 }
 
 /** Les rendez-vous de tous les comptes entre deux instants, triés, sans doublon d'identifiant. */

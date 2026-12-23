@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 1.45.0 — 23 décembre 2026
+
+Une vue « Anniversaires » dans l'univers Planning.
+
+- **Où** : dans l'univers Planning, entre « Réunions » et « Planning stratégique » (on peut la renommer ou la masquer dans Réglages › Apparence).
+- **Quoi** : les anniversaires que Google Agenda montre, c'est-à-dire ceux de tes contacts Google qui ont une date d'anniversaire (et les anniversaires de mariage ou autres dates notées sur un contact). Les 12 prochains mois, triés par prochaine date et groupés : aujourd'hui, cette semaine, ce mois-ci, plus tard. Un résumé (aujourd'hui, 7 jours, 30 jours, en tout) et une recherche par nom.
+- **L'âge** : Google Agenda ne donne pas l'année de naissance. Tu peux la noter toi-même (« Noter l'année de naissance ») : l'âge s'affiche alors, et l'année reste dans ton Brain (tableau `anniversaires`). Rien ne s'invente.
+- **Sans nouvelle permission** : la lecture se fait avec l'accès à l'agenda déjà donné, une fois par jour, au moment de la mise à jour de l'agenda. La copie reste sur cet ordinateur, dans le dossier privé, à côté de celle de l'agenda : aucun appel à Google à l'affichage, rien n'est créé, changé ni envoyé dans Google.
+
 ## 1.44.0 — 23 décembre 2026
 
 Le suivi des rendez-vous, façon CRM, dans l'espace « Réunions ».
