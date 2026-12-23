@@ -65,6 +65,7 @@ export function creerAgent(brain, o) {
       + `3. \`${base}/memoire.md\` : ce qui marche, ce qu'il faut éviter.\n`
       + `4. \`${base}/exemples.md\` : relis la mission réussie la plus proche de la demande.\n\n`
       + `Range ton travail dans une mission : \`node 00_systeme/moteur/brain.mjs mission creer --agent ${nom} --titre "…"\`, puis écris dans son dossier \`travail/\`.\n`
+      + 'Plusieurs étapes : pose le plan (`mission plan`), fais avancer chaque étape (`mission etape`), vérifie avec une preuve (`mission verifier`), puis clos avec `mission terminer` : le rapport dit ce qui est fait, ce qui ne l\'est pas, ce que le dirigeant doit décider, et le coût.\n'
       + 'Tu ne publies, n\'envoies, ne paies et ne supprimes rien sans l\'accord du dirigeant.\n');
   }
   regenererRegistre(brain);
@@ -196,7 +197,7 @@ export function listerMissions(brain, { agent, statut, sensibles = false } = {})
 }
 
 const CHEMIN_MISSION = /^01_domaines\/[^/]+\/casquettes\/[^/]+\/agents\/[^/]+\/missions\/[^/]+$/;
-function missionVisible(brain, m, sensibles) {
+export function missionVisible(brain, m, sensibles = false) {
   // Une mission se nomme par son dossier ou par son chemin dans le Brain, jamais par un chemin qui en sort.
   if (/(^|[\\/])\.\.([\\/]|$)|^[\\/]|^[a-z]:/i.test(String(m || ''))) erreur('Mission introuvable : donne le nom de son dossier.');
   const dossier = resoudreMission(brain, m);

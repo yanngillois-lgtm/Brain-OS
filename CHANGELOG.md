@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 1.49.0 — 23 décembre 2026
+
+Agents IA autonomes, deuxième lot : les missions de bout en bout.
+
+- **Le plan** : `brain.mjs mission plan --etapes @etapes.json --critere "…"` pose les étapes d'une mission ouverte (20 au plus) : un titre, l'outil ou le skill prévu, la façon de vérifier. Il est rangé dans `plan.json` à côté de `mission.md`, et recopié, coché, dans la section « Plan » de la fiche. Un plan pas encore commencé se remplace ; un plan commencé reçoit des étapes (`mission etape-ajouter`).
+- **Les étapes suivies** : `mission etape --etape e1 --statut en-cours|fait|echec|saute --resultat "…" --cout 0.05`. Le résultat (ou la raison d'un saut) est obligatoire, le coût s'additionne, chaque pas est noté dans l'avancement. Une étape faite ou sautée ne bouge plus ; une étape en échec peut repartir.
+- **La vérification** : `mission verifier [--etape e1] --ok oui|non --preuve "…"`. Une étape faite se vérifie avec ce qu'on a regardé ; une vérification ratée la remet en échec. Toute la mission se vérifie contre son critère quand plus rien n'est à faire ni en cours. Un changement du plan remet la vérification finale à zéro.
+- **Le rapport final** : `mission rapport` à tout moment, et `mission terminer [--decisions "a|b"] [--cout …]` l'écrit dans la fiche : ce qui est fait (vérifié ou non), ce qui ne l'est pas, ce que tu dois décider, la vérification, le coût total (étapes et hors étapes). Avec un plan, « terminée » exige toutes les étapes faites ou sautées et le résultat vérifié ; sinon `--abandonnee`. Une mission sans plan se clôt comme avant.
+- **Pour les agents IA** : le serveur MCP du Brain gagne `planifier_mission`, `ajouter_etape`, `avancer_etape`, `verifier_mission` et `rapport_mission` ; `terminer_mission` écrit le rapport et prend les décisions à prendre ; `lire_mission` rend le plan. Les skills `atelier-agents`, `jarvis` et `agents-ia` et la fiche que Claude Code lance pour chaque agent expliquent la marche à suivre.
+- Non fait dans ce lot : l'interface ne montre pas encore le plan d'une mission d'agent (il est dans la fiche) ; la file d'approbation, les budgets par agent, le journal par agent et les packs d'agents viennent ensuite.
+
 ## 1.48.0 — 23 décembre 2026
 
 Le Brain prêt pour les agents IA autonomes, premier lot : il leur ouvre une porte, sur ton ordinateur seulement.

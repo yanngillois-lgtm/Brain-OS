@@ -23,10 +23,10 @@ Suis les 8 étapes de `00_systeme/orchestrateur.md` :
 2. Domaine : celui qu'elle nomme, sinon le domaine par défaut (`00_systeme/brain.md`). S'il a son cockpit (`brain cockpits lister`), le travail courant de cette entreprise se fait là-bas : lis son état ou déposes-y une tâche (skill `cockpit-entreprise`), sans refaire ici ce que le cockpit fait. Les niveaux sont dans `00_systeme/niveaux-orchestration.md`.
 3. Regarde `00_systeme/routage.md` : si une phrase type correspond, utilise ce skill.
 4. Sinon cherche l'agent dans `05_registre/agents.md`, par les mots-déclencheurs. **Un seul fichier à lire. Ne fouille pas les dossiers.**
-5. Un agent convient : lance-le (c'est un sous-agent de Claude Code, il porte le même nom) avec une mission : `brain mission creer --agent <nom> --titre "…"`.
+5. Un agent convient : lance-le (c'est un sous-agent de Claude Code, il porte le même nom) avec une mission : `brain mission creer --agent <nom> --titre "…"`, et son plan s'il y a plusieurs étapes (`brain mission plan`, skill `atelier-agents`).
 6. Aucun ne convient : si la demande va revenir, crée l'agent avec le skill `atelier-agents` ; sinon fais le travail toi-même sous la casquette concernée (lis son `role.md`).
-7. Vérifie le résultat avant de le rendre.
-8. Range ce qui doit durer, puis termine la mission : `brain mission terminer --mission <chemin>`.
+7. Vérifie le résultat avant de le rendre (`brain mission verifier`, avec ce que tu as regardé).
+8. Range ce qui doit durer, puis termine la mission : `brain mission terminer --mission <chemin> [--decisions "…"]`, et montre le rapport (fait, pas fait, à décider, coût).
 
 ## Pendant toute la conversation
 

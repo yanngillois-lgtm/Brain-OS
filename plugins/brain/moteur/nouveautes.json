@@ -1,5 +1,26 @@
 [
   {
+    "version": "1.49.0",
+    "date": "2026-12-23",
+    "resume": "Les missions de bout en bout : un plan, des étapes suivies, une vérification avec preuve, et un rapport final (fait, pas fait, à décider, coût).",
+    "elements": [
+      {
+        "id": "missions-plan-etapes",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Une mission d'agent peut avoir un plan : les étapes dans l'ordre, l'outil prévu pour chacune, la façon de vérifier qu'elle est réussie, et le critère de réussite de la mission. Chaque étape avance (en cours, faite, en échec, sautée avec sa raison) avec son résultat et son coût ; le plan se coche tout seul dans la fiche de la mission.",
+        "actions": []
+      },
+      {
+        "id": "missions-verification-rapport",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Une étape faite se vérifie avec une preuve, puis toute la mission contre son critère. En fin de mission, le rapport dit ce qui est fait, ce qui ne l'est pas, ce que tu dois décider, et le coût total. Une mission ne se dit « terminée » que si tout est fait ou sauté et vérifié ; sinon elle est « abandonnée », et le rapport dit ce qui manque. Les agents IA branchés au serveur MCP du Brain s'en servent aussi.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.48.0",
     "date": "2026-12-23",
     "resume": "Ton Brain s'ouvre aux agents IA autonomes : un serveur MCP local et une carte d'agent (format A2A) pour chacun de tes agents.",

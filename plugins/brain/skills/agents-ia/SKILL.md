@@ -33,10 +33,12 @@ Un agent IA autonome reçoit une mission, choisit ses outils, les utilise, véri
 | `lister_agents`, `lire_carte_agent` | trouver l'agent qui convient, lire sa carte |
 | `lister_missions`, `lire_mission` | voir les missions, leur avancement et leurs fichiers |
 | `lister_tableau`, `lister_process`, `lire_journal_actions` | lire les tâches, idées, contenus, process et actions |
-| `creer_mission`, `noter_mission`, `deposer_fichier`, `terminer_mission` | mener une mission de bout en bout |
+| `creer_mission`, `planifier_mission`, `ajouter_etape` | ouvrir une mission et poser son plan : étapes, outil prévu, façon de vérifier, critère de réussite |
+| `avancer_etape`, `noter_mission`, `deposer_fichier` | faire avancer chaque étape (résultat, coût), noter, déposer ses fichiers |
+| `verifier_mission`, `rapport_mission`, `terminer_mission` | vérifier avec une preuve, voir le rapport, clore : fait, pas fait, à décider, coût |
 | `ajouter_ligne` | ajouter une tâche ou une idée |
 
-Une mission close ne bouge plus. Un fichier déposé n'en écrase jamais un autre.
+Une mission avec un plan ne se dit « terminée » que si toutes ses étapes sont faites ou sautées et que le résultat a été vérifié ; sinon l'agent la clôt « abandonnée » et le rapport dit ce qui manque. Une mission close ne bouge plus. Un fichier déposé n'en écrase jamais un autre.
 
 ## Montrer une carte
 

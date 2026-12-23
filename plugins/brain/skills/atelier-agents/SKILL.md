@@ -26,7 +26,10 @@ Le moteur range l'agent dans `01_domaines/<domaine>/casquettes/<casquette>/agent
 
 - Ouvrir : `brain mission creer --agent <nom> --titre "…" [--avec <autre>,<autre>]`. Le travail va dans le dossier `travail/` de la mission.
 - Plusieurs agents : la mission vit chez l'agent principal, les autres sont cités avec `--avec`. Personne ne déplace son dossier.
-- Fermer : `brain mission terminer --mission <chemin> [--cout 0.12]`. Agent temporaire : propose de l'archiver.
+- Planifier (dès qu'il y a plus d'une étape) : écris les étapes dans un fichier, puis `brain mission plan --mission <chemin> --etapes @etapes.json --critere "réussi quand…"`. Chaque étape : `titre`, `outil` prévu, `verification` (comment savoir qu'elle est réussie). Une étape oubliée : `brain mission etape-ajouter`.
+- Avancer : `brain mission etape --mission <chemin> --etape e1 --statut en-cours|fait|echec|saute --resultat "…" [--cout 0.05]`. Le moteur coche le plan dans `mission.md` et note l'avancement.
+- Vérifier : chaque étape faite, avec ce que tu as regardé (`brain mission verifier --mission <chemin> --etape e1 --ok oui|non --preuve "…"`), puis toute la mission contre son critère (même commande sans `--etape`). Une vérification ratée remet l'étape en échec.
+- Fermer : `brain mission terminer --mission <chemin> [--resultat "…"] [--decisions "question 1|question 2"] [--cout 0.12]`. Le moteur écrit le rapport : ce qui est fait, ce qui ne l'est pas, ce qu'elle doit décider, le coût. Avec un plan, « terminée » exige toutes les étapes faites ou sautées et le résultat vérifié ; sinon `--abandonnee`, et le rapport dit ce qui manque. Montre-lui le rapport. Agent temporaire : propose de l'archiver.
 
 ## ⭐ Les exemples réussis
 

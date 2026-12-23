@@ -14,7 +14,10 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   projet creer --nom "…" [--domaine …] [--modele lancer-offre]
   agent creer --nom … --casquette … --role "…" [--declencheurs "a, b"] [--modele recherche] [--temporaire] [--agit --accord]
   agent lister | agent modeles | agent archiver --nom … | agent carte <nom>   (la carte d'agent au format A2A, refaite à chaque registre dans 05_registre/cartes/)
-  mission creer --agent … --titre "…" [--avec a,b] | mission terminer --mission … [--cout 0.12]
+  mission creer --agent … --titre "…" [--demande "…"] [--livrable "…"] [--avec a,b]
+  mission plan --mission … --etapes @etapes.json [--critere "réussi quand…"] | etape-ajouter --mission … --titre "…" [--outil … --verification "…"]
+  mission etape --mission … --etape e1 --statut en-cours|fait|echec|saute [--resultat "…"] [--cout 0.05] | verifier --mission … [--etape e1] --ok oui|non --preuve "…"
+  mission rapport --mission … | mission terminer --mission … [--resultat "…"] [--decisions "a|b"] [--cout 0.12] [--abandonnee]   (terminée = étapes finies + résultat vérifié)
   exemple garder --mission … --pourquoi "…"
   consentement <partie> <oui|non|plus-tard> [--parler librement|sur-demande]
   registre | index
@@ -167,9 +170,22 @@ async function principal() {
     }
     case 'mission': {
       const a = await A();
-      if (sous === 'creer') return dire(a.creerMission(brain, opt));
-      if (sous === 'terminer') return dire(a.terminerMission(brain, { ...opt, mission: opt.mission || reste[0] }));
-      erreur('Commandes : mission creer | terminer');
+      if (sous === 'creer') return dire(a.creerMission(brain, { ...opt, demande: lireValeur(opt.demande), livrable: lireValeur(opt.livrable) }));
+      const mi = await import('./lib/missions.mjs');
+      const m = opt.mission || reste[0];
+      const texteOpt = (v) => (v === undefined || v === true ? undefined : lireValeur(v));
+      const ouiNon = (v) => (['oui', 'true', '1', 'ok'].includes(String(v)) ? true : ['non', 'false', '0'].includes(String(v)) ? false : undefined);
+      if (sous === 'plan') {
+        if (opt.etapes === undefined || opt.etapes === true) erreur('Il faut --etapes @fichier.json : une liste [{"titre": "…", "outil": "…", "verification": "…"}].');
+        let etapes; try { etapes = JSON.parse(lireValeur(opt.etapes)); } catch (e) { erreur(`Étapes illisibles (JSON) : ${e.message}`); }
+        return dire(mi.planifier(brain, m, { etapes, critere: texteOpt(opt.critere) }));
+      }
+      if (sous === 'etape-ajouter') return dire(mi.ajouterEtape(brain, m, { titre: texteOpt(opt.titre), outil: texteOpt(opt.outil), verification: texteOpt(opt.verification) }));
+      if (sous === 'etape') return dire(mi.avancerEtape(brain, m, opt.etape, { statut: opt.statut, resultat: texteOpt(opt.resultat), cout: opt.cout === true ? undefined : opt.cout }));
+      if (sous === 'verifier') return dire(mi.verifier(brain, m, { etape: opt.etape === true ? undefined : opt.etape, ok: ouiNon(opt.ok), preuve: texteOpt(opt.preuve) }));
+      if (sous === 'rapport') return dire(mi.rapport(brain, m));
+      if (sous === 'terminer') return dire(mi.cloturer(brain, m, { resultat: texteOpt(opt.resultat), decisions: texteOpt(opt.decisions), cout: opt.cout === true ? undefined : opt.cout, abandonnee: Boolean(opt.abandonnee) }));
+      erreur('Commandes : mission creer | plan | etape-ajouter | etape | verifier | rapport | terminer');
       break;
     }
     case 'exemple': {
