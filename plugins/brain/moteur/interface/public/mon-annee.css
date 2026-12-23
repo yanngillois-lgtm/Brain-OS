@@ -1,0 +1,128 @@
+/* Brain OS — l'univers « Mon année ». Reprend les couleurs, les rayons et les composants de style.css (cartes, boutons, champs). */
+.an-nav { display: inline-flex; align-items: center; gap: 8px; }
+.an-nav .rond-nav { width: 38px; height: 38px; padding: 0; justify-content: center; font-size: 20px; line-height: 1; }
+.an-nav-nom { min-width: 120px; text-align: center; font-size: 15px; }
+.an-droite { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: flex-end; }
+.an-ligne { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.an-ligne > * { flex: 1 1 140px; min-width: 0; }
+.an-ligne > .champ.mini { flex: 0 0 72px; }
+.an-centre { text-align: center; }
+.an-gros { font-size: clamp(26px, 3.2vw, 36px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; margin: 6px 0 2px; }
+.an-deux { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+.an-haut { margin-bottom: 16px; }
+
+/* Les formulaires */
+.an-form { display: grid; gap: 12px; margin-top: 14px; }
+.an-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; color: var(--doux); }
+.an-form .an-coche { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--texte); cursor: pointer; }
+.an-form .an-coche input { width: 18px; height: 18px; accent-color: var(--milieu); }
+.an-form .bas { display: flex; gap: 10px; justify-content: flex-end; }
+.an-changer { margin-top: 14px; }
+.an-changer summary { cursor: pointer; color: var(--doux); font-weight: 700; font-size: 13px; }
+
+/* La barre d'avancée */
+.an-barre { height: 8px; border-radius: 99px; background: var(--carte-haut); overflow: hidden; margin: 8px 0; }
+.an-barre span { display: block; height: 100%; border-radius: inherit; background: var(--degrade); transition: width 0.4s; }
+
+/* La plante : un dessin au trait, le soleil et la fleur aux couleurs du thème */
+.an-plante { display: block; width: 100%; max-width: 340px; height: auto; margin: 0 auto; overflow: visible; }
+.an-plante.petite { width: 46px; max-width: 46px; flex: none; }
+.an-plante .an-sillon { fill: none; stroke: var(--discret); stroke-width: 0.8; }
+.an-plante .an-soleil { fill: var(--debut); filter: drop-shadow(0 0 8px var(--debut)); transition: cy 0.6s; }
+.an-plante .an-tige { fill: none; stroke: var(--texte); stroke-width: 2; stroke-linecap: round; }
+.an-plante .an-feuille { fill: color-mix(in srgb, var(--ok) 35%, transparent); stroke: var(--texte); stroke-width: 1.2; }
+.an-plante .an-graine, .an-plante .an-bouton { fill: var(--milieu); }
+.an-plante .an-fleur ellipse { fill: var(--milieu); stroke: var(--texte); stroke-width: 0.8; }
+.an-plante .an-coeur { fill: var(--debut); }
+.an-plante.petite .an-sillon, .an-plante.petite .an-soleil { display: none; }
+.an-plante.petite .an-tige { stroke-width: 4; }
+.an-scene { padding: 22px 22px 14px; }
+
+/* Mon année */
+.an-depart, .an-resume { display: grid; grid-template-columns: minmax(180px, 320px) minmax(0, 1fr); gap: 24px; align-items: center; }
+.an-raccourcis { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.an-paliers { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 6px; }
+.an-palier { width: 100%; display: grid; grid-template-columns: 110px 90px minmax(60px, 1fr) 90px 46px; gap: 14px; align-items: center; padding: 8px 12px; border: 1px solid var(--trait); border-radius: 14px; background: var(--carte); color: var(--texte); font: inherit; text-align: left; cursor: pointer; }
+.an-palier:hover, .an-palier:focus-visible { background: var(--carte-haut); outline: none; border-color: var(--milieu); }
+.an-palier.atteint { border-color: color-mix(in srgb, var(--milieu) 70%, transparent); }
+.an-palier-mois { font-weight: 700; }
+.an-palier-cible { font-weight: 800; }
+.an-palier-reel { color: var(--doux); font-size: 13px; text-align: right; }
+.an-palier.a-noter .an-palier-reel { color: var(--discret); font-style: italic; }
+.an-palier .an-barre { margin: 0; }
+
+/* Les points de chaque semaine */
+.an-points li { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--trait); }
+
+/* Le planner : le mois */
+.an-mois-carte .an-ligne { margin-bottom: 14px; }
+.an-theme { font-style: italic; }
+.an-mois { display: grid; gap: 4px; }
+.an-mois-tete, .an-mois-ligne { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.an-mois-tete span { font-size: 12px; font-weight: 700; color: var(--discret); text-align: center; padding: 4px 0; }
+.an-case { min-height: 96px; display: flex; flex-direction: column; gap: 3px; padding: 4px; border-radius: 10px; background: var(--carte); border: 1px solid var(--trait); min-width: 0; }
+.an-case.hors { opacity: 0.45; }
+.an-case.aujourdhui { border-color: var(--milieu); }
+.an-case-jour { align-self: flex-start; border: 0; background: none; color: var(--doux); font: inherit; font-size: 12px; font-weight: 700; padding: 2px 6px; border-radius: 8px; cursor: pointer; }
+.an-case-jour:hover, .an-case-jour:focus-visible { background: var(--carte-haut); color: var(--texte); outline: none; }
+.an-case-jour:hover::after, .an-case-jour:focus-visible::after { content: " +"; }
+.an-puce { display: block; width: 100%; text-align: left; border: 0; border-radius: 7px; padding: 3px 7px; font: inherit; font-size: 11.5px; font-weight: 700; color: var(--texte); background: color-mix(in srgb, var(--milieu) 26%, var(--carte)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.an-puce.vers { background: color-mix(in srgb, var(--debut) 55%, var(--carte)); }
+.an-puce.type-preparation { background: color-mix(in srgb, var(--fin) 34%, var(--carte)); }
+.an-puce.type-lancement { box-shadow: inset 3px 0 0 var(--debut); }
+.an-puce.suite { opacity: 0.75; }
+.an-puce.faite { text-decoration: line-through; opacity: 0.6; }
+.an-puce:focus-visible { outline: 2px solid var(--texte); outline-offset: 1px; }
+.an-etoile { margin-right: 4px; color: #fff; }
+.an-encore { border: 0; background: none; color: var(--doux); font: inherit; font-size: 11.5px; cursor: pointer; text-align: left; padding: 0 6px; }
+
+/* Le planner : la semaine */
+.an-semaine { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+.an-jour { padding: 12px; display: flex; flex-direction: column; gap: 8px; min-height: 220px; }
+.an-jour.aujourdhui { border-color: var(--milieu); }
+.an-jour-tete { display: flex; justify-content: space-between; align-items: baseline; }
+.an-jour-tete strong { font-size: 20px; }
+.an-jour-liste { display: grid; gap: 6px; }
+.an-tache { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.an-semaine .an-puce { white-space: normal; }
+.an-tache input { flex: none; width: 16px; height: 16px; accent-color: var(--milieu); }
+.an-plus { margin-top: auto; border: 1px dashed var(--trait); background: transparent; color: var(--doux); border-radius: 10px; padding: 6px; font: inherit; font-size: 12px; cursor: pointer; }
+.an-plus:hover, .an-plus:focus-visible { border-color: var(--milieu); color: var(--texte); outline: none; }
+
+/* Les fenêtres */
+.an-dialogue { width: min(560px, calc(100vw - 32px)); border: 1px solid var(--trait); border-radius: var(--rayon); background: var(--fond2); color: var(--texte); padding: 22px; box-shadow: 0 24px 60px var(--ombre); }
+.an-dialogue.large { width: min(860px, calc(100vw - 32px)); }
+.an-dialogue::backdrop { background: rgba(0, 0, 0, 0.55); }
+.an-dialogue h2 { font-size: 19px; margin: 0; }
+.an-choix { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin: 14px 0; max-height: 60vh; overflow: auto; }
+.an-choix-image { padding: 0; border: 2px solid transparent; border-radius: 12px; overflow: hidden; background: var(--carte); cursor: pointer; aspect-ratio: 1; }
+.an-choix-image:hover, .an-choix-image:focus-visible { border-color: var(--milieu); outline: none; }
+.an-choix-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Le tableau de vision */
+.an-barre-outils { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.an-mur { position: relative; width: 100%; aspect-ratio: 16 / 10; min-height: 360px; border-radius: var(--rayon); border: 1px solid var(--trait); background: radial-gradient(circle at 20% 15%, color-mix(in srgb, var(--debut) 10%, transparent), transparent 45%), radial-gradient(circle at 85% 90%, color-mix(in srgb, var(--fin) 12%, transparent), transparent 50%), var(--carte); overflow: hidden; margin-bottom: 10px; touch-action: none; }
+.an-el { position: absolute; cursor: grab; user-select: none; transform-origin: center; }
+.an-el.tenu { cursor: grabbing; z-index: 5; filter: drop-shadow(0 14px 22px var(--ombre)); }
+.an-el:focus-visible { outline: 2px solid var(--milieu); outline-offset: 3px; }
+.an-el.image img { display: block; width: 100%; height: auto; border: 6px solid #fff; border-bottom-width: 18px; border-radius: 3px; box-shadow: 0 8px 20px var(--ombre); pointer-events: none; }
+.an-texte { font-weight: 800; color: var(--texte); }
+.an-texte.titre { font-size: clamp(22px, 3.6vw, 48px); letter-spacing: -0.03em; line-height: 1; background: var(--degrade); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.an-texte.note { font-size: 14px; font-weight: 700; padding: 10px 14px; border-radius: 4px; background: #fff; color: #1f1f1f; box-shadow: 0 8px 20px var(--ombre); }
+.an-manquante { padding: 18px; border: 1.5px dashed var(--trait); border-radius: 8px; background: var(--fond2); color: var(--doux); font-size: 12px; text-align: center; }
+.an-outils { position: absolute; top: -14px; right: -8px; display: none; gap: 4px; }
+.an-el:hover .an-outils, .an-el:focus-within .an-outils { display: flex; }
+.an-outil { width: 26px; height: 26px; border-radius: 99px; border: 1px solid var(--trait); background: var(--fond2); color: var(--texte); font: inherit; font-size: 14px; line-height: 1; cursor: pointer; }
+.an-outil:hover, .an-outil:focus-visible { border-color: var(--milieu); outline: none; }
+.an-mur-vide { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 20px; gap: 6px; }
+
+@media (max-width: 900px) {
+  .an-deux, .an-depart, .an-resume { grid-template-columns: 1fr; }
+  .an-semaine { grid-template-columns: 1fr; }
+  .an-jour { min-height: 0; }
+  .an-palier { grid-template-columns: 82px 70px minmax(40px, 1fr) 46px; }
+  .an-palier-reel { display: none; }
+  .an-case { min-height: 64px; }
+  .an-puce { font-size: 10px; padding: 2px 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .an-barre span, .an-plante .an-soleil { transition: none; } }

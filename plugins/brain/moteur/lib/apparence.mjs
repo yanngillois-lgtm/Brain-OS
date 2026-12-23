@@ -8,14 +8,14 @@ import { ecrireJson, erreur, lireJson } from './base.mjs';
 
 /** Les espaces du menu, dans l'ordre, avec leur nom d'origine. La même liste vit dans l'interface (app.js). */
 export const ESPACES = [
-  ['aujourdhui', 'Aujourd\'hui'], ['agenda', 'Agenda'], ['reunions', 'Réunions'], ['anniversaires', 'Anniversaires'], ['strategie', 'Planning stratégique'], ['contacts', 'Contacts'], ['webinaires', 'Webinaires'], ['mails', 'Mails'], ['dirigeant', 'Dirigeant'], ['parler', 'Parler'], ['idees', 'Idées'], ['taches', 'Tâches'], ['croissance', 'Croissance'], ['mediatheque', 'Médiathèque'], ['vues', 'Vues'],
+  ['aujourdhui', 'Aujourd\'hui'], ['agenda', 'Agenda'], ['reunions', 'Réunions'], ['anniversaires', 'Anniversaires'], ['strategie', 'Planning stratégique'], ['annee', 'Mon année'], ['objectif', 'Mon objectif'], ['planner', 'Planner'], ['vision', 'Tableau de vision'], ['contacts', 'Contacts'], ['webinaires', 'Webinaires'], ['mails', 'Mails'], ['dirigeant', 'Dirigeant'], ['parler', 'Parler'], ['idees', 'Idées'], ['taches', 'Tâches'], ['croissance', 'Croissance'], ['mediatheque', 'Médiathèque'], ['vues', 'Vues'],
   ['equipe', 'Équipe'], ['routines', 'Routines'], ['outils', 'Outils'], ['confiance', 'Confiance'],
   ['packs', 'Packs'], ['h24', '24 h sur 24'], ['maj', 'Mises à jour'], ['reglages', 'Réglages'],
   ['projets', 'Projets'], ['life', 'Life'], ['skools', 'Skools'], ['coaching', 'Coaching'],
   ['competences', 'Compétences'], ['missions', 'Missions'],
 ];
 /** Les univers du menu du haut ; chacun a ses espaces dans le menu de gauche. « Système » s'ouvre par le rond des réglages. */
-export const AXES = [['dashboard', 'Dashboard'], ['life', 'Life'], ['work', 'Work'], ['projects', 'Projects'], ['gestion', 'Gestion'], ['offers', 'Offers'], ['content', 'Content'], ['clients', 'Clients'], ['skools', 'Skools'], ['ideas', 'Ideas'], ['planning', 'Planning'], ['coaching', 'Coaching'], ['assistant', 'Bras droit'], ['systeme', 'Système']];
+export const AXES = [['dashboard', 'Dashboard'], ['life', 'Life'], ['work', 'Work'], ['projects', 'Projects'], ['gestion', 'Gestion'], ['offers', 'Offers'], ['content', 'Content'], ['clients', 'Clients'], ['skools', 'Skools'], ['ideas', 'Ideas'], ['planning', 'Planning'], ['annee', 'Mon année'], ['coaching', 'Coaching'], ['assistant', 'Bras droit'], ['systeme', 'Système']];
 export const MODES = ['sombre', 'clair', 'auto'];
 /** Des jeux de couleurs tout prêts. « origine » est celui de Brain OS. */
 export const PALETTES = [

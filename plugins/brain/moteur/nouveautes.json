@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.46.0",
+    "date": "2026-12-23",
+    "resume": "Un nouvel univers « Mon année » : un seul objectif chiffré, découpé en paliers mois par mois, avec son planner, son tableau de vision et une plante qui grandit.",
+    "elements": [
+      {
+        "id": "mon-annee",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Dans le menu du haut, l'univers « Mon année » a quatre espaces. « Mon année » : ton objectif (un chiffre par mois) et ses 12 paliers qui s'additionnent jusqu'à décembre. « Mon objectif » : chaque mois, tu notes le résultat, la priorité et la prochaine action, tu vois les points de chaque semaine, et un bouton prépare le mois avec ton assistant (il propose, rien n'est ajouté sans ton accord). « Planner » : le mois et la semaine, où tu ajoutes des actions datées (type, lieu, « ça me rapproche de mon objectif », « c'est fait », « revient chaque semaine jusqu'au… », note) ; chaque action est aussi une tâche du Brain. « Tableau de vision » : tes images de la médiathèque, des titres et des notes, à glisser où tu veux. Une plante dessinée grandit avec ton avancée et fleurit quand le palier est atteint. Tout reste dans ton Brain ; l'assistant s'en sert avec « brain.mjs annee ».",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.45.0",
     "date": "2026-12-23",
     "resume": "Une vue « Anniversaires » dans le Planning : ceux de tes contacts Google, par prochaine date.",

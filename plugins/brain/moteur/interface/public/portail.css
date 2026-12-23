@@ -39,6 +39,7 @@
 .portail [data-axe="skools"] { --teinte: #8b5cf6; }
 .portail [data-axe="ideas"] { --teinte: #eab308; }
 .portail [data-axe="planning"] { --teinte: #3b82f6; }
+.portail [data-axe="annee"] { --teinte: #22c55e; }
 .portail [data-axe="coaching"] { --teinte: #f43f5e; }
 .portail [data-axe="assistant"] { --teinte: #0891b2; }
 .portail-affiche { flex: none; display: grid; align-content: start; gap: 2px; width: 196px; padding: 0; border: 0; border-radius: 18px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; scroll-snap-align: start; outline: none; -webkit-tap-highlight-color: transparent; }

@@ -30,7 +30,7 @@ test('au départ : mode sombre, couleurs d\'origine, aucun nom changé, rien de 
   const a = ap.apparence(BRAIN);
   assert.equal(a.mode, 'sombre'); assert.equal(a.palette, 'origine'); assert.deepEqual(a.couleurs, {}); assert.deepEqual(a.masques, []);
   assert.deepEqual(a.noms, { assistant: '', sous_titre: '', espaces: {}, axes: {} });
-  assert.equal(a.palettes.length, 6); assert.equal(a.espaces.length, 29); assert.deepEqual(a.axes.map((x) => x.id), ['dashboard', 'life', 'work', 'projects', 'gestion', 'offers', 'content', 'clients', 'skools', 'ideas', 'planning', 'coaching', 'assistant', 'systeme']);
+  assert.equal(a.palettes.length, 6); assert.equal(a.espaces.length, 33); assert.deepEqual(a.axes.map((x) => x.id), ['dashboard', 'life', 'work', 'projects', 'gestion', 'offers', 'content', 'clients', 'skools', 'ideas', 'planning', 'annee', 'coaching', 'assistant', 'systeme']);
   for (const p of a.palettes) for (const k of ['debut', 'milieu', 'fin']) assert.match(p[k], /^#[0-9a-f]{6}$/);
 });
 

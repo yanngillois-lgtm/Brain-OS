@@ -24,6 +24,10 @@ Pour chaque objectif : où on en est (avec le chiffre s'il existe dans le Brain)
 
 Si la semaine ne sert aucun objectif du trimestre, dis-le simplement. C'est l'information la plus utile de ce skill.
 
+## Dans l'interface : « Mon année »
+
+Si la personne suit un objectif chiffré mois par mois dans l'univers « Mon année », lis-le avec `node 00_systeme/moteur/brain.mjs annee` (les paliers, le cumul) et `annee objectif-du-mois <1-12>` (résultat, priorité, prochaine action, points de chaque semaine). Note un résultat qu'elle te donne avec `annee mois <1-12> --resultat …`. Pour préparer un mois, propose des actions datées ; ajoute-les seulement après son oui, avec `annee action ajouter --titre … --du AAAA-MM-JJ --objectif`. Ne recopie pas ces chiffres dans `objectifs.md` : mets un lien vers « Mon année ».
+
 ## Règles
 
 - Trop d'objectifs : dis-le et propose d'en retirer. Trois vrais valent mieux que dix.

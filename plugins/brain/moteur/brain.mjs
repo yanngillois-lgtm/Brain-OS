@@ -53,6 +53,9 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   cockpits etat [<id>] [--periode 7j|30j|90j] | vue | tache <id> --titre "…" [--pole …] [--priorite …] [--echeance AAAA-MM-JJ] [--ref …]
   google client --fichier @client.json | connecter [--domaine …] | comptes | compte <email> [--domaine …] [--services agenda,mails] | deconnecter <email>
   agenda synchroniser | jour [--date AAAA-MM-JJ] | semaine [--date …] | conflits [--du … --au …] | creneaux [--date …] [--duree 30] [--de 09:00 --a 18:00]
+  annee [voir] [--annee 2027] | objectif --titre "Chiffre d'affaires" --montant 30000 [--unite €] | mois <1-12> [--theme … --resultat 35000 --priorite … --action …] | objectif-du-mois <1-12>
+  annee action ajouter --titre "…" --du AAAA-MM-JJ [--au …] [--type tache|preparation|lancement|vente|rendez-vous] [--objectif] [--hebdo --jusqua …] [--lieu …] [--note …] | action modifier <id> … | action fait <id> [--date …] [--non]
+  annee planner mois <1-12> | planner semaine [--date …] | tableau   (« Mon année » : un objectif découpé en paliers, les actions du planner, le tableau de vision)
   agenda creer --compte … --agenda … --titre "…" --debut … --fin … [--lieu …] [--meet | --webinaire --lien https://…] [--description …] [--invites a@x.fr,b@y.fr [--inviter]] | modifier --compte … --agenda … --id … [--titre … --debut … --fin … --lieu … --lien … --description … --invites … --prevenir] | deplacer --compte … --agenda … --id … --debut … --fin … | annuler --compte … --agenda … --id …
   courrier synchroniser | resume | lister [--vue prioritaires|a-repondre|boite|newsletters|…] [--compte …] [--max 30] | lire --compte … --id …
   courrier analyser [--max 25] | mode observation|assiste [--jours 3-60] | agir --action lu|archiver|corbeille|restaurer|ranger|… --cibles compte:id,compte:id
@@ -507,6 +510,39 @@ async function principal() {
       if (sous === 'deplacer') return dire(await a.deplacerEvenement(String(opt.compte || ''), String(opt.agenda || ''), String(opt.id || ''), { debut: opt.debut, fin: opt.fin }));
       if (sous === 'annuler') return dire(await a.annulerEvenement(String(opt.compte || ''), String(opt.agenda || ''), String(opt.id || '')));
       erreur('Commandes : agenda synchroniser | jour | semaine | conflits | creneaux | creer | deplacer | annuler');
+      break;
+    }
+    case 'annee': {
+      const m = await import('./lib/mon-annee.mjs');
+      const an = opt.annee && opt.annee !== true ? Number(opt.annee) : m.anneeParDefaut();
+      const t = (v) => (typeof v === 'string' ? lireValeur(v) : undefined);
+      if (!sous || sous === 'voir') return dire(m.vueAnnee(brain, an));
+      if (sous === 'objectif') return dire(m.reglerObjectif(brain, an, { titre: t(opt.titre), montant: opt.montant !== undefined && opt.montant !== true ? opt.montant : undefined, unite: t(opt.unite) }));
+      if (sous === 'mois') {
+        const champs = { theme: t(opt.theme), priorite: t(opt.priorite), prochaine_action: t(opt.action) };
+        if (opt.resultat !== undefined) champs.resultat = opt.resultat === true ? '' : String(opt.resultat);
+        for (const k of Object.keys(champs)) if (champs[k] === undefined) delete champs[k];
+        return dire(m.reglerMois(brain, an, reste[0] || opt.mois, champs));
+      }
+      if (sous === 'objectif-du-mois') { const v = m.vueObjectif(brain, an, reste[0] || opt.mois || new Date().getMonth() + 1); return dire({ ...v, phrase: m.phrasePreparer(v) }); }
+      if (sous === 'action') {
+        const [quoi, id] = reste;
+        const champs = { titre: t(opt.titre), type: t(opt.type), lieu: t(opt.lieu), note: t(opt.note), du: t(opt.du), au: t(opt.au), jusqu_au: t(opt.jusqua) };
+        if (opt.objectif !== undefined) champs.vers_objectif = opt.objectif !== 'non';
+        if (opt.hebdo !== undefined) champs.hebdo = opt.hebdo !== 'non';
+        for (const k of Object.keys(champs)) if (champs[k] === undefined) delete champs[k];
+        if (quoi === 'ajouter') return dire(m.ajouterAction(brain, champs));
+        if (quoi === 'modifier') return dire(m.modifierAction(brain, id, champs));
+        if (quoi === 'fait') return dire(m.cocherAction(brain, id, { fait: !opt.non, date: t(opt.date) }));
+        erreur('Commandes : annee action ajouter | modifier <id> | fait <id> [--date …] [--non]');
+      }
+      if (sous === 'planner') {
+        if (reste[0] === 'semaine') return dire(m.vueSemaine(brain, t(opt.date) || new Date().toLocaleDateString('sv-SE')));
+        if (reste[0] === 'mois') return dire(m.vueMois(brain, an, reste[1] || opt.mois || new Date().getMonth() + 1));
+        erreur('Commandes : annee planner mois <1-12> | planner semaine [--date …]');
+      }
+      if (sous === 'tableau') return dire(m.vueTableau(brain, an));
+      erreur('Commandes : annee [voir] | objectif | mois <1-12> | objectif-du-mois <1-12> | action … | planner mois|semaine | tableau');
       break;
     }
     case 'tri': {

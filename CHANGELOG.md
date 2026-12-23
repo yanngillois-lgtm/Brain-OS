@@ -1,5 +1,17 @@
 # Journal des versions
 
+## 1.46.0 — 23 décembre 2026
+
+Un nouvel univers « Mon année » : un seul objectif chiffré pour l'année, et tout ce qui s'organise autour.
+
+- **Mon année** : ton objectif (par exemple « chiffre d'affaires, 30 000 € par mois ») découpé en 12 paliers qui s'additionnent (30 000, 60 000… 360 000). Le cumul réel, les mois notés, les paliers atteints, et une plante pour l'année. En décembre, l'année préparée par défaut est la suivante.
+- **Mon objectif** : un mois en détail. Tu notes le résultat, la priorité du mois, la prochaine action et le thème. « Les points de chaque semaine » montrent, semaine par semaine (1–7, 8–14…), les actions prévues vers l'objectif et celles faites. Le bouton « Préparer le mois avec ton assistant » lui passe tout ce qu'il faut : il propose des actions datées et n'ajoute rien sans ton accord.
+- **Planner** : la vue « Le mois » (le thème du mois, une grille du lundi au dimanche, un clic sur un jour pour ajouter) et la vue « Ma semaine » (une case à cocher par action). Une action a un nom, un type (tâche, préparation, lancement, vente, rendez-vous), un lieu, un premier et un dernier jour, une note, et trois options : « ça me rapproche de mon objectif » (★, priorité haute), « c'est fait », « revient chaque semaine jusqu'au… » (une seule action, cochée semaine par semaine). Chaque action est une tâche du Brain (tableau `taches`, origine `mon-annee`) : une seule liste de choses à faire.
+- **Tableau de vision** : tes images de la médiathèque, des titres et des notes, posés comme des photos. Tu les glisses à la souris, au doigt ou aux flèches du clavier, tu les agrandis, les tournes, ou « Ranger en vrac ». Retirer une image du tableau ne la supprime pas de la médiathèque.
+- **La plante** : un dessin qui pousse de la graine à la fleur. Elle suit ton résultat noté ; sans résultat, elle pousse seulement jusqu'à mi-hauteur avec tes actions faites, et la page le dit. Rien ne s'invente.
+- **Pour l'assistant** : `brain.mjs annee` (voir, objectif, mois, objectif-du-mois, action ajouter / modifier / fait, planner mois / semaine, tableau). L'objectif, les mois et le tableau vivent dans le tableau `mon-annee`. Rien n'est envoyé ni écrit dans Google.
+- Comme les autres espaces, ceux de « Mon année » se renomment ou se masquent dans Réglages › Apparence.
+
 ## 1.45.0 — 23 décembre 2026
 
 Une vue « Anniversaires » dans l'univers Planning.
