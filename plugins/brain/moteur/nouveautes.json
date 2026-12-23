@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.44.0",
+    "date": "2026-12-23",
+    "resume": "Le suivi de tes rendez-vous, façon CRM : contact, statut, notes, résultat et prochaine étape.",
+    "elements": [
+      {
+        "id": "suivi-rendez-vous",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Dans l'espace « Réunions », chaque rendez-vous a sa fiche « Suivi » : le contact lié (pris dans tes Contacts, les invités en premier), un statut (prévu, fait, annulé, absent), tes notes, le résultat, et une prochaine étape qui devient une tâche ou une relance préparée. Les réunions passées encore « prévues » sont marquées « À renseigner », avec un filtre par statut. Tout reste dans ton Brain : rien ne change dans Google, rien n'est envoyé.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.43.0",
     "date": "2026-12-22",
     "resume": "Un espace « Réunions » dans le Planning : tes rendez-vous à venir et passés, avec la visio reconnue.",

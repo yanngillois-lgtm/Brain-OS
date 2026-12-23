@@ -93,7 +93,7 @@ test('réunions : l\'espace Réunions, à venir et passées, filtres et recherch
   ];
   const a = listerReunions(liste, { maintenant });
   assert.deepEqual(a.reunions.map((r) => r.id), ['en-cours', 'a1', 'a2'], 'à venir : la plus proche d\'abord, celle en cours comprise');
-  assert.deepEqual(a.compte, { avenir: 3, passees: 2 });
+  assert.deepEqual(a.compte, { avenir: 3, passees: 2, a_renseigner: 2 });
   assert.deepEqual(a.compte_filtre, { toutes: 3, visio: 2, 'sur-place': 1 });
   assert.equal(a.reunions[1].visio.outil, 'Zoom');
   assert.equal(a.reunions[1].description, 'Zoom : https://zoom.us/j/1');

@@ -21,7 +21,7 @@ import {
 } from '../lib/base.mjs';
 import { ajouter, budget, lister, modifier, tables } from '../lib/donnees.mjs';
 import { RACINE_PLANNING, ecrirePlannings, lirePlannings } from './routes/planning.mjs';
-import { RACINE_REUNIONS, lireReunions } from './routes/reunions.mjs';
+import { RACINE_REUNIONS, ecrireReunions, lireReunions } from './routes/reunions.mjs';
 import { DEPOT_PIECE, TAILLE_DEPOT, deposerPiece, RACINE_IDEES, ecrireIdees, lireIdees, resumeIdees } from './routes/idees.mjs';
 import { RACINE_CERVEAU, ecrireCerveau, lireCerveau } from './routes/cerveau.mjs';
 import { RACINE_COMPETENCES, ecrireCompetences, lireCompetences } from './routes/competences.mjs';
@@ -424,7 +424,7 @@ async function api(req, res, url) {
   if (req.method === 'GET') {
     if (chemin === '/api/etat') return repondre(res, 200, etatGeneral());
     if (chemin.startsWith(RACINE_IDEES)) { const r = lireIdees(brain, chemin, url.searchParams); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
-    if (chemin === RACINE_REUNIONS) return repondre(res, 200, lireReunions(chemin, url.searchParams));
+    if (chemin.startsWith(RACINE_REUNIONS)) { const r = lireReunions(brain, chemin, url.searchParams); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
     if (chemin.startsWith(RACINE_PLANNING)) { const r = lirePlannings(brain, chemin, url.searchParams); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
     if (chemin.startsWith(RACINE_CERVEAU)) { const r = lireCerveau(brain, chemin, url.searchParams); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
     if (chemin.startsWith(RACINE_COMPETENCES)) { const r = lireCompetences(brain, chemin, url.searchParams); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
@@ -583,6 +583,7 @@ async function api(req, res, url) {
   }
   const corps = await lireJsonCorps(req);
   if (chemin.startsWith(RACINE_IDEES)) { const r = await ecrireIdees(brain, chemin, corps); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
+  if (chemin.startsWith(RACINE_REUNIONS)) { const r = ecrireReunions(brain, chemin, corps); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
   if (chemin.startsWith(RACINE_PLANNING)) { const r = await ecrirePlannings(brain, chemin, corps); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
   if (chemin.startsWith(RACINE_CERVEAU)) { const r = ecrireCerveau(brain, chemin, corps); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
   if (chemin.startsWith(RACINE_COMPETENCES)) { const r = ecrireCompetences(brain, chemin, corps); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }

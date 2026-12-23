@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 1.44.0 — 23 décembre 2026
+
+Le suivi des rendez-vous, façon CRM, dans l'espace « Réunions ».
+
+- **Une fiche « Suivi » par réunion** : le contact lié (choisi dans tes Contacts ; ceux qui sont invités à la réunion viennent en premier), un statut (prévu, fait, annulé, absent), des notes et le résultat. Sous la réunion, un résumé : « Contact : … · Résultat : … ».
+- **La prochaine étape** : une tâche (elle arrive dans tes tâches, avec son échéance et la réunion d'où elle vient) ou une relance préparée (elle t'attend dans tes relances ; rien n'est envoyé tout seul). La dernière étape reste affichée sur la réunion.
+- **À renseigner** : une réunion passée encore « prévue » porte l'étiquette « À renseigner » ; l'onglet « Passées » dit combien il en reste. Nouveau filtre par statut (Tous, À renseigner, Prévu, Fait, Annulé, Absent), et la recherche trouve aussi le contact lié, les notes et le résultat.
+- **Rien ne se perd** : une réunion suivie qui sort de la copie locale de l'agenda (plus de 30 jours) reste dans les passées avec ce que tu as noté.
+- **Tout reste dans ton Brain** (tableau `rendez-vous`) : « annulé » ici est une note pour toi, rien n'est retiré ni changé dans Google Agenda, et aucun message n'est envoyé.
+
 ## 1.43.0 — 22 décembre 2026
 
 Un espace « Réunions » dans l'univers Planning.

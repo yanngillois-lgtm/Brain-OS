@@ -1122,3 +1122,26 @@ button.plan-case[aria-pressed="true"] { outline: 2px solid var(--texte); outline
   .reunion-actions .rejoindre { justify-content: center; }
   .reunion-actions a.relire { justify-self: start; }
 }
+
+/* ---------- Le suivi d'une réunion (espace Réunions) ---------- */
+.reunion-suivi > summary { cursor: pointer; color: var(--milieu); font-size: 13px; font-weight: 700; width: fit-content; }
+.suivi-corps { display: grid; gap: 12px; margin-top: 10px; padding: 14px; border: 1px solid var(--trait); border-radius: 14px; background: var(--carte); }
+.suivi-champ { display: grid; gap: 6px; }
+.suivi-nom { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--doux); }
+.suivi-ligne { display: flex; flex-wrap: wrap; gap: 8px; }
+.suivi-ligne .champ { flex: 1 1 160px; min-width: 0; }
+.suivi-ligne input[type="date"].champ { flex: 0 1 160px; }
+.suivi-corps textarea.champ { width: 100%; resize: vertical; }
+.suivi-corps .bas { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.suivi-etape { margin: 0; }
+.suivi-resume { color: var(--texte); }
+.etiquette.statut-fait { color: #fff; background: #15803d; }
+.etiquette.statut-annule, .etiquette.statut-absent { color: var(--texte); box-shadow: inset 0 0 0 1px var(--trait); }
+/* La fiche prend toute la largeur sous la réunion, alignée sur le titre ; une réunion passée qu'on renseigne n'est plus grisée. */
+.reunion-ligne:has(> .reunion-suivi) { flex-wrap: wrap; }
+.reunion-ligne > .reunion-suivi { flex: 1 1 100%; margin: -6px 0 0 108px; }
+.reunion-ligne.passee:has(> .reunion-suivi[open]) { opacity: 1; }
+@media (max-width: 920px) { .reunion-ligne > .reunion-suivi { margin: 0; } }
+.reunion-ligne > .reunion-suivi, .suivi-corps > * { min-width: 0; }
+.suivi-corps .sous-onglets { flex-wrap: wrap; max-width: 100%; }
+@media (max-width: 520px) { .suivi-corps { padding: 10px; } .suivi-corps .sous-onglets button { padding-inline: 10px; } }

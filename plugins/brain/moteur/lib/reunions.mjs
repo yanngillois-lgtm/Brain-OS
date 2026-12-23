@@ -97,36 +97,62 @@ export function texteSimple(v, n = 1200) {
 }
 
 export const FILTRES_REUNIONS = ['toutes', 'visio', 'sur-place'];
+export const STATUTS_RDV = ['prevu', 'fait', 'annule', 'absent'];
+export const FILTRES_STATUT = ['tous', 'a-renseigner', ...STATUTS_RDV];
+/** La clé d'un rendez-vous dans le suivi : le compte Google et l'identifiant de l'occurrence. */
+export const cleRdv = (e) => `${e.compte}|${e.id}`;
+
 /**
  * L'espace Réunions : les rendez-vous de l'agenda Google relié, à venir (du plus proche au plus lointain) ou passés
  * (du plus récent au plus ancien). Ni les journées entières, ni les rendez-vous refusés, ni les copies des cockpits.
- * `filtre` : toutes, visio (une visio reconnue) ou sur-place (sans visio). `recherche` : dans le titre, le lieu et les invités.
- * Rend { reunions, compte: { avenir, passees }, compte_filtre: { toutes, visio, 'sur-place' } } pour le côté choisi.
+ * `filtre` : toutes, visio (une visio reconnue) ou sur-place (sans visio).
+ * `suivis` : les lignes du tableau « rendez-vous » (statut, contact, notes…), rattachées par leur clé. Une réunion passée
+ * suivie qui a quitté la copie locale de l'agenda (plus de 30 jours) reste dans les passées grâce à ce qu'on a noté.
+ * `statut` : tous, a-renseigner (passée et encore « prévue »), prevu, fait, annule, absent.
+ * `recherche` : dans le titre, le lieu, les invités, le contact lié, les notes et le résultat.
  */
-export function listerReunions(liste, { quand = 'avenir', filtre = 'toutes', recherche = '', maintenant = new Date(), max = 300 } = {}) {
+export function listerReunions(liste, { quand = 'avenir', filtre = 'toutes', statut = 'tous', recherche = '', suivis = [], maintenant = new Date(), max = 300 } = {}) {
   const t = maintenant.getTime();
+  const parCle = new Map((suivis || []).filter((x) => x && x.cle).map((x) => [x.cle, x]));
   const reunions = (liste || []).filter((e) => !e.cockpit && !e.journee && e.reponse !== 'declined');
-  const passees = reunions.filter((e) => new Date(e.fin).getTime() <= t);
+  const vues = new Set(reunions.map(cleRdv));
+  // Les réunions suivies qui ne sont plus dans la copie de l'agenda : on garde ce qui a été noté.
+  const anciennes = [...parCle.values()].filter((x) => !vues.has(x.cle) && x.fin && new Date(x.fin).getTime() <= t)
+    .map((x) => ({ id: String(x.cle).split('|').slice(1).join('|'), compte: String(x.cle).split('|')[0], titre: x.titre || '(sans titre)', debut: x.debut, fin: x.fin, archive: true }));
+  const passees = [...reunions.filter((e) => new Date(e.fin).getTime() <= t), ...anciennes];
   const avenir = reunions.filter((e) => new Date(e.fin).getTime() > t);
-  const cote = quand === 'passees' ? passees.sort((a, b) => new Date(b.debut) - new Date(a.debut)) : avenir.sort((a, b) => new Date(a.debut) - new Date(b.debut));
+  const passe = quand === 'passees';
+  const cote = passe ? passees.sort((a, b) => new Date(b.debut) - new Date(a.debut)) : avenir.sort((a, b) => new Date(a.debut) - new Date(b.debut));
   const mots = String(recherche || '').toLowerCase().trim().split(/\s+/).filter(Boolean).slice(0, 8);
-  const trouve = (e) => {
+  const enrichies = cote.map((e) => {
+    const suivi = parCle.get(cleRdv(e)) || null;
+    const st = suivi && STATUTS_RDV.includes(suivi.statut) ? suivi.statut : 'prevu';
+    return { e, suivi, statut: st, a_renseigner: passe && st === 'prevu', visio: e.archive ? null : trouverVisio(e) };
+  });
+  const trouve = ({ e, suivi }) => {
     if (!mots.length) return true;
-    const foin = [e.titre, e.lieu, ...(e.invites || []).flatMap((i) => [i.nom, i.email])].join(' ').toLowerCase();
+    const foin = [e.titre, e.lieu, ...(e.invites || []).flatMap((i) => [i.nom, i.email]), suivi && suivi.contact_nom, suivi && suivi.contact_email, suivi && suivi.notes, suivi && suivi.resultat].join(' ').toLowerCase();
     return mots.every((m) => foin.includes(m));
   };
-  const avecVisio = cote.filter(trouve).map((e) => ({ e, visio: trouverVisio(e) }));
-  const compte_filtre = { toutes: avecVisio.length, visio: avecVisio.filter((x) => x.visio).length, 'sur-place': avecVisio.filter((x) => !x.visio).length };
+  const cherchees = enrichies.filter(trouve);
   const f = FILTRES_REUNIONS.includes(filtre) ? filtre : 'toutes';
-  const garde = avecVisio.filter((x) => (f === 'visio' ? x.visio : f === 'sur-place' ? !x.visio : true)).slice(0, max);
+  const s = FILTRES_STATUT.includes(statut) ? statut : 'tous';
+  const okFiltre = (x) => (f === 'visio' ? x.visio : f === 'sur-place' ? !x.visio : true);
+  const okStatut = (x) => (s === 'tous' ? true : s === 'a-renseigner' ? x.a_renseigner : x.statut === s);
+  const compte_filtre = Object.fromEntries(FILTRES_REUNIONS.map((v) => [v, cherchees.filter(okStatut).filter((x) => (v === 'visio' ? x.visio : v === 'sur-place' ? !x.visio : true)).length]));
+  const compte_statut = Object.fromEntries(FILTRES_STATUT.map((v) => [v, cherchees.filter(okFiltre).filter((x) => (v === 'tous' ? true : v === 'a-renseigner' ? x.a_renseigner : x.statut === v)).length]));
+  const garde = cherchees.filter(okFiltre).filter(okStatut).slice(0, max);
   return {
-    reunions: garde.map(({ e, visio }) => ({
-      id: e.id, compte: e.compte, titre: e.titre, debut: e.debut, fin: e.fin, lieu: e.lieu || '', calendrier_nom: e.calendrier_nom || '', couleur: e.couleur || '',
+    reunions: garde.map(({ e, visio, suivi, statut: st, a_renseigner }) => ({
+      cle: cleRdv(e), id: e.id, compte: e.compte, titre: e.titre, debut: e.debut, fin: e.fin, lieu: e.lieu || '', calendrier_nom: e.calendrier_nom || '', couleur: e.couleur || '',
       visio, participants: participants(e), invites: (e.invites || []).slice(0, 100).map((i) => ({ nom: i.nom || '', email: i.email || '', reponse: i.reponse || '' })),
       organisateur: e.organisateur || '', moi_organisateur: Boolean(e.moi_organisateur), description: texteSimple(e.description), lien: /^https:\/\//.test(e.lien || '') ? e.lien : '',
-      recurrent: Boolean(e.recurrent),
+      recurrent: Boolean(e.recurrent), archive: Boolean(e.archive),
+      statut: st, a_renseigner,
+      suivi: suivi ? { contact_id: suivi.contact_id || '', contact_nom: suivi.contact_nom || '', contact_email: suivi.contact_email || '', notes: suivi.notes || '', resultat: suivi.resultat || '', etape: suivi.etape || null, maj: suivi.maj || '' } : null,
     })),
-    compte: { avenir: avenir.length, passees: passees.length },
+    compte: { avenir: avenir.length, passees: passees.length, a_renseigner: passees.filter((e) => { const x = parCle.get(cleRdv(e)); return !x || !STATUTS_RDV.includes(x.statut) || x.statut === 'prevu'; }).length },
     compte_filtre,
+    compte_statut,
   };
 }
