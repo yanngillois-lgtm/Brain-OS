@@ -54,6 +54,7 @@
     'chevron-gauche': 'M15 5l-7 7 7 7',
     'chevron-droite': 'M9 5l7 7-7 7',
     croix: 'M6 6l12 12 M18 6L6 18',
+    ronds: 'M7 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M17 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M7 20a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M17 20a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
     vignettes: 'M3 5h7v6H3z M14 5h7v6h-7z M3 15h7v4H3z M14 15h7v4h-7z',
     orbite: 'M12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M3 12c0-2.2 4-4 9-4s9 1.8 9 4-4 4-9 4-9-1.8-9-4z M19 6.5l2-1.5 M5 17.5L3 19',
     livres: 'M4 4h4v16H4z M10 4h4v16h-4z M16.5 5.2l3.4-.9 3.1 15.4-3.4.7z M4 8h4 M10 8h4',
@@ -368,6 +369,16 @@
   // Le « + » et Ctrl + K ouvrent le portail des raccourcis (portail.js) : tout l'écran, une recherche en haut, une affiche par espace.
   function ouvrirPalette() { if (portail) portail.ouvrir(); }
   // Ce que le portail montre : chaque espace avec son nom choisi, son univers, et s'il est masqué.
+  // Les ronds de l'accueil tiennent sur une seule ligne : ceux qui dépassent sont retirés de la ligne (le « + » les garde tous).
+  const largeurRonds = typeof ResizeObserver === 'function' ? new ResizeObserver((vus) => { for (const v of vus) { if (v.target.isConnected) ajusterRonds(v.target); else largeurRonds.unobserve(v.target); } }) : null;
+  function ajusterRonds(nav) {
+    const tous = [...nav.children]; const large = nav.clientWidth; if (!large || !tous.length) return;
+    for (const r of tous) r.hidden = false;
+    const pas = tous[0].offsetWidth + (parseFloat(getComputedStyle(nav).columnGap) || 0);
+    const places = Math.max(2, Math.floor((large + (pas - tous[0].offsetWidth)) / Math.max(pas, 1)));
+    tous.slice(0, -1).forEach((r, i) => { r.hidden = i >= places - 1; });
+  }
+  function uneLigneDeRonds(nav) { if (largeurRonds) largeurRonds.observe(nav); return nav; }
   function espacesDuPortail() {
     const masques = habillage().masques || [];
     // Les mêmes pastilles que dans le menu : un seul calcul, côté moteur.
@@ -674,7 +685,7 @@
         question,
         webinaire),
       encartReunions(j) || h('div', { hidden: true }),
-      h('nav', { class: 'ronds', 'aria-label': 'Raccourcis' }, ronds),
+      uneLigneDeRonds(h('nav', { class: 'ronds', 'aria-label': 'Raccourcis' }, ronds)),
       h('div', { class: 'compteurs instruments' },
         tuile(j.relie ? rdv.filter((e) => !e.journee).length : '–', j.conflits ? `rendez-vous · ${j.conflits} chevauchement${j.conflits > 1 ? 's' : ''}` : 'rendez-vous', 'agenda'),
         tuile(j.relie ? j.courrier.a_traiter : '–', 'mails à traiter', 'mails'),

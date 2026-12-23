@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 1.47.0 — 23 décembre 2026
+
+Les raccourcis : une seule ligne de ronds sur l'accueil, et trois vues dans le portail du « + ».
+
+- **Sur l'accueil** : les ronds tiennent sur une seule ligne, le « + » toujours au bout. Ceux qui ne tiennent pas à l'écran quittent la ligne (les premiers de la liste restent) ; le « + » les garde tous.
+- **Une vue « Ronds » dans le portail** : les mêmes ronds que sur l'accueil, mais pour tous les espaces, rangés par univers, avec leurs pastilles. C'est la vue d'origine ; ton choix (Ronds, Vignettes ou 3D) reste retenu sur cet ordinateur.
+- **Une vue 3D plus vivante** : tu es au centre et les affiches tournent autour de toi, sur deux étages dès qu'il y en a plus de 14. Elles arrivent du fond à l'ouverture, flottent doucement, et l'élan continue quand tu lâches. Le décor est toujours sombre (étoiles, halos, sol quadrillé), même en mode clair.
+- **Comme avant** : glisser, molette, flèches, Entrée, Échap ; la recherche en haut ; les vignettes ; et la 3D laisse la place aux vignettes si ton appareil demande moins d'animations.
+- Non fait : la 3D reste en CSS, sans la bibliothèque 3D de l'incubateur (rien à télécharger, et la règle de sécurité de l'interface est respectée) ; pas de zoom à la molette, elle fait tourner.
+
 ## 1.46.0 — 23 décembre 2026
 
 Un nouvel univers « Mon année » : un seul objectif chiffré pour l'année, et tout ce qui s'organise autour.

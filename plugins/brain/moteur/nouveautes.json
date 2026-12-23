@@ -1,5 +1,33 @@
 [
   {
+    "version": "1.47.0",
+    "date": "2026-12-23",
+    "resume": "Une seule ligne de ronds sur l'accueil, et trois vues dans le portail du « + » : Ronds, Vignettes, 3D.",
+    "elements": [
+      {
+        "id": "accueil-ronds-une-ligne",
+        "type": "amelioration",
+        "pack": "essentiel",
+        "titre": "Sur l'accueil, les raccourcis ronds tiennent sur une seule ligne, avec le « + » toujours au bout : il ouvre tous les autres.",
+        "actions": []
+      },
+      {
+        "id": "portail-vue-ronds",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Dans le portail du « + », une vue « Ronds » montre tous les espaces avec les mêmes ronds que l'accueil, rangés par univers. Trois vues au choix : Ronds, Vignettes, 3D.",
+        "actions": []
+      },
+      {
+        "id": "portail-3d-immersive",
+        "type": "amelioration",
+        "pack": "essentiel",
+        "titre": "La vue 3D est plus vivante : tu es au centre, les affiches tournent autour de toi sur deux étages, dans un décor étoilé. Glisse, lâche, elles filent.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.46.0",
     "date": "2026-12-23",
     "resume": "Un nouvel univers « Mon année » : un seul objectif chiffré, découpé en paliers mois par mois, avec son planner, son tableau de vision et une plante qui grandit.",

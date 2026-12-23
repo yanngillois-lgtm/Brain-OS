@@ -79,7 +79,7 @@ const pause = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
 const raz = () => { if (fenetre()) touche('Escape'); journal.length = 0; for (const k of Object.keys(memoire)) delete memoire[k]; calme = false; lanceur.focus(); };
 
 test('le portail s\'ouvre en fenêtre pleine page : une affiche par espace visible, rangées par univers, le reste de la page figé', () => {
-  raz(); portail.ouvrir();
+  raz(); memoire['portail-vue'] = 'vignettes'; portail.ouvrir();
   const f = fenetre();
   assert.equal(f.getAttribute('role'), 'dialog'); assert.equal(f.getAttribute('aria-modal'), 'true'); assert.equal(f.dataset.vue, 'vignettes');
   assert.equal(app.inert, true, 'la page derrière ne répond plus');
@@ -113,14 +113,39 @@ test('la recherche : un espace (même masqué, même sans accent), une idée, et
   touche('Escape');
 });
 
-test('les deux vues : le choix est retenu, l\'anneau 3D tourne aux flèches, « moins d\'animations » ramène aux vignettes', () => {
+test('la vue « Ronds », celle d\'origine : les ronds de l\'accueil, mais tous, rangés par univers', () => {
   raz(); portail.ouvrir();
-  const [bVignettes, b3d] = fenetre().parClasse('portail-vue');
-  assert.equal(bVignettes.getAttribute('aria-pressed'), 'true'); assert.equal(b3d.getAttribute('aria-pressed'), 'false');
+  const f = fenetre(); const ronds = f.parClasse('portail-rond');
+  assert.equal(f.dataset.vue, 'ronds', 'sans choix retenu, le portail s\'ouvre sur les ronds');
+  assert.deepEqual(f.parClasse('portail-vue').map((b) => [b.texte, b.getAttribute('aria-pressed')]), [['Ronds', 'true'], ['Vignettes', 'false'], ['3D', 'false']]);
+  assert.deepEqual(ronds.map((r) => r.getAttribute('aria-label')), ['Aujourd\'hui, Dashboard', 'À faire, Work, 4 en attente', 'Mails, Work', 'Idées, Ideas', 'Réglages, Système'], 'tous les espaces visibles, pas l\'espace masqué');
+  assert.deepEqual(f.parClasse('portail-cercle').map((c) => c.getAttribute('aria-label')), ['Dashboard', 'Work', 'Ideas', 'Système']);
+  // Le même bouton que sur l'accueil : mêmes classes, même pastille.
+  for (const r of ronds) { assert.ok(r.classes.has('rond')); assert.equal(r.parClasse('rond-icone').length, 1); assert.equal(r.parClasse('rond-nom').length, 1); }
+  assert.deepEqual(ronds.map((r) => [...r.classes].find((c) => /^r\d$/.test(c))), ['r0', 'r1', 'r2', 'r3', 'r4']);
+  assert.equal(ronds[1].parClasse('pastille-n')[0].texte, '4'); assert.equal(ronds[0].parClasse('pastille-n').length, 0); assert.equal(ronds[0].getAttribute('aria-current'), 'page');
+  assert.equal(ronds.filter((r) => r.tabIndex === 0).length, 1, 'un seul rond dans le parcours de Tab');
+  // ↓ depuis la recherche prend le premier rond ; un clic ouvre l'espace et le retient.
+  touche('ArrowDown'); assert.deepEqual(f.parClasse('choisi').map((r) => r.getAttribute('aria-label')), ['Aujourd\'hui, Dashboard']);
+  ronds[2].click(); assert.deepEqual(journal, [['aller', 'mails']]); assert.deepEqual(memoire['portail-recents'], ['mails']); assert.equal(fenetre(), undefined);
+  // Un choix inconnu gardé par une vieille version ramène aux ronds.
+  memoire['portail-vue'] = 'tableau'; portail.ouvrir(); assert.equal(fenetre().dataset.vue, 'ronds'); touche('Escape');
+});
+
+test('les trois vues : le choix est retenu, la vue 3D tourne aux flèches, « moins d\'animations » ramène aux vignettes', () => {
+  raz(); portail.ouvrir();
+  const [bRonds, bVignettes, b3d] = fenetre().parClasse('portail-vue');
+  assert.equal(bRonds.getAttribute('aria-pressed'), 'true');
+  bVignettes.click(); assert.equal(memoire['portail-vue'], 'vignettes'); assert.equal(fenetre().dataset.vue, 'vignettes'); assert.equal(fenetre().parClasse('portail-affiche').length, 5); assert.equal(fenetre().parClasse('portail-rond').length, 0);
+  assert.equal(bVignettes.getAttribute('aria-pressed'), 'true'); assert.equal(b3d.getAttribute('aria-pressed'), 'false'); assert.equal(bRonds.getAttribute('aria-pressed'), 'false');
   b3d.click();
   assert.equal(memoire['portail-vue'], 'orbite'); assert.equal(fenetre().dataset.vue, 'orbite'); assert.equal(b3d.getAttribute('aria-pressed'), 'true');
   const cartes = fenetre().parClasse('portail-carte');
-  assert.equal(cartes.length, 5); assert.match(cartes[1].style.transform, /^rotateY\(72deg\) translateZ\(\d+(\.\d+)?px\)$/, 'les affiches sont posées en anneau');
+  assert.equal(cartes.length, 5); assert.match(cartes[1].style.transform, /^rotateY\(-72deg\) translateY\(0px\) translateZ\(-\d+(\.\d+)?px\)$/, 'les affiches sont posées en anneau, tournées vers le centre');
+  // Les affiches arrivent en tournant : une seule est mise en avant à la fois, celle d'en face.
+  const enAvant = cartes.filter((c) => / scale\(1\.1\)$/.test(c.style.transform)); assert.equal(enAvant.length, 1); assert.ok(enAvant[0].classes.has('devant')); assert.equal(fenetre().parClasse('devant').length, 1);
+  assert.equal(fenetre().parClasse('portail-ciel').length, 1, 'le décor de la vue 3D'); assert.equal(fenetre().parClasse('portail-ciel')[0].getAttribute('aria-hidden'), 'true');
+  assert.match(fenetre().parClasse('portail-scene3d')[0].style.perspective, /^\d+(\.\d+)?px$/);
   assert.deepEqual(cartes.filter((c) => c.tabIndex === 0).map((c) => c.getAttribute('aria-label')), ['Aujourd\'hui, Dashboard']);
   touche('ArrowRight');
   assert.deepEqual(cartes.filter((c) => c.tabIndex === 0).map((c) => c.getAttribute('aria-label')), ['À faire, Work, 4 en attente']);
@@ -132,13 +157,32 @@ test('les deux vues : le choix est retenu, l\'anneau 3D tourne aux flèches, « 
   portail.ouvrir(); assert.equal(fenetre().dataset.vue, 'orbite'); touche('Escape');
   calme = true; portail.ouvrir();
   assert.equal(fenetre().dataset.vue, 'vignettes'); assert.equal(fenetre().parClasse('portail-carte').length, 0); assert.equal(memoire['portail-vue'], 'orbite');
-  fenetre().parClasse('portail-vue')[1].click();
+  fenetre().parClasse('portail-vue')[2].click();
   assert.equal(fenetre().dataset.vue, 'vignettes'); assert.match(journal.at(-1)[1], /moins d'animations/);
+  // Les ronds, eux, restent disponibles.
+  fenetre().parClasse('portail-vue')[0].click(); assert.equal(fenetre().dataset.vue, 'ronds'); assert.equal(memoire['portail-vue'], 'ronds');
   touche('Escape');
 });
 
+test('la vue 3D sur deux étages : au-delà de 14 espaces, les affiches se répartissent en quinconce et les flèches les parcourent toutes', () => {
+  raz(); const garde = ESPACES.slice();
+  ESPACES.length = 0; for (let i = 0; i < 17; i += 1) ESPACES.push({ id: `e${i}`, ic: 'accueil', nom: `Espace ${i}`, origine: `Espace ${i}`, axe: 'work', nomAxe: 'Work', masque: false, compte: 0, ici: false });
+  try {
+    memoire['portail-vue'] = 'orbite'; portail.ouvrir();
+    const cartes = fenetre().parClasse('portail-carte'); assert.equal(cartes.length, 17);
+    const y = cartes.map((c) => Number(/translateY\((-?[\d.]+)px\)/.exec(c.style.transform)[1]));
+    assert.ok(y[0] < 0 && y[1] > 0 && y[2] === y[0] && y[3] === y[1], 'un étage sur deux');
+    // 9 affiches en haut (tous les 40°), 8 en bas (tous les 45°, décalées d'un demi-pas).
+    assert.match(cartes[2].style.transform, /^rotateY\(-40deg\)/); assert.match(cartes[1].style.transform, /^rotateY\(-22\.5deg\)/);
+    const vus = new Set(); for (let i = 0; i < 17; i += 1) { vus.add(cartes.find((c) => c.tabIndex === 0).getAttribute('aria-label')); touche('ArrowRight'); }
+    assert.equal(vus.size, 17, 'un tour complet passe par chaque affiche, une seule fois');
+    assert.equal(cartes.find((c) => c.tabIndex === 0).getAttribute('aria-label'), 'Espace 0, Work', 'et revient au départ');
+    touche('Escape');
+  } finally { ESPACES.length = 0; ESPACES.push(...garde); }
+});
+
 test('les espaces ouverts récemment ont leur rangée, et le focus reste dans le portail', () => {
-  raz(); memoire['portail-recents'] = ['idees', 'mails', 'vues', 'inconnu']; portail.ouvrir();
+  raz(); memoire['portail-vue'] = 'vignettes'; memoire['portail-recents'] = ['idees', 'mails', 'vues', 'inconnu']; portail.ouvrir();
   const rangees = fenetre().parClasse('portail-rangee');
   assert.equal(rangees[0].getAttribute('aria-label'), 'Ouverts récemment');
   assert.deepEqual(rangees[0].parClasse('portail-affiche').map((t) => t.getAttribute('aria-label')), ['Idées, Ideas', 'Mails, Work'], 'ni l\'espace masqué, ni celui qui n\'existe plus');
@@ -158,6 +202,10 @@ test('la page livrée : le « + » remplace la loupe, le portail est servi par l
   assert.match(js, /class: 'haut-rond raccourci-portail'[^\n]*onclick: ouvrirPalette \}, icone\('plus'\)\)/, 'le + dans la barre du haut');
   assert.match(js, /class: 'rond plus'[^\n]*onclick: ouvrirPalette \}, h\('span', \{ class: 'rond-icone' \}, icone\('plus'\)\)/, 'le + au bout de la rangée de ronds');
   assert.doesNotMatch(js, /haut-rond[^\n]{0,200}icone\('loupe'\)/); assert.doesNotMatch(js, /palette-liste/); assert.doesNotMatch(lire('style.css'), /\.palette-liste/);
+  // L'accueil : une seule ligne de ronds, le « + » toujours au bout ; ceux qui ne tiennent pas sont retirés de la ligne.
+  assert.match(js, /uneLigneDeRonds\(h\('nav', \{ class: 'ronds'/); assert.match(js, /tous\.slice\(0, -1\)\.forEach\(\(r, i\) => \{ r\.hidden = i >= places - 1; \}\);/, 'le dernier rond, le « + », n\'est jamais retiré');
+  assert.match(lire('style.css'), /\.ronds \{ display: flex; flex-wrap: nowrap;/); assert.match(lire('style.css'), /\.rond\[hidden\] \{ display: none; \}/);
+  for (const v of ['ronds', 'vignettes', 'orbite']) assert.match(js, new RegExp(`^    ${v}: 'M`, 'm'), `l'icône de la vue ${v}`);
   assert.match(js, /function ouvrirPalette\(\) \{ if \(portail\) portail\.ouvrir\(\); \}/); assert.match(js, /if \(k === 'k'\) \{ e\.preventDefault\(\); ouvrirPalette\(\); \}/, 'Ctrl + K ouvre le portail');
   for (const t of [vue, style]) assert.doesNotMatch(t, /https?:\/\//, 'aucune adresse extérieure');
   // La règle de sécurité de l'interface interdit le style écrit dans la page et le code injecté.

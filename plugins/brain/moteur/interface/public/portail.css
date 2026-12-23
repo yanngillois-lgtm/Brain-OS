@@ -1,4 +1,4 @@
-/* Brain OS — le portail des raccourcis (portail.js) : tout l'écran, une recherche, une affiche par espace. */
+/* Brain OS — le portail des raccourcis (portail.js) : tout l'écran, une recherche, un raccourci par espace, en trois vues. */
 .portail { position: fixed; inset: 0; z-index: 45; display: flex; flex-direction: column; color: var(--texte); background: radial-gradient(90% 60% at 12% -10%, color-mix(in srgb, var(--debut) 22%, transparent), transparent 70%), radial-gradient(80% 60% at 100% 0%, color-mix(in srgb, var(--fin) 24%, transparent), transparent 70%), var(--fond); animation: portail-entre 0.18s ease-out; }
 @keyframes portail-entre { from { opacity: 0; transform: scale(0.985); } to { opacity: 1; transform: none; } }
 .portail:focus { outline: none; }
@@ -73,22 +73,49 @@
 .portail-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 22px 16px; padding: 6px 4px; }
 .portail-grille .portail-affiche { width: auto; min-width: 0; }
 
-/* La vue « Portail 3D » : les affiches en anneau. */
-.portail[data-vue="orbite"] .portail-corps { display: flex; overflow: hidden; }
+/* La vue « Ronds » : les ronds de l'accueil (style.css), mais tous, rangés par univers. */
+.portail-ronds { display: flex; flex-wrap: wrap; justify-content: center; gap: 22px 34px; max-width: 1180px; margin: 0 auto; padding-top: 6px; }
+.portail-cercle { min-width: 0; }
+.portail-cercle h2 { margin: 0 0 8px; text-align: center; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--discret); }
+.portail-cercle-ligne { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 6px; }
+.portail-rond { outline: none; -webkit-tap-highlight-color: transparent; }
+.portail-rond .rond-nom { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.portail-rond.choisi .rond-icone, .portail-rond:focus-visible .rond-icone { box-shadow: 0 0 0 3px var(--fond), 0 0 0 6px var(--milieu); }
+.portail-rond[aria-current="page"] .rond-nom { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+
+/* La vue « 3D » : tu es au centre, les affiches tournent autour de toi. Le décor est toujours sombre, comme une salle de cinéma. */
+.portail[data-vue="orbite"] { --fond: #04040c; --texte: #f5f5ff; --doux: #c7c9ea; --discret: #a3a5cc; --trait: rgba(255, 255, 255, 0.18); --carte: rgba(12, 12, 30, 0.62); --carte-haut: rgba(24, 24, 52, 0.8); background: #04040c; }
+.portail[data-vue="orbite"] .portail-corps { display: flex; overflow: hidden; padding-left: 0; padding-right: 0; }
+.portail[data-vue="orbite"] .portail-aide { border-top-color: transparent; }
+:root[data-mode="clair"] .portail[data-vue="orbite"] .portail-champ { background: var(--carte-haut); }
+.portail-ciel { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: radial-gradient(ellipse at top, rgba(99, 102, 241, 0.3), transparent 60%), #04040c; }
+.portail-etoiles { position: absolute; top: 0; bottom: 0; left: 0; right: -260px; opacity: 0.9; background-size: 260px 260px; background-image: radial-gradient(1.3px 1.3px at 24px 36px, #dcdcff 50%, transparent 52%), radial-gradient(1px 1px at 96px 148px, #a5b4fc 50%, transparent 52%), radial-gradient(1.6px 1.6px at 172px 62px, #fff 50%, transparent 52%), radial-gradient(1px 1px at 214px 208px, #c4b5fd 50%, transparent 52%), radial-gradient(1.2px 1.2px at 132px 232px, #e0e7ff 50%, transparent 52%), radial-gradient(1px 1px at 58px 118px, #93c5fd 50%, transparent 52%); will-change: transform; }
+.portail-etoiles.loin { right: -180px; opacity: 0.5; background-size: 180px 180px; background-image: radial-gradient(0.9px 0.9px at 30px 20px, #c7d2fe 50%, transparent 52%), radial-gradient(0.8px 0.8px at 118px 74px, #fff 50%, transparent 52%), radial-gradient(0.9px 0.9px at 72px 150px, #a5b4fc 50%, transparent 52%), radial-gradient(0.8px 0.8px at 160px 132px, #ddd6fe 50%, transparent 52%); }
+.portail-halo { position: absolute; border-radius: 50%; animation: portail-derive 20s ease-in-out infinite; }
+.portail-halo.un { left: -12%; top: 18%; width: 46vw; height: 46vw; background: radial-gradient(closest-side, rgba(192, 38, 211, 0.26), transparent); }
+.portail-halo.deux { right: -10%; top: -6%; width: 40vw; height: 40vw; background: radial-gradient(closest-side, rgba(6, 182, 212, 0.2), transparent); animation-duration: 24s; animation-direction: reverse; }
+.portail-halo.trois { left: 28%; bottom: -26%; width: 52vw; height: 42vw; background: radial-gradient(closest-side, rgba(79, 70, 229, 0.3), transparent); animation-duration: 28s; }
+@keyframes portail-derive { 50% { transform: translate3d(4vw, 3vh, 0); } }
+.portail-sol { position: absolute; left: -40%; right: -40%; top: 68%; height: 60%; opacity: 0.26; transform-origin: 50% 0; transform: perspective(520px) rotateX(66deg); background-image: linear-gradient(rgba(129, 140, 248, 0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(129, 140, 248, 0.8) 1px, transparent 1px); background-size: 64px 64px; -webkit-mask-image: linear-gradient(#000, transparent 82%); mask-image: linear-gradient(#000, transparent 82%); }
+.portail-horizon { position: absolute; left: 0; right: 0; top: 68%; height: 1px; background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.55), transparent); box-shadow: 0 0 16px rgba(34, 211, 238, 0.55); }
 .portail-anneau { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
-.portail-scene3d { position: relative; width: 100%; flex: 1; min-height: 240px; max-height: 520px; perspective: 1400px; perspective-origin: 50% 32%; overflow: hidden; touch-action: pan-y; cursor: grab; user-select: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
+.portail-scene3d { position: relative; width: 100%; flex: 1; min-height: 240px; perspective: 600px; overflow: hidden; touch-action: none; cursor: grab; user-select: none; animation: portail-arrive 0.6s ease-out; }
+@keyframes portail-arrive { from { opacity: 0; } }
 .portail-scene3d.glisse { cursor: grabbing; }
 .portail-roue { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; will-change: transform; }
-.portail-carte { position: absolute; left: -140px; top: -118px; width: 280px; backface-visibility: hidden; }
-.portail-carte .portail-picto { width: 76px; height: 76px; }
-.portail-carte .portail-picto svg { width: 38px; height: 38px; }
-.portail-carte .portail-fantome { width: 170px; height: 170px; }
+.portail-carte { position: absolute; left: -120px; top: -96px; width: 240px; transition: transform 0.35s ease; animation: portail-flotte 5.6s ease-in-out infinite; }
+/* « translate » se pose par-dessus la place de l'affiche dans l'anneau : elle flotte sans quitter sa case. */
+@keyframes portail-flotte { 50% { translate: 0 -9px; } }
+.portail-carte .portail-image { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2), 0 18px 40px rgba(0, 0, 0, 0.5); }
+.portail-carte .portail-picto { width: 70px; height: 70px; }
+.portail-carte .portail-picto svg { width: 35px; height: 35px; }
+.portail-carte .portail-fantome { width: 160px; height: 160px; }
 .portail-carte .portail-sous { display: none; }
 .portail-carte.derriere { visibility: hidden; }
-.portail-carte .portail-nom, .portail-carte .portail-sous { text-align: center; }
-.portail-carte .portail-nom { font-size: 17px; padding-top: 4px; }
-.portail-carte.devant .portail-image { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.32), 0 22px 50px color-mix(in srgb, var(--teinte) 46%, transparent); }
-.portail-carte:hover .portail-image { transform: none; }
+.portail-carte .portail-nom { text-align: center; font-size: 16px; padding-top: 2px; color: #fff; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7); }
+.portail-carte.devant .portail-image { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55), 0 0 0 1px var(--teinte), 0 24px 60px color-mix(in srgb, var(--teinte) 60%, transparent); }
+.portail-carte:hover .portail-image { transform: scale(1.05); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.5), 0 22px 54px color-mix(in srgb, var(--teinte) 55%, transparent); }
+.portail-carte:focus-visible .portail-image { box-shadow: inset 0 0 0 2px #fff, 0 0 0 4px var(--teinte), 0 24px 60px color-mix(in srgb, var(--teinte) 60%, transparent); }
 .portail-commandes { display: flex; align-items: center; justify-content: center; gap: 16px; width: 100%; }
 .portail-legende { margin: 0; min-width: min(280px, 56vw); text-align: center; font-size: 15px; color: var(--doux); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .portail-legende strong { color: var(--texte); font-size: 17px; }
@@ -114,17 +141,20 @@
   .portail-picto svg { width: 26px; height: 26px; }
   .portail-bande { gap: 12px; margin-right: -14px; padding-right: 14px; }
   .portail-grille { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 18px 12px; }
-  .portail-carte { left: -95px; top: -84px; width: 190px; }
-  .portail-carte .portail-picto { width: 60px; height: 60px; }
-  .portail-carte .portail-picto svg { width: 30px; height: 30px; }
-  .portail-carte .portail-fantome { width: 128px; height: 128px; }
-  .portail-scene3d { perspective: 900px; }
+  .portail-carte { left: -85px; top: -72px; width: 170px; }
+  .portail-carte .portail-picto { width: 54px; height: 54px; }
+  .portail-carte .portail-picto svg { width: 27px; height: 27px; }
+  .portail-carte .portail-fantome { width: 118px; height: 118px; }
+  .portail-carte .portail-nom { font-size: 14px; }
+  .portail-vue { padding: 0 11px; }
+  .portail-ronds { gap: 18px 10px; }
 }
 :root[data-mode="clair"] .portail-champ { background: rgba(255, 255, 255, 0.9); }
 :root[data-mode="clair"] .portail-compte { color: #fff; }
 /* « Moins d'animations » : rien ne bouge, et le portail 3D laisse la place aux vignettes (portail.js). */
 @media (prefers-reduced-motion: reduce) {
   .portail { animation: none; }
-  .portail-image, .portail-picto, .portail-champ { transition: none; }
+  .portail-image, .portail-picto, .portail-champ, .portail-carte { transition: none; }
+  .portail-carte, .portail-halo, .portail-scene3d { animation: none; }
   .portail-affiche:hover .portail-image, .portail-affiche:hover .portail-picto { transform: none; }
 }
