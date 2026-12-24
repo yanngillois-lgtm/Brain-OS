@@ -1,6 +1,6 @@
 ---
 name: journal-des-actions
-description: Montre ce que l'assistant a fait dans les applications de la personne — envois, publications, suppressions, changements — avec ce qui l'a autorisé, et traite les actions dont le résultat est incertain. À utiliser pour « qu'est-ce que tu as envoyé cette semaine ? », « qu'as-tu fait en mon nom ? », « est-ce que c'est bien parti ? », « pourquoi tu m'as demandé ? », « pourquoi tu ne l'as pas fait ? ».
+description: Montre ce que l'assistant a fait dans les applications de la personne — envois, publications, suppressions, changements — avec ce qui l'a autorisé, et traite les actions dont le résultat est incertain. À utiliser pour « qu'est-ce que tu as envoyé cette semaine ? », « qu'as-tu fait en mon nom ? », « est-ce que c'est bien parti ? », « pourquoi tu m'as demandé ? », « pourquoi tu ne l'as pas fait ? », « qu'a fait l'agent… ? », « qui a fait quoi ? ».
 ---
 
 # Le journal des actions
@@ -27,6 +27,15 @@ Présente-le en phrases, du plus récent au plus ancien, groupé par jour :
 | `incertain` | l'action était autorisée, mais on ne sait pas si elle est arrivée |
 
 `par` dit ce qui a décidé : `defaut` (la règle de base), `regle r-0003` ou `consigne c-0001` (ses mots à elle : cite-les avec `brain regles lister`).
+
+## Qui a fait quoi
+
+Chaque ligne porte, quand on le sait, **l'agent** du Brain qui a agi et **sa mission**. Le contrôle des actions reconnaît un agent lancé depuis Claude Code (son lanceur `.claude/agents/<nom>.md`), un agent désigné par `BRAIN_OS_AGENT`, ou un agent qui écrit par le serveur MCP du Brain. La mission est celle désignée par `BRAIN_OS_MISSION`, sinon la mission ouverte de l'agent touchée en dernier. Rien ne s'invente : une ligne sans agent vient d'elle ou de toi.
+
+- `brain agent journal` : une ligne par agent sur 30 jours (actions, actions qui sortent, refus), et ce qui a été fait sans agent.
+- `brain agent journal <nom> [--jours 30]` : ses missions, ses actions, ses demandes d'accord.
+- `brain actions lister --agent <nom>` ou `--mission <dossier>` : le journal filtré.
+- Dans l'interface : « Journal » sous chaque agent (page Équipe), et l'agent et la mission sur chaque ligne de la page Confiance.
 
 ## Une action incertaine
 

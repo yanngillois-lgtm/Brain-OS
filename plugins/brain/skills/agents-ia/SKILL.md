@@ -37,6 +37,7 @@ Un agent IA autonome reçoit une mission, choisit ses outils, les utilise, véri
 | `avancer_etape`, `noter_mission`, `deposer_fichier` | faire avancer chaque étape (résultat, coût), noter, déposer ses fichiers |
 | `verifier_mission`, `rapport_mission`, `terminer_mission` | vérifier avec une preuve, voir le rapport, clore : fait, pas fait, à décider, coût |
 | `ajouter_ligne` | ajouter une tâche ou une idée |
+| `lire_journal_actions` (filtres `agent`, `mission`) | ce qu'un agent ou une mission a fait dans les applications et dans le Brain |
 | `lire_budget` | ce que l'agent a dépensé ce mois-ci, ou ce que la mission a coûté, sur son budget |
 | `proposer_action`, `lister_accords` | proposer un envoi, une publication, un paiement ou une suppression, et voir si la personne a dit oui |
 

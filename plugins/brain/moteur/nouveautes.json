@@ -1,5 +1,24 @@
 [
   {
+    "version": "1.53.0",
+    "date": "2026-12-24",
+    "resume": "Qui a fait quoi : chaque action notée dans le journal porte l'agent et la mission qui l'ont faite, et chaque agent a son journal.",
+    "elements": [
+      {
+        "id": "journal-agent-mission",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Quand un agent du Brain envoie, publie, supprime ou écrit dans le Brain, le journal des actions note quel agent et quelle mission. La page Confiance l'affiche sur chaque ligne."
+      },
+      {
+        "id": "journal-par-agent",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Sous chaque agent de la page Équipe, « Journal » montre ses missions, ses actions et ses demandes d'accord des 30 derniers jours."
+      }
+    ]
+  },
+  {
     "version": "1.52.0",
     "date": "2026-12-24",
     "resume": "Tes propres visios (avec tes élèves, ou tes coachings Zoom) reviennent dans le pop-up des réunions : un agenda abonné qui ne répond plus ne fige plus toute la copie de ton agenda Google.",

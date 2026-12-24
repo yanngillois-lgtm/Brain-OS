@@ -2582,8 +2582,26 @@
           try { await appel('/api/budgets/agent', { agent: a.nom, mois: mois.value === '' ? 0 : mois.value, mission: mission.value }); bulle('Budget enregistré.'); await pageEquipe(); } catch (x) { bulle(x.message, true); }
         } }, 'Enregistrer')));
       } }, 'Régler');
-      zone.append(`${texte}${b.par_mission ? ` · ${eur(b.par_mission)} par mission` : ''} `, etiq || '', ' ', regler);
+      zone.append(`${texte}${b.par_mission ? ` · ${eur(b.par_mission)} par mission` : ''} `, etiq || '', ' ', regler, ' ', boutonJournal(a));
       return zone;
+    };
+    const STATUT_MISSION = { 'en-cours': 'en cours', terminee: 'terminée', abandonnee: 'abandonnée' };
+    // Ce que l'agent a fait sur 30 jours : ses missions, ses actions, ses demandes d'accord.
+    const boutonJournal = (a) => {
+      const zone = h('div', { class: 'pile' });
+      const b = h('button', { class: 'relire', type: 'button', onclick: async () => {
+        if (zone.childNodes.length) { zone.replaceChildren(); return; }
+        try {
+          const j = await appel(`/api/agents/journal?agent=${encodeURIComponent(a.nom)}`);
+          const lignes = [
+            ...j.missions.slice(0, 5).map((m) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, `Mission : ${m.titre}`), h('div', { class: 'detail' }, `${STATUT_MISSION[m.statut] || m.statut}${m.cout ? ` · ${m.cout} €` : ''}`)))),
+            ...j.actions.slice(0, 8).map((x) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, `${x.action}${x.cible ? ` → ${x.cible}` : ''}`), h('div', { class: 'detail' }, `${jourLisible(x.date)} · ${x.statut}${x.mission ? ` · ${x.mission}` : ''}`)))),
+            ...j.accords.filter((x) => x.statut === 'en-attente').map((x) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, `Attend ton accord : ${x.action}${x.cible ? ` → ${x.cible}` : ''}`), h('div', { class: 'detail' }, 'page Confiance')))),
+          ];
+          zone.replaceChildren(h('p', { class: 'petit' }, `30 derniers jours : ${j.resume.missions} mission(s), ${j.resume.actions} action(s), ${j.resume.accords} demande(s) d'accord.`), lignes.length ? h('ul', { class: 'liste' }, lignes) : h('p', { class: 'vide' }, 'Rien pour l\'instant.'));
+        } catch (x) { bulle(x.message, true); }
+      } }, 'Journal');
+      return h('span', null, b, zone);
     };
     if (!r.domaines.length) { scene().replaceChildren(entete('Ton équipe'), h('div', { class: 'carte' }, h('p', { class: 'vide' }, 'Aucun domaine pour l\'instant. Dis à ton assistant : « crée mon entreprise ».'))); return; }
     scene().replaceChildren(entete('Ton équipe', `${r.casquettes.length} casquettes · ${r.agents.length} agents · ${r.projets.length} projets`),
@@ -2920,7 +2938,7 @@
             h('div', { class: 'paire' }, h('span', null, 'Applications que ses routines peuvent lire'), h('span', null, c.lecture_auto.length ? c.lecture_auto.join(', ') : 'aucune')),
             h('label', { class: 'case' }, pause, 'Me préparer des relances'))),
         h('section', { class: 'carte' }, h('h2', null, 'Ce qu\'il a fait dans tes applications · 14 jours'),
-          c.actions.length ? h('ul', { class: 'liste' }, c.actions.map((a) => { const [nom, classe] = STATUT[a.statut] || [a.statut, '']; return h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, `${ACTION[a.action] || a.action}${a.cible ? ` → ${a.cible}` : ''}`), h('div', { class: 'detail' }, `${jourLisible(a.date)} · ${outilLisible(a.outil)} · ${a.par === 'defaut' ? 'règle de base' : a.par === 'lecture-auto' ? 'lecture ouverte aux routines' : `ta ${a.par.replace(/^regle /, 'règle ')}`}${a.origine !== 'session' ? ` · ${a.origine}` : ''}`)), h('span', { class: `etiquette ${classe}` }, nom)); }))
+          c.actions.length ? h('ul', { class: 'liste' }, c.actions.map((a) => { const [nom, classe] = STATUT[a.statut] || [a.statut, '']; return h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, `${ACTION[a.action] || a.action}${a.cible ? ` → ${a.cible}` : ''}`), h('div', { class: 'detail' }, `${jourLisible(a.date)} · ${outilLisible(a.outil)} · ${a.par === 'defaut' ? 'règle de base' : a.par === 'lecture-auto' ? 'lecture ouverte aux routines' : `ta ${a.par.replace(/^regle /, 'règle ')}`}${a.origine !== 'session' ? ` · ${a.origine}` : ''}${a.agent ? ` · agent ${a.agent}` : ''}${a.mission ? ` · mission ${a.mission.split('/').pop()}` : ''}`)), h('span', { class: `etiquette ${classe}` }, nom)); }))
             : h('p', { class: 'vide' }, 'Rien pour l\'instant. Chaque envoi, publication, suppression ou changement dans une application connectée s\'inscrira ici, sans son contenu.'),
           h('p', { class: 'petit' }, 'Une action « incertaine » n\'est jamais relancée toute seule : vérifie dans l\'application, puis dis-le à ton assistant.'))));
   }

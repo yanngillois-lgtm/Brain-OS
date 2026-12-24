@@ -14,6 +14,7 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   projet creer --nom "…" [--domaine …] [--modele lancer-offre]
   agent creer --nom … --casquette … --role "…" [--declencheurs "a, b"] [--modele recherche] [--temporaire] [--agit --accord]
   agent lister | agent modeles | agent archiver --nom … | agent carte <nom>   (la carte d'agent au format A2A, refaite à chaque registre dans 05_registre/cartes/)
+  agent journal [<nom>] [--jours 30]   (qui a fait quoi : sans nom, une ligne par agent ; avec un nom, ses missions, ses actions et ses demandes d'accord)
   agent budget [<nom>] [--mission 0.50] [--mois 10]   (ce que chaque agent a dépensé ce mois-ci ; régler : par mission, par mois, 0 = pas de plafond)
   mission creer --agent … --titre "…" [--demande "…"] [--livrable "…"] [--avec a,b]
   mission plan --mission … --etapes @etapes.json [--critere "réussi quand…"] | etape-ajouter --mission … --titre "…" [--outil … --verification "…"]
@@ -41,7 +42,7 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   regles lister | ajouter --effet demander|autoriser --action envoyer|publier|payer|supprimer|modifier|lire|tout [--outil …] [--cible …] --texte "ses mots" | retirer <id>
   regles lecture --outil gmail --auto oui|non | regles tester --outil mcp__Gmail__send_message [--entree '{"to":"…"}'] [--automatique]
   consignes lister | ajouter --quand "…" --action envoyer|publier|modifier|brouillon --outil … --cible … --texte "ses mots" | regler <id> --actif oui|non | retirer <id>
-  actions lister [--jours 7] [--statut incertain] | actions verifier <id> --statut fait|pas-fait
+  actions lister [--jours 7] [--statut incertain] [--agent …] [--mission …] | actions verifier <id> --statut fait|pas-fait
   accords [lister] [--statut en-attente|approuve|refuse|utilise|expire] | voir <id> | proposer --outil … --entree @parametres.json --pourquoi "…" [--mission …] | repondre <id> --oui|--non [--note "…"]   (la file des actions qui attendent ton oui)
   relances preparer --cle … --titre "…" --constat "…" [--question "…"] [--brouillon @fichier] [--incertain "…"] [--change "…"]
   relances lister [--toutes] | repondre [id] --reponse montrer|reporter|faite|ecartee|utile|pas-utile [--jusqua ce-soir|demain|semaine|3h] | pause | reprendre
@@ -167,6 +168,16 @@ async function principal() {
         const carte = (await import('./lib/cartes.mjs')).carteAgent(brain, ag);
         if (!carte) erreur('Cet agent est dans une partie sensible du Brain : il n\'a pas de carte, il ne sort pas du Brain.');
         return dire(carte);
+      }
+      if (sous === 'journal') {
+        const at = await import('./lib/attribution.mjs');
+        const { lireActions } = await import('./lib/garde.mjs');
+        const jours = Math.min(365, Math.max(1, Number(opt.jours) || 30));
+        const nom = String(opt.nom || reste[0] || '');
+        if (!nom) return dire(at.quiAFaitQuoi(brain, { jours, lireActions }));
+        const j = at.journalAgent(brain, nom, { jours, lireActions, listerAccords: (await import('./lib/accords.mjs')).listerAccords, listerMissions: a.listerMissions });
+        if (!j) erreur(`Agent introuvable : ${nom}.`);
+        return dire(j);
       }
       if (sous === 'budget') {
         const bu = await import('./lib/budgets.mjs');
@@ -364,6 +375,8 @@ async function principal() {
       if (!sous || sous === 'lister') {
         let a = g.lireActions(brain, { jours: Number(opt.jours) || 7 });
         if (typeof opt.statut === 'string') a = a.filter((x) => x.statut === opt.statut);
+        if (typeof opt.agent === 'string') a = a.filter((x) => x.agent === opt.agent);
+        if (typeof opt.mission === 'string') a = a.filter((x) => x.mission && (x.mission === opt.mission || x.mission.endsWith(`/${opt.mission}`)));
         return dire({ actions: a.slice(0, 200).map(({ empreinte, appel, ...x }) => x), total: a.length });
       }
       if (sous === 'verifier') return dire(g.verifierAction(brain, reste[0] || opt.id, opt.statut));

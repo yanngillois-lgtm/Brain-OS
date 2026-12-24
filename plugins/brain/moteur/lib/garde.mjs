@@ -13,6 +13,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { dateLocale, ecrireJson, erreur, existe, heureLocale, lireJson } from './base.mjs';
 import { accordPour, consommerAccord, mettreEnFile } from './accords.mjs';
+import { attribuer } from './attribution.mjs';
 
 export const ACTIONS = ['lire', 'brouillon', 'modifier', 'envoyer', 'publier', 'payer', 'supprimer'];
 const SORTANTES = new Set(['envoyer', 'publier', 'payer', 'supprimer']);
@@ -254,10 +255,10 @@ export function verifierAction(brain, id, statut) {
 }
 
 /** Note dans le journal une écriture faite dans le Brain par un agent (serveur MCP du Brain). Elle est faite, pas demandée. */
-export function noterInterne(brain, { outil, cible = '', origine: qui = 'agent' }) {
+export function noterInterne(brain, { outil, cible = '', origine: qui = 'agent', agent = '', mission = '' }) {
   const id = `x-${Date.now().toString(36)}${crypto.randomBytes(2).toString('hex')}`;
   const quand = new Date().toISOString();
-  ecrireJournal(brain, { t: 'debut', id, quand, date: dateLocale(), outil: String(outil).slice(0, 80), action: 'modifier', cible: String(cible).slice(0, 160), decision: 'interne', par: 'serveur-mcp', origine: String(qui).slice(0, 60), statut: 'en-cours', empreinte: '', appel: '' });
+  ecrireJournal(brain, { t: 'debut', id, quand, date: dateLocale(), outil: String(outil).slice(0, 80), action: 'modifier', cible: String(cible).slice(0, 160), decision: 'interne', par: 'serveur-mcp', origine: String(qui).slice(0, 60), ...(agent ? { agent: String(agent).slice(0, 61) } : {}), ...(mission ? { mission: String(mission).slice(0, 300) } : {}), statut: 'en-cours', empreinte: '', appel: '' });
   ecrireJournal(brain, { t: 'fin', id, quand, statut: 'fait' });
   return id;
 }
@@ -341,6 +342,9 @@ export function garde(evenement) {
     d = { action: c.action, outil, cible: c.cible, decision: automatique ? 'refuser' : 'demander', par: 'defaut', raison: `Brain OS n'a pas pu lire tes règles (${err.message}). Par prudence, ${automatique ? 'l\'action n\'est pas faite' : 'je te demande'}.` };
   }
   if (d.decision === 'rien') return null;
+  // Qui agit : l'agent du Brain lancé par Claude Code (ou désigné par BRAIN_OS_AGENT), et sa mission.
+  let qui = { agent: '', mission: '' };
+  try { qui = attribuer(brain, e); } catch { /* sans agent reconnu, la ligne n'en porte pas */ }
 
   // La file des accords : un oui donné pour exactement cette action la laisse passer une fois ;
   // sans oui, une action sortante refusée faute de personne est rangée dans la file au lieu d'être perdue.
@@ -358,7 +362,7 @@ export function garde(evenement) {
       accordUtilise = oui;
     } else if (automatique && d.decision === 'refuser') {
       try {
-        const a = mettreEnFile(brain, { outil, entree: e.tool_input || {}, origine: origine(), pourquoi: process.env.BRAIN_OS_MISSION ? `mission ${process.env.BRAIN_OS_MISSION}` : '', mission: process.env.BRAIN_OS_MISSION || '' });
+        const a = mettreEnFile(brain, { outil, entree: e.tool_input || {}, origine: qui.agent ? `agent:${qui.agent}` : origine(), pourquoi: qui.mission ? `mission ${qui.mission.split('/').pop()}` : '', mission: qui.mission });
         d = { ...d, raison: `${d.raison} Elle est rangée dans la file de ses accords (${a.id}) : si elle dit oui, refais exactement le même appel.` };
       } catch { /* la file n'empêche jamais le refus */ }
     }
@@ -381,7 +385,7 @@ export function garde(evenement) {
   const id = `x-${Date.now().toString(36)}${crypto.randomBytes(2).toString('hex')}`;
   const statut = { autoriser: 'en-cours', demander: 'question', refuser: 'refuse', suivre: 'question' }[d.decision];
   try {
-    ecrireJournal(brain, { t: 'debut', id, quand: new Date().toISOString(), date: dateLocale(), outil, action: d.action, cible: d.cible || '', decision: d.decision, par: d.par || 'defaut', origine: origine(), statut, empreinte: marque, appel: e.tool_use_id || '' });
+    ecrireJournal(brain, { t: 'debut', id, quand: new Date().toISOString(), date: dateLocale(), outil, action: d.action, cible: d.cible || '', decision: d.decision, par: d.par || 'defaut', origine: origine(), ...(qui.agent ? { agent: qui.agent } : {}), ...(qui.mission ? { mission: qui.mission } : {}), statut, empreinte: marque, appel: e.tool_use_id || '' });
   } catch { /* le journal ne doit jamais empêcher la décision */ }
 
   if (accordUtilise && d.decision === 'autoriser') { try { consommerAccord(brain, accordUtilise.id, e.tool_use_id || ''); } catch { /* déjà consommé */ } }

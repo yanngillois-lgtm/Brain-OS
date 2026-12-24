@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 1.53.0 — 24 décembre 2026
+
+Agents IA autonomes, cinquième lot : le journal par agent et par mission.
+
+- **Chaque action porte son agent** : le contrôle des actions note `agent` et `mission` dans `actions.jsonl` quand il les connaît. L'agent vient du champ `agent_type` que Claude Code donne quand un agent du Brain (lanceur `.claude/agents/<nom>.md`) appelle un outil (un nom préfixé « plugin:nom » est reconnu), ou de `BRAIN_OS_AGENT` ; un nom qui n'est pas un agent du Brain est ignoré. La mission vient de `BRAIN_OS_MISSION` si elle appartient à cet agent, sinon de sa mission ouverte touchée en dernier.
+- **Les écritures du serveur MCP** portent l'agent et la mission sur lesquels elles portent ; une action rangée dans la file des accords par une routine porte `origine: agent:<nom>` et la mission.
+- **Qui a fait quoi** : `brain agent journal` (une ligne par agent sur 30 jours : actions, actions qui sortent, refus ; plus ce qui a été fait sans agent) et `brain agent journal <nom>` (ses missions, ses actions, ses demandes d'accord). `brain actions lister --agent … --mission …` et l'outil MCP `lire_journal_actions` se filtrent par agent ou par mission. Les agents des parties sensibles n'y figurent pas.
+- **Interface** : « Journal » sous chaque agent de la page Équipe ; l'agent et la mission sur chaque ligne de la page Confiance.
+- Skills `journal-des-actions` et `agents-ia` mis à jour. Reste le dernier lot : les packs d'agents.
+
 ## 1.52.0 — 24 décembre 2026
 
 Correction : les visios que tu crées toi-même dans Google Agenda (avec tes élèves, ou tes coachings Zoom) n'arrivaient plus dans le pop-up des réunions.

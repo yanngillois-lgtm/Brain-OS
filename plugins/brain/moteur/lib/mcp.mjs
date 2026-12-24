@@ -22,6 +22,7 @@ import { listerProcess } from './process.mjs';
 import { lireActions, noterInterne } from './garde.mjs';
 import { mettreEnFile, listerAccords, apercu } from './accords.mjs';
 import { budgetAgent, budgetMission } from './budgets.mjs';
+import { agentDeMission } from './attribution.mjs';
 
 export const VERSIONS_PROTOCOLE = ['2025-06-18', '2025-03-26', '2024-11-05'];
 // Ce qu'un agent peut lire, et ce qu'il peut ajouter. Les contacts, les clients et les chiffres restent hors de portée.
@@ -121,10 +122,13 @@ export const OUTILS = [
   {
     name: 'lire_journal_actions',
     title: 'Le journal des actions',
-    description: 'Rend les actions notées par le contrôle des actions (outil, genre d\'action, destination, décision, statut), les plus récentes d\'abord.',
-    inputSchema: { type: 'object', properties: { jours: { type: 'integer', minimum: 1, maximum: 90 }, limite: { type: 'integer', minimum: 1, maximum: MAX_LISTE } }, additionalProperties: false },
+    description: 'Rend les actions notées par le contrôle des actions (outil, genre d\'action, destination, décision, statut, agent et mission quand ils sont connus), les plus récentes d\'abord. Filtre possible par agent ou par mission.',
+    inputSchema: { type: 'object', properties: { jours: { type: 'integer', minimum: 1, maximum: 90 }, limite: { type: 'integer', minimum: 1, maximum: MAX_LISTE }, agent: texte('Garder un seul agent.', 61), mission: texte('Garder une seule mission (son dossier).', 300) }, additionalProperties: false },
     annotations: lecture,
-    lancer: (brain, a) => lireActions(brain, { jours: borne(a.jours, 1, 90, 7) }).slice(0, borne(a.limite, 1, MAX_LISTE, 50))
+    lancer: (brain, a) => lireActions(brain, { jours: borne(a.jours, 1, 90, 7) })
+      .filter((x) => (!a.agent || x.agent === String(a.agent)) && (!a.mission || (x.mission && (x.mission === a.mission || x.mission.endsWith(`/${a.mission}`)))))
+      .filter((x) => !x.mission || !estSensible(x.mission))
+      .slice(0, borne(a.limite, 1, MAX_LISTE, 50))
       .map(({ empreinte, appel, ...x }) => x),
   },
   {
@@ -351,7 +355,11 @@ export function traiter(brain, message, etat = {}) {
         const client = etat.client || 'agent';
         const resultat = outil.lancer(brain, args, client);
         if (outil.ecrit) {
-          try { noterInterne(brain, { outil: `brain:${outil.name}`, cible: outil.cible ? outil.cible(resultat, args) : '', origine: `mcp:${client}` }); } catch { /* le journal n'empêche pas le travail */ }
+          try {
+            const mission = resultat && typeof resultat.mission === 'string' ? resultat.mission : '';
+            const agent = (resultat && typeof resultat.agent === 'string' && resultat.agent) || (mission ? agentDeMission(brain, mission) : '');
+            noterInterne(brain, { outil: `brain:${outil.name}`, cible: outil.cible ? outil.cible(resultat, args) : '', origine: `mcp:${client}`, agent, mission });
+          } catch { /* le journal n'empêche pas le travail */ }
         }
         const donnees = resultat === undefined ? null : resultat;
         return repondre({ content: [{ type: 'text', text: JSON.stringify(donnees, null, 2) }], structuredContent: Array.isArray(donnees) || donnees === null ? { resultat: donnees } : donnees, isError: false });

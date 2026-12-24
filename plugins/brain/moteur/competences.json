@@ -342,7 +342,7 @@
       "categorie": "securite",
       "type": "connaissance",
       "resume": "Montre ce que l'assistant a fait dans les applications de la personne — envois, publications, suppressions, changements — avec ce qui l'a autorisé, et traite les actions dont le résultat est incertain.",
-      "quand": "À utiliser pour « qu'est-ce que tu as envoyé cette semaine ? », « qu'as-tu fait en mon nom ? », « est-ce que c'est bien parti ? », « pourquoi tu m'as demandé ? », « pourquoi tu ne l'as pas fait ? ».",
+      "quand": "À utiliser pour « qu'est-ce que tu as envoyé cette semaine ? », « qu'as-tu fait en mon nom ? », « est-ce que c'est bien parti ? », « pourquoi tu m'as demandé ? », « pourquoi tu ne l'as pas fait ? », « qu'a fait l'agent… ? », « qui a fait quoi ? ».",
       "essayer": "qu'est-ce que tu as envoyé cette semaine ?"
     },
     {

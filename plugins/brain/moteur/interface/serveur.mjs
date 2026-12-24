@@ -34,6 +34,8 @@ import { associer, enregistrerJeton, envoyerTelegram, telegramConfigure, telegra
 import { lireActions, lireRegles } from '../lib/garde.mjs';
 import { listerAccords, repondreAccord, apercu as apercuAccord } from '../lib/accords.mjs';
 import { budgetsAgents, reglerBudgetAgent } from '../lib/budgets.mjs';
+import { journalAgent, quiAFaitQuoi } from '../lib/attribution.mjs';
+import { listerMissions } from '../lib/agents.mjs';
 import { comptesPastilles } from '../lib/pastilles.mjs';
 import { prochainesReunions } from '../lib/reunions.mjs';
 import { ajouterElement, appliquer as appliquerMaj, etatMaj, mettreAJourPlugins, reporter as reporterMaj, revenir as revenirMaj, verifier as verifierMaj } from '../lib/maj.mjs';
@@ -563,6 +565,12 @@ async function api(req, res, url) {
     if (chemin === '/api/tri') return repondre(res, 200, { comptes: etatTri({ recherche: url.searchParams.get('recherche') || '', max: Number(url.searchParams.get('max')) || 300 }), erreurs: triErreurs });
     if (chemin === '/api/courrier/message') return repondre(res, 200, await lireMessage(url.searchParams.get('compte') || '', url.searchParams.get('id') || ''));
     if (chemin === '/api/relance') return repondre(res, 200, repondreRelance(brain, url.searchParams.get('id') || '', 'montrer'));
+    if (chemin === '/api/agents/journal') {
+      const nom = String(url.searchParams.get('agent') || '');
+      if (!nom) return repondre(res, 200, quiAFaitQuoi(brain, { jours: 30, lireActions }));
+      const j = journalAgent(brain, nom, { jours: 30, lireActions, listerAccords, listerMissions });
+      return j ? repondre(res, 200, j) : refuser(res, 404, 'Agent introuvable.');
+    }
     if (chemin === '/api/confiance') {
       const r = lireRegles(brain);
       return repondre(res, 200, { ...r, pause: listerRelances(brain).pause, accords: listerAccords(brain).slice(0, 40).map(apercuAccord), actions: lireActions(brain, { jours: 14 }).slice(0, 60).map(({ empreinte, appel, ...a }) => a) });
