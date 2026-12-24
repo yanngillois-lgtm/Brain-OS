@@ -234,12 +234,17 @@ function git(brain, args) {
   return { ok: r.status === 0, sortie: (r.stdout || '').trim(), erreur: (r.stderr || '').trim(), absent: Boolean(r.error) };
 }
 
+// Ce qui reste sur l'ordinateur : la file des accords garde le contenu exact des messages en attente (un état de passage).
+export const SEULEMENT_LOCAUX = ['04_espace-de-travail/accords.json'];
+
 export function protegerGit(brain) {
   const f = path.join(brain, '.gitignore');
   const actuel = existe(f) ? lire(f) : '';
   const lignes = actuel.split(/\r?\n/);
   // Un fichier provisoire resté là après un plantage n'a rien à faire sur GitHub.
   if (existe(f) && !lignes.includes('*.provisoire')) { ecrire(f, actuel.replace(/\n*$/, '\n') + '\n# Fichiers provisoires d\'une écriture interrompue\n*.provisoire\n', { ecraser: true }); return protegerGit(brain); }
+  const locaux = SEULEMENT_LOCAUX.map((p) => '/' + p).filter((p) => !lignes.includes(p));
+  if (existe(f) && locaux.length) { ecrire(f, actuel.replace(/\n*$/, '\n') + '\n# Gardé sur l\'ordinateur seulement (contenu des actions qui attendent ton accord)\n' + locaux.join('\n') + '\n', { ecraser: true }); return protegerGit(brain); }
   const manquantes = CHEMINS_SENSIBLES.map((p) => '/' + p).filter((p) => !lignes.includes(p));
   if (manquantes.length) {
     ecrire(f, actuel.replace(/\n*$/, '\n') + '\n# Parties sensibles : jamais en clair sur GitHub (elles partent chiffrées dans sauvegardes/sensibles.coffre)\n' + manquantes.join('\n') + '\n', { ecraser: true });
@@ -253,7 +258,7 @@ export function synchroniser(brain, { message, sansPousser = false } = {}) {
   if (!test.ok) erreur('Ce Brain n\'est pas encore suivi par git. Lance « git init » dans le dossier du Brain.');
   const ajoutees = protegerGit(brain);
   // Si une partie sensible était déjà suivie par git, on la retire du suivi (le fichier reste sur l'ordinateur).
-  const suivis = git(brain, ['ls-files', '--', ...CHEMINS_SENSIBLES]).sortie.split(/\r?\n/).filter(Boolean);
+  const suivis = git(brain, ['ls-files', '--', ...CHEMINS_SENSIBLES, ...SEULEMENT_LOCAUX]).sortie.split(/\r?\n/).filter(Boolean);
   if (suivis.length) git(brain, ['rm', '-r', '--cached', '--quiet', '--', ...suivis]);
   const coffre = cleExiste() || fichiersDuBrain(brain, { seulementSensibles: true }).length ? sceller(brain) : { scelle: false };
   const statut = git(brain, ['status', '--porcelain', '-uall']).sortie.split(/\r?\n/).filter(Boolean);

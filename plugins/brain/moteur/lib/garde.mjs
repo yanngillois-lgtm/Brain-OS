@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { dateLocale, ecrireJson, erreur, existe, heureLocale, lireJson } from './base.mjs';
+import { accordPour, consommerAccord, mettreEnFile } from './accords.mjs';
 
 export const ACTIONS = ['lire', 'brouillon', 'modifier', 'envoyer', 'publier', 'payer', 'supprimer'];
 const SORTANTES = new Set(['envoyer', 'publier', 'payer', 'supprimer']);
@@ -45,8 +46,10 @@ function nomCourt(outil) {
 function classerCommande(commande) {
   const c = String(commande || '');
   // Écrire dans le fichier des règles ou dans le journal sans passer par le moteur : c'est un changement de règles.
-  if (/regles\.json|actions\.jsonl/.test(c) && !/^\s*(cat|head|tail|less|more|wc|grep|type|Get-Content)\b[^|;&>]*$/.test(c)) return { action: 'regles', cible: '' };
-  if (/brain\.mjs["']?\s+(regles\s+(ajouter|retirer|lecture)|consignes\s+(ajouter|retirer|regler))\b/.test(c)) return { action: 'regles', cible: '' };
+  if (/regles\.json|actions\.jsonl|accords\.json/.test(c) && !/^\s*(cat|head|tail|less|more|wc|grep|type|Get-Content)\b[^|;&>]*$/.test(c)) return { action: 'regles', cible: '' };
+  if (/brain\.mjs["']?\s+(regles\s+(ajouter|retirer|lecture)|consignes\s+(ajouter|retirer|regler)|accords\s+repondre)\b/.test(c)) return { action: 'regles', cible: '' };
+  // Répondre à la file des accords par l'adresse de l'interface, c'est aussi répondre à sa place.
+  if (/\/api\/accords\b/.test(c)) return { action: 'regles', cible: '' };
   if (/\b(npm|pnpm|yarn)\s+publish\b|\bvercel\b[^|;&]*(\s--prod\b|\sdeploy\b)|\bnetlify\s+deploy\b|\bgh\s+release\s+create\b|\bgh\s+pr\s+merge\b/.test(c)) return { action: 'publier', cible: '' };
   if (/\bgh\s+repo\s+delete\b|\bgh\s+api\b[^|;&]*(-X|--method)\s*DELETE\b|\bcurl\b[^|;&]*(-X|--request)\s*DELETE\b/.test(c)) return { action: 'supprimer', cible: '' };
   return null;
@@ -78,7 +81,7 @@ function cibles(v, dans = false, trouve = []) {
 export function classer(outil, entree = {}) {
   if (['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(outil)) {
     const f = String((entree && (entree.file_path || entree.notebook_path)) || '').split(path.sep).join('/');
-    return /(^|\/)00_systeme\/regles\.json$|(^|\/)04_espace-de-travail\/actions\.jsonl$/.test(f) ? { action: 'fichier-regles', cible: '', serveur: 'fichier', nom: outil } : null;
+    return /(^|\/)00_systeme\/regles\.json$|(^|\/)04_espace-de-travail\/(actions\.jsonl|accords\.json)$/.test(f) ? { action: 'fichier-regles', cible: '', serveur: 'fichier', nom: outil } : null;
   }
   if (outil === 'Bash' || outil === 'PowerShell') {
     const c = classerCommande(entree && entree.command);
@@ -234,7 +237,7 @@ export function lireActions(brain, { jours = 30 } = {}) {
     return a;
   }).reverse();
 }
-function empreinte(outil, entree) {
+export function empreinte(outil, entree) {
   const trie = (v) => (Array.isArray(v) ? v.map(trie) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, trie(v[k])])) : v);
   return crypto.createHash('sha256').update(`${outil}\n${JSON.stringify(trie(entree || {}))}`).digest('hex').slice(0, 20);
 }
@@ -336,6 +339,28 @@ export function garde(evenement) {
   }
   if (d.decision === 'rien') return null;
 
+  // La file des accords : un oui donné pour exactement cette action la laisse passer une fois ;
+  // sans oui, une action sortante refusée faute de personne est rangée dans la file au lieu d'être perdue.
+  let accordUtilise = null;
+  if (SORTANTES.has(d.action) && ['demander', 'refuser'].includes(d.decision)) {
+    let oui = null;
+    try { oui = accordPour(brain, outil, e.tool_input); } catch { oui = null; }
+    if (oui && d.action === 'payer') {
+      d = automatique
+        ? { ...d, decision: 'refuser', raison: `Brain OS : tu as approuvé ce paiement (${oui.id}), mais un paiement ne part jamais sans toi : il attend que tu sois là pour confirmer.` }
+        : { ...d, decision: 'demander', raison: `Brain OS : tu as approuvé ce paiement dans la file (${oui.id}). Confirme une dernière fois avant qu'il parte.` };
+      if (!automatique) accordUtilise = oui;
+    } else if (oui) {
+      d = { ...d, decision: 'autoriser', par: `accord ${oui.id}`, raison: `Brain OS : tu as dit oui à cette action (${oui.id}). Elle part une fois.` };
+      accordUtilise = oui;
+    } else if (automatique && d.decision === 'refuser') {
+      try {
+        const a = mettreEnFile(brain, { outil, entree: e.tool_input || {}, origine: origine(), pourquoi: process.env.BRAIN_OS_MISSION ? `mission ${process.env.BRAIN_OS_MISSION}` : '', mission: process.env.BRAIN_OS_MISSION || '' });
+        d = { ...d, raison: `${d.raison} Elle est rangée dans la file de ses accords (${a.id}) : si elle dit oui, refais exactement le même appel.` };
+      } catch { /* la file n'empêche jamais le refus */ }
+    }
+  }
+
   // Une action faite n'est pas refaite toute seule ; un résultat inconnu se vérifie d'abord.
   const marque = empreinte(outil, e.tool_input);
   if (SORTANTES.has(d.action) || String(d.par || '').startsWith('consigne')) {
@@ -356,6 +381,7 @@ export function garde(evenement) {
     ecrireJournal(brain, { t: 'debut', id, quand: new Date().toISOString(), date: dateLocale(), outil, action: d.action, cible: d.cible || '', decision: d.decision, par: d.par || 'defaut', origine: origine(), statut, empreinte: marque, appel: e.tool_use_id || '' });
   } catch { /* le journal ne doit jamais empêcher la décision */ }
 
+  if (accordUtilise && d.decision === 'autoriser') { try { consommerAccord(brain, accordUtilise.id, e.tool_use_id || ''); } catch { /* déjà consommé */ } }
   if (d.decision === 'suivre') return null;
   const permission = { autoriser: 'allow', demander: 'ask', refuser: 'deny' }[d.decision];
   return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: permission, permissionDecisionReason: d.raison || `Brain OS : autorisé par ${d.par}.` } };

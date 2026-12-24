@@ -40,6 +40,7 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   regles lecture --outil gmail --auto oui|non | regles tester --outil mcp__Gmail__send_message [--entree '{"to":"…"}'] [--automatique]
   consignes lister | ajouter --quand "…" --action envoyer|publier|modifier|brouillon --outil … --cible … --texte "ses mots" | regler <id> --actif oui|non | retirer <id>
   actions lister [--jours 7] [--statut incertain] | actions verifier <id> --statut fait|pas-fait
+  accords [lister] [--statut en-attente|approuve|refuse|utilise|expire] | voir <id> | proposer --outil … --entree @parametres.json --pourquoi "…" [--mission …] | repondre <id> --oui|--non [--note "…"]   (la file des actions qui attendent ton oui)
   relances preparer --cle … --titre "…" --constat "…" [--question "…"] [--brouillon @fichier] [--incertain "…"] [--change "…"]
   relances lister [--toutes] | repondre [id] --reponse montrer|reporter|faite|ecartee|utile|pas-utile [--jusqua ce-soir|demain|semaine|3h] | pause | reprendre
   telegram jeton @fichier | associer | envoyer --texte "…" | ecouter
@@ -352,6 +353,22 @@ async function principal() {
       }
       if (sous === 'verifier') return dire(g.verifierAction(brain, reste[0] || opt.id, opt.statut));
       erreur('Commandes : actions lister | verifier');
+      break;
+    }
+    case 'accords': {
+      const ac = await import('./lib/accords.mjs');
+      if (!sous || sous === 'lister') return dire(ac.listerAccords(brain, { statut: opt.statut === true ? undefined : opt.statut }).map(ac.apercu));
+      if (sous === 'voir') return dire(ac.lireAccord(brain, reste[0] || opt.id));
+      if (sous === 'proposer') {
+        let entree = {};
+        if (opt.entree !== undefined && opt.entree !== true) { try { entree = JSON.parse(lireValeur(opt.entree)); } catch (e) { erreur(`Paramètres illisibles (JSON) : ${e.message}`); } }
+        return dire(ac.apercu(ac.mettreEnFile(brain, { outil: opt.outil, entree, pourquoi: lireValeur(opt.pourquoi), mission: opt.mission === true ? '' : opt.mission, origine: process.env.BRAIN_OS_AUTOMATIQUE ? 'routine' : 'session' })));
+      }
+      if (sous === 'repondre') {
+        if (Boolean(opt.oui) === Boolean(opt.non)) erreur('Réponds --oui ou --non.');
+        return dire(ac.apercu(ac.repondreAccord(brain, reste[0] || opt.id, { oui: Boolean(opt.oui), note: lireValeur(opt.note) })));
+      }
+      erreur('Commandes : accords [lister] | voir <id> | proposer | repondre <id> --oui|--non');
       break;
     }
     case 'relances': {

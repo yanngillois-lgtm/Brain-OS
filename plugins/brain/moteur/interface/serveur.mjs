@@ -32,6 +32,7 @@ import { listerAgents, listerCasquettes, listerDomaines, listerOutils, listerPro
 import { lancerClaudeAsync, listerRoutines } from '../lib/routines.mjs';
 import { associer, enregistrerJeton, envoyerTelegram, telegramConfigure, telegramExiste } from '../lib/telegram.mjs';
 import { lireActions, lireRegles } from '../lib/garde.mjs';
+import { listerAccords, repondreAccord, apercu as apercuAccord } from '../lib/accords.mjs';
 import { comptesPastilles } from '../lib/pastilles.mjs';
 import { prochainesReunions } from '../lib/reunions.mjs';
 import { ajouterElement, appliquer as appliquerMaj, etatMaj, mettreAJourPlugins, reporter as reporterMaj, revenir as revenirMaj, verifier as verifierMaj } from '../lib/maj.mjs';
@@ -560,7 +561,7 @@ async function api(req, res, url) {
     if (chemin === '/api/relance') return repondre(res, 200, repondreRelance(brain, url.searchParams.get('id') || '', 'montrer'));
     if (chemin === '/api/confiance') {
       const r = lireRegles(brain);
-      return repondre(res, 200, { ...r, pause: listerRelances(brain).pause, actions: lireActions(brain, { jours: 14 }).slice(0, 60).map(({ empreinte, appel, ...a }) => a) });
+      return repondre(res, 200, { ...r, pause: listerRelances(brain).pause, accords: listerAccords(brain).slice(0, 40).map(apercuAccord), actions: lireActions(brain, { jours: 14 }).slice(0, 60).map(({ empreinte, appel, ...a }) => a) });
     }
     return refuser(res, 404, 'Adresse inconnue.');
   }
@@ -795,6 +796,8 @@ async function api(req, res, url) {
   if (chemin === '/api/courrier/agir') return repondre(res, 200, await agirCourrier(brain, String(corps.action || ''), Array.isArray(corps.cibles) ? corps.cibles : []));
   if (chemin === '/api/courrier/proposer-reponse') return repondre(res, 200, await proposerReponse(brain, String(corps.compte || ''), String(corps.id || ''), String(corps.consigne || '')));
   if (chemin === '/api/courrier/brouillon') return repondre(res, 200, await creerBrouillon(String(corps.compte || ''), String(corps.id || ''), String(corps.texte || '')));
+  // La file des accords : seule la personne, depuis cette page (code d'accès + clic), répond oui ou non.
+  if (chemin === '/api/accords/repondre') return repondre(res, 200, apercuAccord(repondreAccord(brain, String(corps.id || ''), { oui: corps.oui === true ? true : corps.oui === false ? false : undefined, note: corps.note, parLaPersonne: true })));
   if (chemin === '/api/relances/pause') return repondre(res, 200, reglerRelances(brain, { pause: Boolean(corps.pause) }));
   if (chemin === '/api/voix/dire') return repondre(res, 200, await dire(corps.texte || ''), 'audio/wav');
   if (chemin === '/api/apparence') return repondre(res, 200, reglerApparence(brain, corps));

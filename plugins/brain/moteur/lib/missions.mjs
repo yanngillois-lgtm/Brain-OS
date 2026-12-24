@@ -12,6 +12,7 @@
 import path from 'node:path';
 import { avecEnTete, avecVerrou, dateLocale, ecrire, ecrireEntier, enTete, erreur, heureLocale, lire, lireJson, slug } from './base.mjs';
 import { missionVisible, noterMission, terminerMission } from './agents.mjs';
+import { listerAccords } from './accords.mjs';
 
 export const LIMITES_PLAN = { etapes: 20, titre: 120, outil: 80, verification: 300, critere: 400, resultat: 1000, preuve: 600, decision: 300, decisions: 10 };
 export const STATUTS_ETAPE = ['a-faire', 'en-cours', 'fait', 'echec', 'saute'];
@@ -227,6 +228,7 @@ export function rapport(brain, m, { decisions = [], cout_hors_etapes = 0 } = {})
     pas_fait: etapes.filter((e) => e.statut !== 'fait').map((e) => ({ id: e.id, titre: e.titre, statut: e.statut, raison: e.resultat })),
     non_verifie: etapes.filter((e) => e.statut === 'fait' && !e.verifie).map((e) => e.id),
     a_decider: decisions,
+    accords_en_attente: (() => { try { return listerAccords(brain, { statut: 'en-attente', mission: dossier }).map((a) => ({ id: a.id, action: a.action, cible: a.cible, pourquoi: a.pourquoi })); } catch { return []; } })(),
     verification_finale: plan ? plan.verification_finale : null,
     cout: { etapes: r.cout, hors_etapes: extra, total: arrondi(r.cout + extra) },
   };
@@ -239,7 +241,8 @@ function enTexte(x, resultat) {
   if (!x.plan) l.push('', '_Mission sans plan : le suivi étape par étape n\'a pas été tenu._');
   l.push('', '**Fait**', ...(x.fait.length ? x.fait.map((e) => `- ${e.id} ${e.titre}${e.resultat ? ` : ${e.resultat}` : ''}${e.verifiee === true ? ' (vérifié)' : e.verifiee === null ? ' (pas vérifié)' : ''}`) : ['- rien']));
   l.push('', '**Pas fait**', ...(x.pas_fait.length ? x.pas_fait.map((e) => `- ${e.id} ${e.titre} — ${LIBELLES[e.statut]}${e.raison ? ` : ${e.raison}` : ''}`) : ['- rien']));
-  l.push('', '**À décider par toi**', ...(x.a_decider.length ? x.a_decider.map((d) => `- ${d}`) : ['- rien']));
+  const accords = (x.accords_en_attente || []).map((a) => `- Ton accord pour ${a.action}${a.cible ? ` → ${a.cible}` : ''} (${a.id}, page Confiance)${a.pourquoi ? ` : ${a.pourquoi}` : ''}`);
+  l.push('', '**À décider par toi**', ...(x.a_decider.length || accords.length ? [...x.a_decider.map((d) => `- ${d}`), ...accords] : ['- rien']));
   if (x.plan) l.push('', `**Vérification** : ${x.verification_finale ? `${x.verification_finale.ok ? 'réussie' : 'ratée'} — ${x.verification_finale.preuve}` : 'pas faite'}${x.critere ? ` (réussi quand : ${x.critere})` : ''}`);
   l.push('', `**Coût** : ${x.cout.total} € (étapes ${x.cout.etapes} €, hors étapes ${x.cout.hors_etapes} €)`);
   return l.join('\n');

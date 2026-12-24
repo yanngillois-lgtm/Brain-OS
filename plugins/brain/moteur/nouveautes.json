@@ -1,5 +1,30 @@
 [
   {
+    "version": "1.50.0",
+    "date": "2026-12-24",
+    "resume": "La file des accords : ce qu'une routine ou un agent prépare sans toi (envoyer, publier, payer, supprimer) attend ton oui, et un oui ne sert qu'une fois.",
+    "elements": [
+      {
+        "id": "accords-file",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Une routine qui veut envoyer, publier, payer ou supprimer sans toi n'est plus seulement refusée : l'action est rangée dans la file de tes accords, avec ce qui partirait exactement. Un agent IA peut aussi y proposer une action, avec pourquoi."
+      },
+      {
+        "id": "accords-confiance",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Tu réponds oui ou non dans la page Confiance de l'interface (une pastille te prévient). Un oui laisse partir exactement cette action, une seule fois, dans les 48 heures ; un paiement te redemande toujours de confirmer ; sans réponse, la demande expire au bout de 7 jours."
+      },
+      {
+        "id": "accords-securite",
+        "type": "securite",
+        "pack": "essentiel",
+        "titre": "Personne ne répond à ta place : ni l'assistant ni une routine ne peuvent toucher la file, sa commande ou son adresse dans l'interface."
+      }
+    ]
+  },
+  {
     "version": "1.49.0",
     "date": "2026-12-23",
     "resume": "Les missions de bout en bout : un plan, des étapes suivies, une vérification avec preuve, et un rapport final (fait, pas fait, à décider, coût).",

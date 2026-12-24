@@ -2858,8 +2858,25 @@
     const outilLisible = (o) => String(o).replace(/^mcp__/, '').replace(/__/g, ' · ').replace(/_/g, ' ');
     const pause = h('input', { type: 'checkbox' }); pause.checked = !c.pause;
     pause.addEventListener('change', async () => { try { await appel('/api/relances/pause', { pause: !pause.checked }); bulle(pause.checked ? 'Les relances reprennent.' : 'Relances en pause.'); } catch (e) { bulle(e.message, true); pause.checked = !pause.checked; } });
+    const ACCORD = { 'en-attente': ['Attend ton accord', 'haute'], approuve: ['Oui : part une fois', 'ok'], refuse: ['Non', ''], utilise: ['Parti', 'ok'], expire: ['Expiré', ''] };
+    const repondreAccord = async (a, oui) => {
+      try { await appel('/api/accords/repondre', { id: a.id, oui }); bulle(oui ? 'Oui : l\'action pourra partir une fois, dans les 48 heures.' : 'Non : l\'action ne partira pas.'); await pageConfiance(); } catch (x) { bulle(x.message, true); }
+    };
+    const ligneAccord = (a) => { const [nom, classe] = ACCORD[a.statut] || [a.statut, '']; return h('li', { class: 'ligne' }, h('div', { class: 'corps' },
+      h('div', { class: 'titre' }, `${ACTION[a.action] || a.action}${a.cible ? ` → ${a.cible}` : ''}`),
+      h('div', { class: 'detail' }, `${jourLisible(a.date)} · ${outilLisible(a.outil)} · ${a.origine}${a.mission ? ` · mission ${a.mission.split('/').pop()}` : ''}`),
+      a.pourquoi ? h('div', { class: 'detail' }, a.pourquoi) : null,
+      a.statut === 'en-attente' && a.apercu ? h('details', null, h('summary', null, 'Voir exactement ce qui partira'), h('pre', { class: 'code' }, a.apercu)) : null,
+      a.statut === 'en-attente' ? h('div', { class: 'bas' },
+        h('button', { class: 'bouton plein', type: 'button', onclick: () => repondreAccord(a, true) }, a.action === 'payer' ? 'Oui (je confirmerai le paiement)' : 'Oui, une fois'),
+        h('button', { class: 'bouton', type: 'button', onclick: () => repondreAccord(a, false) }, 'Non')) : null),
+      h('span', { class: `etiquette ${classe}` }, nom)); };
+    const enAttente = (c.accords || []).filter((a) => a.statut === 'en-attente');
     const ligneRegle = (r) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, `« ${r.texte} »`), h('div', { class: 'detail' }, [ACTION[r.action] || r.action, r.outil, r.cible].filter(Boolean).join(' · '))), h('span', { class: `etiquette${r.effet === 'demander' ? ' haute' : ' ok'}` }, r.effet === 'demander' ? 'Toujours demander' : 'Sans demander'));
     scene().replaceChildren(entete('Confiance', `Ce que ${g.assistant} a le droit de faire, et ce qu'il a fait.`),
+      h('section', { class: 'carte' }, h('h2', null, `En attente de ton accord${enAttente.length ? ` · ${enAttente.length}` : ''}`),
+        (c.accords || []).length ? h('ul', { class: 'liste' }, c.accords.slice(0, 15).map(ligneAccord)) : h('p', { class: 'vide' }, 'Rien n\'attend ton accord. Quand une routine ou un agent prépare un envoi, une publication, un paiement ou une suppression sans toi, il arrive ici.'),
+        h('p', { class: 'petit' }, 'Un oui laisse partir exactement cette action, une seule fois, dans les 48 heures. Un paiement te redemande toujours de confirmer. Sans réponse, la demande expire au bout de 7 jours.')),
       h('div', { class: 'grille g-2' },
         h('div', { class: 'pile' },
           h('section', { class: 'carte' }, h('h2', null, 'La règle de base'),

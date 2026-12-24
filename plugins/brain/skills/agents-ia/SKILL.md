@@ -13,7 +13,7 @@ Un agent IA autonome reçoit une mission, choisit ses outils, les utilise, véri
 ## Ce qui ne change pas
 
 - Le serveur ne sort jamais de l'ordinateur : il parle seulement aux programmes lancés ici, sans aucun port réseau. Les cartes n'ont pas d'adresse Internet.
-- Il n'a aucun outil pour envoyer, publier, payer ou supprimer. Ces actions passent par les applications, sous les règles de la personne (skill `mes-regles`), avec son accord.
+- Il n'a aucun outil pour envoyer, publier, payer ou supprimer. Un agent **propose** ces actions (`proposer_action`) : elles attendent le oui de la personne dans la file des accords (page Confiance de l'interface). Ensuite elles passent par les applications, sous ses règles (skill `mes-regles`).
 - Les parties sensibles (vie perso, finances, introspection) ne sont jamais servies, même si la personne y a consenti.
 - Un agent ne lit que les tableaux `taches`, `idees`, `contenus`, `plannings` et `mon-annee`, et n'ajoute qu'aux tableaux `taches` et `idees`. Les contacts et les clients restent hors de portée.
 - Chaque écriture d'un agent est notée dans le journal des actions (skill `journal-des-actions`), avec le nom du programme qui l'a faite.
@@ -37,6 +37,16 @@ Un agent IA autonome reçoit une mission, choisit ses outils, les utilise, véri
 | `avancer_etape`, `noter_mission`, `deposer_fichier` | faire avancer chaque étape (résultat, coût), noter, déposer ses fichiers |
 | `verifier_mission`, `rapport_mission`, `terminer_mission` | vérifier avec une preuve, voir le rapport, clore : fait, pas fait, à décider, coût |
 | `ajouter_ligne` | ajouter une tâche ou une idée |
+| `proposer_action`, `lister_accords` | proposer un envoi, une publication, un paiement ou une suppression, et voir si la personne a dit oui |
+
+### La file des accords
+
+Quand un agent veut faire une action qui sort, il la range dans la file avec l'outil exact, ses paramètres exacts et pourquoi. La personne répond oui ou non dans la page **Confiance** de l'interface (une pastille le signale). Une routine qui tente directement l'action est refusée, et l'action est rangée dans la file de la même façon.
+
+- Un **oui** laisse partir exactement cette action (même outil, mêmes paramètres), **une seule fois**, dans les 48 heures. L'agent refait alors le même appel.
+- Un **paiement** approuvé demande encore une confirmation au moment de partir, et ne part jamais d'une routine.
+- Une demande sans réponse expire au bout de 7 jours. Le rapport de la mission liste les accords qui attendent.
+- Ni l'assistant ni une routine ne peuvent répondre à la place de la personne : le contrôle des actions bloque le fichier, la commande et l'adresse de la file.
 
 Une mission avec un plan ne se dit « terminée » que si toutes ses étapes sont faites ou sautées et que le résultat a été vérifié ; sinon l'agent la clôt « abandonnée » et le rapport dit ce qui manque. Une mission close ne bouge plus. Un fichier déposé n'en écrase jamais un autre.
 

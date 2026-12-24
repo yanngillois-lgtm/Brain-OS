@@ -6,6 +6,7 @@ import { dateLocale } from './base.mjs';
 import { lister } from './donnees.mjs';
 import { lister as listerRelances } from './relances.mjs';
 import { lireActions } from './garde.mjs';
+import { listerAccords } from './accords.mjs';
 import { listerRoutines } from './routines.mjs';
 import { audit, lireStack } from './stack.mjs';
 import { tableauDeBord } from './idees/coeur.mjs';
@@ -24,7 +25,7 @@ export const PASTILLES = [
   { id: 'mails', quoi: 'Mails à traiter', phrase: (n) => `${n} mail${s(n)} à traiter` },
   { id: 'routines', quoi: 'Routines dont le dernier passage a échoué', phrase: (n) => `${n} routine${s(n)} en échec` },
   { id: 'outils', quoi: 'Points à régler dans ta stack (facture à récupérer, tarif ou date à renseigner)', phrase: (n) => `${n} point${s(n)} à régler dans ta stack` },
-  { id: 'confiance', quoi: 'Actions dont on ne sait pas si elles sont parties', phrase: (n) => `${n} action${s(n)} à vérifier` },
+  { id: 'confiance', quoi: 'Actions qui attendent ton accord, ou dont on ne sait pas si elles sont parties', phrase: (n) => `${n} action${s(n)} à approuver ou à vérifier` },
   { id: 'croissance', quoi: 'Contenus à valider', phrase: (n) => `${n} contenu${s(n)} à valider` },
   { id: 'idees', quoi: 'Idées à trier', phrase: (n) => `${n} idée${s(n)} à trier` },
   { id: 'agenda', quoi: 'Rendez-vous qui se chevauchent aujourd\'hui ou demain', phrase: (n) => `${n} chevauchement${s(n)} de rendez-vous` },
@@ -54,7 +55,7 @@ export function comptesPastilles(brain, { journee = null, miseAJour = '', aujour
     routines: sur(() => listerRoutines(brain).filter((r) => r.actif && r.dernier_statut === 'echec').length),
     // Une stack vide n'a rien à régler : on ne demande pas le chiffre d'affaires à quelqu'un qui n'a rien rangé.
     outils: sur(() => (lireStack(brain).outils.some((o) => !o.archive) ? audit(brain, aujourdhui).constats.filter((c) => c.niveau === 'a-faire').length : 0)),
-    confiance: sur(() => lireActions(brain, { jours: 30 }).filter((x) => x.statut === 'incertain').length),
+    confiance: sur(() => lireActions(brain, { jours: 30 }).filter((x) => x.statut === 'incertain').length) + sur(() => listerAccords(brain, { statut: 'en-attente' }).length),
     croissance: sur(() => vueEnsemble(brain).reduce((t, e) => t + (Number(e.a_valider) || 0), 0)),
     idees: sur(() => tableauDeBord(brain).a_trier),
     maj: miseAJour ? 1 : 0,

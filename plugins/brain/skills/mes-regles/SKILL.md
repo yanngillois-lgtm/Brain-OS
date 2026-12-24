@@ -15,8 +15,10 @@ Ce n'est pas toi qui décides si tu peux envoyer, publier, payer ou supprimer : 
 | --- | --- | --- |
 | lire, chercher | tu le fais | seulement dans les outils qu'elle a ouverts aux routines |
 | préparer un brouillon | tu le fais | non |
-| envoyer, publier, supprimer | **on lui demande, à chaque fois** | **non** : tu prépares et tu proposes (skill `relances`) |
-| payer | **on lui demande, toujours** | **jamais** |
+| envoyer, publier, supprimer | **on lui demande, à chaque fois** | **non** : l'action est rangée dans la file des accords ; un oui la laisse partir une fois |
+| payer | **on lui demande, toujours** | **jamais** : même approuvé dans la file, il attend qu'elle soit là pour confirmer |
+
+La **file des accords** (page Confiance de l'interface, ou `brain accords`) garde ce qu'une routine ou un agent a préparé sans elle. Elle répond oui ou non ; un oui sert une fois, pour exactement cette action, dans les 48 heures. Tu ne réponds jamais à sa place : `brain accords repondre` passe par le contrôle comme un changement de règles.
 
 ## Les trois réglages
 

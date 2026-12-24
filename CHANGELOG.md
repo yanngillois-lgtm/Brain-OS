@@ -1,5 +1,18 @@
 # Journal des versions
 
+## 1.50.0 — 24 décembre 2026
+
+Agents IA autonomes, troisième lot : la file des accords.
+
+- **La file** : `04_espace-de-travail/accords.json`, tenue par `lib/accords.mjs`. Une action qui sort (envoyer, publier, payer, supprimer) y entre avec l'outil exact, ses paramètres exacts (64 Ko au plus), pourquoi, la mission et l'origine. Une action identique déjà en attente, déjà approuvée ou partie depuis moins d'un jour n'est pas redemandée.
+- **Deux entrées** : le contrôle des actions range lui-même dans la file l'action sortante qu'il refuse à une routine (la raison du refus donne le numéro) ; un agent la propose avec l'outil MCP `proposer_action` ou `brain.mjs accords proposer --outil … --entree @parametres.json --pourquoi "…"`.
+- **La réponse** : dans la page Confiance de l'interface (aperçu de ce qui partira, boutons « Oui, une fois » et « Non ») ou `brain.mjs accords repondre <id> --oui|--non` en session. La pastille Confiance compte les accords en attente.
+- **Ce qu'un oui permet** : exactement cet appel (même outil, mêmes paramètres, reconnu par empreinte), une seule fois, dans les 48 heures ; le oui est alors consommé et l'action notée « par accord a-… » dans le journal des actions. Un paiement approuvé redemande la confirmation en session et ne part jamais d'une routine. Sans réponse, une demande expire au bout de 7 jours.
+- **Personne ne répond à sa place** : le contrôle traite comme un changement de règles toute écriture dans `accords.json`, la commande `accords repondre` et l'adresse `/api/accords` (refusé dans une routine, demandé en session). L'interface répond parce que la personne a cliqué, avec son code d'accès.
+- **Reste sur l'ordinateur** : la file garde le contenu exact des messages en attente, elle n'est donc jamais envoyée sur GitHub (ajoutée au `.gitignore` du Brain par `synchroniser`, retirée du suivi si elle y était).
+- **Missions** : une action proposée est notée dans l'avancement de sa mission, et le rapport final la liste dans « À décider par toi ». `lister_accords` dit à un agent si la personne a répondu.
+- Skills `agents-ia` et `mes-regles` mis à jour. Non fait : les réponses par téléphone (Telegram) ; les budgets par agent, le journal par agent et les packs d'agents viennent ensuite.
+
 ## 1.49.0 — 23 décembre 2026
 
 Agents IA autonomes, deuxième lot : les missions de bout en bout.

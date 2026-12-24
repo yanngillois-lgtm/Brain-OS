@@ -27,3 +27,6 @@ node_modules/
 
 # Réglages locaux de Claude Code (propres à cette machine)
 .claude/settings.local.json
+
+# Gardé sur l'ordinateur seulement (contenu des actions qui attendent ton accord)
+/04_espace-de-travail/accords.json
