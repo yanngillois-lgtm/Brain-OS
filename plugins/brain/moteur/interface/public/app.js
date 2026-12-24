@@ -584,6 +584,7 @@
       h('div', { class: 'tete' }, h('h2', { id: 'titre-reunions-jour' }, 'Réunions du jour'),
         h('button', { class: 'fermer-panneau', type: 'button', 'aria-label': 'Fermer les réunions', title: 'Fermer', onclick: () => basculer(false) }, icone('croix'))),
       n ? listeReunions(liste) : h('p', { class: 'vide' }, 'Plus de réunion aujourd\'hui.'),
+      fraicheurAgenda(j),
       h('button', { class: 'relire', type: 'button', onclick: () => aller('agenda') }, 'Tout l\'agenda'));
     const bouton = h('button', { class: `reunions-encart${n && decompteReunion(prochaine).vif ? ' imminente' : ''}`, type: 'button', title: bulleTexte, 'aria-label': `Réunions : ${bulleTexte}`, 'aria-expanded': String(Boolean(etat.reunionsOuvert)), 'aria-controls': 'panneau-reunions', onclick: () => basculer(!etat.reunionsOuvert) },
       icone('visio'), h('span', { class: 'reunions-nombre', 'aria-hidden': 'true' }, String(n)));
@@ -595,6 +596,17 @@
     }
     panneau.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); basculer(false); } });
     return h('div', { class: 'reunions-bord' }, bouton, panneau);
+  }
+  // La copie de l'agenda vieillit si Google ne répond plus (accès périmé, agenda en erreur) : on le dit, au lieu de montrer
+  // une liste incomplète sans prévenir. Au-delà de 30 minutes (la copie se refait toutes les 10 minutes), c'est un souci.
+  function fraicheurAgenda(j) {
+    if (!j.agenda_relu) return h('p', { class: 'petit reunions-fraicheur souci' }, 'Ton agenda Google n\'a pas encore été relu.');
+    const minutes = Math.round((Date.now() - new Date(j.agenda_relu).getTime()) / 60000);
+    const souci = j.synchro && j.synchro.erreurs && j.synchro.erreurs.length ? j.synchro.erreurs[0].erreur : '';
+    if (minutes <= 30) return h('p', { class: 'petit reunions-fraicheur' }, `Agenda relu à ${heureDe(j.agenda_relu)}.`);
+    const quandTexte = minutes < 120 ? `il y a ${minutes} min` : minutes < 2880 ? `il y a ${Math.round(minutes / 60)} h` : `le ${new Date(j.agenda_relu).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`;
+    return h('p', { class: 'petit reunions-fraicheur souci', role: 'status' }, `Attention : ton agenda Google a été relu pour la dernière fois ${quandTexte}. Les rendez-vous créés depuis n'apparaissent pas.${souci ? ` ${souci}` : ''} `,
+      h('button', { class: 'relire', type: 'button', onclick: () => aller('agenda') }, 'Voir l\'agenda'));
   }
   function listeReunions(liste) {
     const ligne = (r, i) => {

@@ -253,6 +253,8 @@ function journee() {
     rendez_vous: rdv, conflits: conflits(rdv).length,
     // Les réunions qui restent aujourd'hui, en tête de l'accueil : visio reconnue, participants, minutes avant le début.
     reunions: prochainesReunions(rdv, { max: 12 }),
+    // De quand date la copie de l'agenda Google (la plus ancienne des comptes reliés) : le pop-up le dit si elle a vieilli.
+    agenda_relu: etatAgendas().map((x) => x.derniere).filter(Boolean).sort()[0] || '',
     courrier: { a_traiter: c.a_traiter, non_lus: c.non_lus, suspects: c.suspects, importants: c.importants, mode: c.reglages.mode },
     comptes: comptes.map((x) => ({ email: x.email, statut: x.statut || 'ok', services: x.services })),
   };

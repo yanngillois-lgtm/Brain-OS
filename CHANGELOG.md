@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 1.52.0 — 24 décembre 2026
+
+Correction : les visios que tu crées toi-même dans Google Agenda (avec tes élèves, ou tes coachings Zoom) n'arrivaient plus dans le pop-up des réunions.
+
+- **La cause** : la copie locale de l'agenda se relisait d'un bloc. Si un seul des agendas suivis ne répondait plus (par exemple un calendrier importé), toute la relecture s'arrêtait et la copie restait figée : les rendez-vous créés depuis n'apparaissaient jamais, seuls les anciens restaient.
+- **Chaque agenda se relit à part** : un agenda en panne garde ses rendez-vous de la copie d'avant, les autres sont à jour. Le souci est signalé avec le nom de l'agenda. Un accès Google périmé (à reconnecter) ou une coupure d'internet arrêtent toujours la relecture, comme avant.
+- **Le pop-up « Réunions du jour » dit l'heure de la dernière relecture**, et prévient en couleur au-delà de 30 minutes (la copie se refait toutes les 10 minutes), avec la raison et un bouton vers l'agenda.
+- Rien n'est écrit dans Google : lecture seule, comme avant.
+
 ## 1.51.0 — 24 décembre 2026
 
 Agents IA autonomes, quatrième lot : le budget de chaque agent.

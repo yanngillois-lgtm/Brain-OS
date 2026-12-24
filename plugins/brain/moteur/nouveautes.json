@@ -1,5 +1,24 @@
 [
   {
+    "version": "1.52.0",
+    "date": "2026-12-24",
+    "resume": "Tes propres visios (avec tes élèves, ou tes coachings Zoom) reviennent dans le pop-up des réunions : un agenda abonné qui ne répond plus ne fige plus toute la copie de ton agenda Google.",
+    "elements": [
+      {
+        "id": "agenda-un-par-un",
+        "type": "amelioration",
+        "pack": "essentiel",
+        "titre": "Chaque agenda Google se relit à part : si un agenda abonné (calendrier importé, jours fériés…) ne répond plus, les autres continuent d'être relus ; celui en panne garde ses rendez-vous de la copie d'avant, et le souci est dit en clair avec son nom."
+      },
+      {
+        "id": "reunions-fraicheur",
+        "type": "amelioration",
+        "pack": "essentiel",
+        "titre": "Le pop-up « Réunions du jour » dit à quelle heure ton agenda a été relu, et prévient en couleur si la copie a plus de 30 minutes (avec la raison), au lieu de montrer une liste incomplète sans rien dire."
+      }
+    ]
+  },
+  {
     "version": "1.51.0",
     "date": "2026-12-24",
     "resume": "Un budget pour chaque agent : ce qu'une mission peut coûter, et ce que l'agent peut dépenser dans le mois, avec une alerte à 80 % et un arrêt à 100 %.",

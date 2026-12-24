@@ -1167,3 +1167,8 @@ button.plan-case[aria-pressed="true"] { outline: 2px solid var(--texte); outline
 .anniv-annee-corps .champ { width: 120px; }
 .anniv-annee-corps p { flex: 1 1 100%; margin: 0; }
 @media (max-width: 520px) { .anniv-ligne { flex-wrap: wrap; row-gap: 4px; } .anniv-ligne .corps { flex-basis: calc(100% - 66px); } .anniv-quand { order: 3; flex-basis: 100%; padding: 0 0 0 66px; } }
+
+/* De quand date la copie de l'agenda, au bas du pop-up des réunions ; en couleur d'alerte quand elle a vieilli. */
+.reunions-fraicheur { margin: 8px 0 0; }
+.reunions-fraicheur.souci { padding: 8px 10px; border-radius: 10px; color: var(--texte); background: color-mix(in srgb, var(--alerte) 22%, transparent); border: 1px solid color-mix(in srgb, var(--alerte) 55%, transparent); }
+.reunions-fraicheur .relire { margin-left: 4px; }

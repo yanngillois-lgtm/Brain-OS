@@ -74,16 +74,30 @@ export async function synchroniserAgenda(email, { maintenant = new Date() } = {}
   const debut = new Date(maintenant); debut.setDate(debut.getDate() - JOURS_AVANT); debut.setHours(0, 0, 0, 0);
   const fin = new Date(maintenant); fin.setDate(fin.getDate() + JOURS_APRES); fin.setHours(0, 0, 0, 0);
   const evenements = [];
-  for (const cal of calendriers.filter((c) => c.suivi)) {
-    let p;
-    do {
-      const r = await appelGoogle(email, 'GET', `${URLS.agenda}/calendars/${encodeURIComponent(cal.id)}/events`, {
-        params: { timeMin: debut.toISOString(), timeMax: fin.toISOString(), singleEvents: 'true', orderBy: 'startTime', maxResults: 250, pageToken: p },
-      });
-      for (const e of r.items || []) if (e.status !== 'cancelled' && e.start) evenements.push(normaliser(e, cal, email));
-      p = r.nextPageToken;
-    } while (p);
+  // Chaque agenda se lit à part : un agenda abonné qui ne répond pas (calendrier importé, jours fériés…) ne bloque plus
+  // la copie des autres. Il garde ses rendez-vous de la copie d'avant, et le souci est signalé.
+  const suivis = calendriers.filter((c) => c.suivi);
+  const echecs = [];
+  for (const cal of suivis) {
+    const lus = [];
+    try {
+      let p;
+      do {
+        const r = await appelGoogle(email, 'GET', `${URLS.agenda}/calendars/${encodeURIComponent(cal.id)}/events`, {
+          params: { timeMin: debut.toISOString(), timeMax: fin.toISOString(), singleEvents: 'true', orderBy: 'startTime', maxResults: 250, pageToken: p },
+        });
+        for (const e of r.items || []) if (e.status !== 'cancelled' && e.start) lus.push(normaliser(e, cal, email));
+        p = r.nextPageToken;
+      } while (p);
+      evenements.push(...lus);
+    } catch (e) {
+      // Un accès Google refusé ou périmé concerne tout le compte : on s'arrête là, comme avant.
+      if (e.statut === 401 || e.statut === 0) throw e;
+      echecs.push({ calendrier: cal.id, nom: cal.nom, erreur: String(e.message || e).slice(0, 300), le: new Date().toISOString() });
+      evenements.push(...(ancien.evenements || []).filter((x) => x.calendrier === cal.id));
+    }
   }
+  if (suivis.length && echecs.length === suivis.length) erreur(`Google Agenda n'a rendu aucun de tes agendas : ${echecs[0].erreur}`);
   // Les anniversaires des contacts Google, sur 12 mois, dans l'agenda principal (lecture seule, permission déjà donnée).
   // Si cette lecture échoue, on garde l'ancienne copie.
   let anniversaires = ancien.anniversaires || [];
@@ -109,14 +123,18 @@ export async function synchroniserAgenda(email, { maintenant = new Date() } = {}
     } catch { /* on garde la copie d'avant */ }
   }
   enDirect.clear();
-  ecrirePrive(fichier(email), { email, calendriers, choix, evenements, anniversaires, anniversaires_le: anniversairesLe, fenetre: { debut: debut.toISOString(), fin: fin.toISOString() }, derniere: new Date().toISOString() });
-  return { email, calendriers: calendriers.length, suivis: calendriers.filter((c) => c.suivi).length, evenements: evenements.length, anniversaires: anniversaires.length };
+  ecrirePrive(fichier(email), { email, calendriers, choix, evenements, anniversaires, anniversaires_le: anniversairesLe, echecs, fenetre: { debut: debut.toISOString(), fin: fin.toISOString() }, derniere: new Date().toISOString() });
+  return { email, calendriers: calendriers.length, suivis: calendriers.filter((c) => c.suivi).length, evenements: evenements.length, anniversaires: anniversaires.length, echecs };
 }
 
 export async function synchroniserTousLesAgendas() {
   const faits = []; const erreurs = [];
   for (const c of listerComptes().filter((x) => sert(x, 'agenda'))) {
-    try { faits.push(await synchroniserAgenda(c.email)); } catch (e) { erreurs.push({ email: c.email, erreur: e.message }); }
+    try {
+      const r = await synchroniserAgenda(c.email);
+      faits.push(r);
+      for (const x of r.echecs || []) erreurs.push({ email: c.email, erreur: `L'agenda « ${x.nom} » n'a pas pu être relu (${x.erreur}) : ses rendez-vous restent ceux de la copie d'avant.` });
+    } catch (e) { erreurs.push({ email: c.email, erreur: e.message }); }
   }
   return { faits, erreurs };
 }

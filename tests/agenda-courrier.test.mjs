@@ -40,6 +40,8 @@ const evenementsGoogle = {
     { id: 'f2', iCalUID: 'u9', summary: 'Démo client', start: { dateTime: new Date(Date.now() + 86400000).toISOString() }, end: { dateTime: new Date(Date.now() + 86400000 + 1800000).toISOString() }, description: 'Ordre du jour : <a href="https://docs.exemple.fr/ordre">doc</a><br>Rejoindre : <a href="https://us02web.zoom.us/j/123?pwd=a&amp;b=1">Zoom</a>' }],
 };
 let sansMeet = false;
+// Un agenda abonné (calendrier importé) que Google ne rend plus, le temps d'un test.
+let importeEnPanne = false;
 const google = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x'); let corps = '';
   req.on('data', (d) => { corps += d; });
@@ -55,9 +57,10 @@ const google = http.createServer((req, res) => {
     if (req.headers.authorization !== 'Bearer acces' && p !== '/revoke') return json({ error: { message: 'non' } }, 401);
     if (p === '/userinfo') return json({ email: 'yann@exemple.fr' });
     if (p === '/revoke') return json({});
-    if (p === '/calendar/v3/users/me/calendarList') return json({ items: [{ id: 'principal', summary: 'Yann', primary: true, accessRole: 'owner', backgroundColor: '#f97316' }, { id: 'equipe', summary: 'Équipe', accessRole: 'reader', selected: true }] });
+    if (p === '/calendar/v3/users/me/calendarList') return json({ items: [{ id: 'principal', summary: 'Yann', primary: true, accessRole: 'owner', backgroundColor: '#f97316' }, { id: 'equipe', summary: 'Équipe', accessRole: 'reader', selected: true }, { id: 'importe', summary: 'Coachings importés', accessRole: 'reader', selected: true }] });
     let m = /^\/calendar\/v3\/calendars\/([^/]+)\/events(?:\/([^/]+))?$/.exec(p);
     if (m) {
+      if (importeEnPanne && decodeURIComponent(m[1]) === 'importe') return json({ error: { message: 'Erreur interne de Google' } }, 500);
       const l = evenementsGoogle[decodeURIComponent(m[1])] || [];
       if (req.method === 'GET') { if (!m[2]) return json({ items: l }); const un = l.find((x) => x.id === m[2]); return un ? json(un) : json({ error: { message: 'introuvable' } }, 404); }
       if (req.method === 'POST') {
@@ -208,6 +211,34 @@ test('agenda : un rendez-vous avec Google Meet, un webinaire avec son lien de co
   assert.deepEqual({ type: s.type, visio: s.visio }, { type: 'rendez-vous', visio: '' });
   vu = ag.evenements({ du: jour }).find((e) => e.titre === 'Chantier');
   assert.equal(vu.lieu, 'Quiberon'); assert.equal(vu.visio, ''); assert.equal(vu.type, 'rendez-vous');
+});
+
+test('agenda : un agenda abonné en panne ne cache plus les visios que Yann a créées lui-même', async () => {
+  const { prochainesReunions, listerReunions } = await import(pathToFileURL(path.join(LIB, 'reunions.mjs')).href);
+  // Ses visios à lui : une avec une élève (Meet, il est l'organisateur), une Zoom sans invité (lien dans le lieu).
+  evenementsGoogle.principal.push(
+    { id: 'v1', iCalUID: 'v1', summary: 'Visio Yann - Isabelle', start: { dateTime: a('23:00') }, end: { dateTime: a('23:30') }, transparency: 'transparent', hangoutLink: 'https://meet.google.com/rwj-daoh-jyt', attendees: [{ email: 'eleve@exemple.fr', responseStatus: 'accepted' }, { email: 'yann@exemple.fr', organizer: true, self: true, responseStatus: 'accepted' }], organizer: { email: 'yann@exemple.fr', self: true } },
+    { id: 'v2', iCalUID: 'v2', summary: 'SOS Publicités', start: { dateTime: a('23:30') }, end: { dateTime: a('23:55') }, location: 'https://us06web.zoom.us/j/87417582993', organizer: { email: 'yann@exemple.fr', self: true } },
+  );
+  evenementsGoogle.importe = [{ id: 'c1', iCalUID: 'c1', summary: 'Coaching · Team Nicolas', start: { dateTime: a('22:00') }, end: { dateTime: a('22:30') }, description: 'Rejoindre : https://meet.google.com/rpe-dgfx-xvt' }];
+  assert.equal((await ag.synchroniserTousLesAgendas()).erreurs.length, 0);
+  // Google ne rend plus l'agenda importé : avant, toute la copie restait figée et ses nouvelles visios n'arrivaient jamais.
+  importeEnPanne = true;
+  evenementsGoogle.principal.push({ id: 'v3', iCalUID: 'v3', summary: 'Visio Yann-Isabelle (créée après)', start: { dateTime: a('23:40') }, end: { dateTime: a('23:50') }, hangoutLink: 'https://meet.google.com/hrk-stkd-bqm', attendees: [{ email: 'eleve@exemple.fr' }, { email: 'yann@exemple.fr', self: true, organizer: true, responseStatus: 'accepted' }], organizer: { email: 'yann@exemple.fr', self: true } });
+  try {
+    const r = await ag.synchroniserTousLesAgendas();
+    assert.equal(r.erreurs.length, 1, 'le souci est signalé');
+    assert.match(r.erreurs[0].erreur, /Coachings importés/);
+    const l = ag.evenements({ du: jour });
+    assert.ok(l.some((e) => e.titre === 'Coaching · Team Nicolas'), 'l\'agenda en panne garde ses rendez-vous de la copie d\'avant');
+    const tot = new Date(`${jour}T21:00:00`);
+    const titres = prochainesReunions(l, { maintenant: tot, max: 12 }).map((x) => x.titre);
+    for (const t of ['Visio Yann - Isabelle', 'SOS Publicités', 'Visio Yann-Isabelle (créée après)', 'Coaching · Team Nicolas']) assert.ok(titres.includes(t), `le pop-up montre « ${t} »`);
+    assert.ok(listerReunions(l, { maintenant: tot }).reunions.some((x) => x.titre === 'Visio Yann-Isabelle (créée après)'), 'l\'espace Réunions aussi');
+  } finally { importeEnPanne = false; }
+  for (const id of ['v1', 'v2', 'v3']) evenementsGoogle.principal = evenementsGoogle.principal.filter((e) => e.id !== id);
+  evenementsGoogle.importe = [];
+  await ag.synchroniserTousLesAgendas();
 });
 
 test('agenda : des invités, une description, l\'invitation envoyée seulement sur demande, et un rendez-vous modifié', async () => {
