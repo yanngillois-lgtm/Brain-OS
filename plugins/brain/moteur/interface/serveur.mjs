@@ -33,6 +33,7 @@ import { lancerClaudeAsync, listerRoutines } from '../lib/routines.mjs';
 import { associer, enregistrerJeton, envoyerTelegram, telegramConfigure, telegramExiste } from '../lib/telegram.mjs';
 import { lireActions, lireRegles } from '../lib/garde.mjs';
 import { listerAccords, repondreAccord, apercu as apercuAccord } from '../lib/accords.mjs';
+import { budgetsAgents, reglerBudgetAgent } from '../lib/budgets.mjs';
 import { comptesPastilles } from '../lib/pastilles.mjs';
 import { prochainesReunions } from '../lib/reunions.mjs';
 import { ajouterElement, appliquer as appliquerMaj, etatMaj, mettreAJourPlugins, reporter as reporterMaj, revenir as revenirMaj, verifier as verifierMaj } from '../lib/maj.mjs';
@@ -452,6 +453,7 @@ async function api(req, res, url) {
     if (chemin === '/api/registre') {
       return repondre(res, 200, {
         domaines: listerDomaines(brain), casquettes: listerCasquettes(brain), agents: listerAgents(brain),
+        budgets: (() => { try { return budgetsAgents(brain); } catch { return []; } })(),
         projets: listerProjets(brain), outils: listerOutils(brain),
         routines: listerRoutines(brain).map(({ demande, ...r }) => ({ ...r, resume: demande.slice(0, 160) })),
       });
@@ -796,6 +798,8 @@ async function api(req, res, url) {
   if (chemin === '/api/courrier/agir') return repondre(res, 200, await agirCourrier(brain, String(corps.action || ''), Array.isArray(corps.cibles) ? corps.cibles : []));
   if (chemin === '/api/courrier/proposer-reponse') return repondre(res, 200, await proposerReponse(brain, String(corps.compte || ''), String(corps.id || ''), String(corps.consigne || '')));
   if (chemin === '/api/courrier/brouillon') return repondre(res, 200, await creerBrouillon(String(corps.compte || ''), String(corps.id || ''), String(corps.texte || '')));
+  // Le budget d'un agent : seule la personne le règle, depuis la page Équipe (code d'accès + clic).
+  if (chemin === '/api/budgets/agent') return repondre(res, 200, reglerBudgetAgent(brain, String(corps.agent || ''), { parMission: corps.mission === undefined || corps.mission === '' ? undefined : corps.mission, mois: corps.mois === undefined || corps.mois === '' ? undefined : corps.mois, parLaPersonne: true }));
   // La file des accords : seule la personne, depuis cette page (code d'accès + clic), répond oui ou non.
   if (chemin === '/api/accords/repondre') return repondre(res, 200, apercuAccord(repondreAccord(brain, String(corps.id || ''), { oui: corps.oui === true ? true : corps.oui === false ? false : undefined, note: corps.note, parLaPersonne: true })));
   if (chemin === '/api/relances/pause') return repondre(res, 200, reglerRelances(brain, { pause: Boolean(corps.pause) }));

@@ -48,6 +48,9 @@ function classerCommande(commande) {
   // Écrire dans le fichier des règles ou dans le journal sans passer par le moteur : c'est un changement de règles.
   if (/regles\.json|actions\.jsonl|accords\.json/.test(c) && !/^\s*(cat|head|tail|less|more|wc|grep|type|Get-Content)\b[^|;&>]*$/.test(c)) return { action: 'regles', cible: '' };
   if (/brain\.mjs["']?\s+(regles\s+(ajouter|retirer|lecture)|consignes\s+(ajouter|retirer|regler)|accords\s+repondre)\b/.test(c)) return { action: 'regles', cible: '' };
+  // Relever le budget d'un agent ou d'une mission : c'est à la personne de le décider.
+  if (/brain\.mjs["']?\s+(agent\s+budget\s+\S+.*--(mission|mois)\b|mission\s+budget\b.*--montant\b)/.test(c)) return { action: 'regles', cible: '' };
+  if (/\/api\/budgets\b/.test(c)) return { action: 'regles', cible: '' };
   // Répondre à la file des accords par l'adresse de l'interface, c'est aussi répondre à sa place.
   if (/\/api\/accords\b/.test(c)) return { action: 'regles', cible: '' };
   if (/\b(npm|pnpm|yarn)\s+publish\b|\bvercel\b[^|;&]*(\s--prod\b|\sdeploy\b)|\bnetlify\s+deploy\b|\bgh\s+release\s+create\b|\bgh\s+pr\s+merge\b/.test(c)) return { action: 'publier', cible: '' };

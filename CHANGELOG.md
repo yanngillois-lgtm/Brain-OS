@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 1.51.0 — 24 décembre 2026
+
+Agents IA autonomes, quatrième lot : le budget de chaque agent.
+
+- **Par mission** : à sa création, une mission reçoit le `budget` de la fiche de son agent (en euros), gardé dans l'en-tête de `mission.md` : changer la fiche ensuite ne change pas les missions ouvertes. La dépense est la somme des coûts des étapes (le coût final une fois close).
+- **Par mois** : `budget_mois` dans la fiche de l'agent (vide = pas de plafond) compte les missions créées dans le mois.
+- **Les seuils** : à 80 %, une notification (« Budget d'agent ») et une ligne dans l'avancement de la mission, une seule fois par seuil. À 100 % : la mission ne démarre plus d'étape et n'en ajoute plus (finir l'étape en cours, sauter, vérifier et clore restent possibles, et un coût se note toujours), et l'agent n'ouvre plus de mission. Le rapport final écrit « sur un budget de … € » et signale un dépassement.
+- **Régler** : `brain agent budget [<nom>] [--mission 0.50] [--mois 10]` et `brain mission budget --mission … [--montant 1.50]`, ou « Régler » sous chaque agent dans la page Équipe de l'interface. Refusé dans une routine ; en session, le contrôle des actions demande l'accord (comme un changement de règles). Aucun outil MCP ne relève un budget.
+- **Pour les agents IA** : nouvel outil `lire_budget` (agent ou mission) ; `lire_mission` rend le budget ; `avancer_etape` rend l'état du budget et les alertes ; `creer_mission` est refusé quand l'agent a atteint son budget du mois. La carte d'agent A2A donne `budget_par_mois_eur`.
+- Ce sont les coûts que les agents déclarent : un garde-fou de suivi, distinct du budget IA du mois en dollars (skill `garde-budget`, mis à jour, comme `agents-ia`). Non fait : le journal par agent et les packs d'agents viennent ensuite.
+
 ## 1.50.0 — 24 décembre 2026
 
 Agents IA autonomes, troisième lot : la file des accords.

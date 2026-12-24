@@ -37,7 +37,12 @@ Un agent IA autonome reçoit une mission, choisit ses outils, les utilise, véri
 | `avancer_etape`, `noter_mission`, `deposer_fichier` | faire avancer chaque étape (résultat, coût), noter, déposer ses fichiers |
 | `verifier_mission`, `rapport_mission`, `terminer_mission` | vérifier avec une preuve, voir le rapport, clore : fait, pas fait, à décider, coût |
 | `ajouter_ligne` | ajouter une tâche ou une idée |
+| `lire_budget` | ce que l'agent a dépensé ce mois-ci, ou ce que la mission a coûté, sur son budget |
 | `proposer_action`, `lister_accords` | proposer un envoi, une publication, un paiement ou une suppression, et voir si la personne a dit oui |
+
+### Le budget
+
+Chaque mission reçoit à sa création le budget par mission de son agent ; l'agent peut aussi avoir un budget du mois. À 100 %, plus aucune étape ne démarre et l'agent n'ouvre plus de mission : il note ce qui est fait et clôt la mission (abandonnée si besoin). Aucun outil ne relève un budget : c'est le dirigeant, dans la page Équipe.
 
 ### La file des accords
 

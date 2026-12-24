@@ -13,6 +13,7 @@ import path from 'node:path';
 import { avecEnTete, avecVerrou, dateLocale, ecrire, ecrireEntier, enTete, erreur, heureLocale, lire, lireJson, slug } from './base.mjs';
 import { missionVisible, noterMission, terminerMission } from './agents.mjs';
 import { listerAccords } from './accords.mjs';
+import { apresCout, budgetMission, exigerBudget, seuils } from './budgets.mjs';
 
 export const LIMITES_PLAN = { etapes: 20, titre: 120, outil: 80, verification: 300, critere: 400, resultat: 1000, preuve: 600, decision: 300, decisions: 10 };
 export const STATUTS_ETAPE = ['a-faire', 'en-cours', 'fait', 'echec', 'saute'];
@@ -115,6 +116,7 @@ export function planifier(brain, m, { etapes, critere } = {}) {
   missionOuverte(brain, dossier);
   if (!Array.isArray(etapes) || !etapes.length) erreur('Il faut une liste d\'étapes, par exemple [{"titre": "Trouver 10 prospects", "outil": "clay", "verification": "10 lignes avec un site"}].');
   if (etapes.length > LIMITES_PLAN.etapes) erreur(`${LIMITES_PLAN.etapes} étapes au plus : découpe en plusieurs missions.`);
+  exigerBudget(brain, dossier);
   return avecVerrou(fichierPlan(brain, dossier), () => {
     const ancien = lireJson(fichierPlan(brain, dossier), null);
     if (ancien && ancien.etapes.some((e) => e.statut !== 'a-faire')) erreur('Ce plan a déjà commencé : il ne se remplace pas. Ajoute une étape (mission etape-ajouter), ou saute celles qui ne servent plus.');
@@ -144,6 +146,7 @@ function nouvelleEtape(e, id) {
 export function ajouterEtape(brain, m, e) {
   const dossier = missionVisible(brain, m);
   missionOuverte(brain, dossier);
+  exigerBudget(brain, dossier);
   return avecVerrou(fichierPlan(brain, dossier), () => {
     const plan = exigerPlan(brain, dossier);
     if (plan.etapes.length >= LIMITES_PLAN.etapes) erreur(`${LIMITES_PLAN.etapes} étapes au plus : découpe en plusieurs missions.`);
@@ -162,6 +165,9 @@ export function avancerEtape(brain, m, id, { statut, resultat, cout, qui = 'assi
   if (!['en-cours', 'fait', 'echec', 'saute'].includes(statut)) erreur('Statut d\'étape : en-cours, fait, echec ou saute.');
   const dossier = missionVisible(brain, m);
   missionOuverte(brain, dossier);
+  // Démarrer une étape demande du budget ; finir une étape commencée reste possible, son coût se note toujours.
+  if (statut === 'en-cours') exigerBudget(brain, dossier);
+  const avant = seuils(brain, dossier);
   return avecVerrou(fichierPlan(brain, dossier), () => {
     const plan = exigerPlan(brain, dossier);
     const e = etapeDe(plan, String(id || ''));
@@ -177,7 +183,9 @@ export function avancerEtape(brain, m, id, { statut, resultat, cout, qui = 'assi
     plan.verification_finale = null;
     sauver(brain, dossier, plan);
     noterMission(brain, dossier, `${e.id} ${LIBELLES[statut]}${texte ? ` : ${texte}` : ''}${prix ? ` (${prix} €)` : ''}`, { qui });
-    return { mission: dossier, etape: e, resume: resumer(plan) };
+    const b = apresCout(brain, dossier, avant);
+    for (const t of b.alertes) noterMission(brain, dossier, t, { qui: 'budget' });
+    return { mission: dossier, etape: e, resume: resumer(plan), budget: { mission: b.mission, agent: b.agent, alertes: b.alertes } };
   });
 }
 
@@ -231,6 +239,7 @@ export function rapport(brain, m, { decisions = [], cout_hors_etapes = 0 } = {})
     accords_en_attente: (() => { try { return listerAccords(brain, { statut: 'en-attente', mission: dossier }).map((a) => ({ id: a.id, action: a.action, cible: a.cible, pourquoi: a.pourquoi })); } catch { return []; } })(),
     verification_finale: plan ? plan.verification_finale : null,
     cout: { etapes: r.cout, hors_etapes: extra, total: arrondi(r.cout + extra) },
+    budget: (() => { try { return budgetMission(brain, dossier).budget; } catch { return null; } })(),
   };
 }
 
@@ -244,7 +253,8 @@ function enTexte(x, resultat) {
   const accords = (x.accords_en_attente || []).map((a) => `- Ton accord pour ${a.action}${a.cible ? ` → ${a.cible}` : ''} (${a.id}, page Confiance)${a.pourquoi ? ` : ${a.pourquoi}` : ''}`);
   l.push('', '**À décider par toi**', ...(x.a_decider.length || accords.length ? [...x.a_decider.map((d) => `- ${d}`), ...accords] : ['- rien']));
   if (x.plan) l.push('', `**Vérification** : ${x.verification_finale ? `${x.verification_finale.ok ? 'réussie' : 'ratée'} — ${x.verification_finale.preuve}` : 'pas faite'}${x.critere ? ` (réussi quand : ${x.critere})` : ''}`);
-  l.push('', `**Coût** : ${x.cout.total} € (étapes ${x.cout.etapes} €, hors étapes ${x.cout.hors_etapes} €)`);
+  const surBudget = x.budget ? ` sur un budget de ${x.budget} €${x.cout.total > x.budget ? ' : **budget dépassé**' : ''}` : '';
+  l.push('', `**Coût** : ${x.cout.total} € (étapes ${x.cout.etapes} €, hors étapes ${x.cout.hors_etapes} €)${surBudget}`);
   return l.join('\n');
 }
 

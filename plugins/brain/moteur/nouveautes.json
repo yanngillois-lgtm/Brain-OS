@@ -1,5 +1,24 @@
 [
   {
+    "version": "1.51.0",
+    "date": "2026-12-24",
+    "resume": "Un budget pour chaque agent : ce qu'une mission peut coûter, et ce que l'agent peut dépenser dans le mois, avec une alerte à 80 % et un arrêt à 100 %.",
+    "elements": [
+      {
+        "id": "budget-mission",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Chaque mission reçoit à sa création le budget par mission de son agent. À 80 %, tu es prévenu ; à 100 %, la mission ne démarre plus d'étape (elle peut finir l'étape en cours et se clore), et le rapport final dit si le budget a été dépassé."
+      },
+      {
+        "id": "budget-agent-mois",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Un agent peut avoir un budget du mois : quand il est atteint, il n'ouvre plus de mission jusqu'au mois suivant. Tu vois et règles les budgets de chaque agent dans la page Équipe de l'interface ; ni l'assistant ni un agent ne peuvent les relever à ta place."
+      }
+    ]
+  },
+  {
     "version": "1.50.0",
     "date": "2026-12-24",
     "resume": "La file des accords : ce qu'une routine ou un agent prépare sans toi (envoyer, publier, payer, supprimer) attend ton oui, et un oui ne sert qu'une fois.",

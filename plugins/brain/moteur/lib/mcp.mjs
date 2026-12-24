@@ -21,6 +21,7 @@ import { lister as listerTableau, ajouter as ajouterTableau } from './donnees.mj
 import { listerProcess } from './process.mjs';
 import { lireActions, noterInterne } from './garde.mjs';
 import { mettreEnFile, listerAccords, apercu } from './accords.mjs';
+import { budgetAgent, budgetMission } from './budgets.mjs';
 
 export const VERSIONS_PROTOCOLE = ['2025-06-18', '2025-03-26', '2024-11-05'];
 // Ce qu'un agent peut lire, et ce qu'il peut ajouter. Les contacts, les clients et les chiffres restent hors de portée.
@@ -93,7 +94,7 @@ export const OUTILS = [
     description: 'Rend une mission : la demande, le livrable attendu, son plan (étapes, statuts, vérifications), l\'avancement noté et ses fichiers de travail.',
     inputSchema: { type: 'object', properties: { mission: texte('Le nom du dossier de la mission (rendu par lister_missions ou creer_mission).', 300) }, required: ['mission'], additionalProperties: false },
     annotations: lecture,
-    lancer: (brain, a) => ({ ...lireMission(brain, a.mission), plan: lirePlan(brain, a.mission) }),
+    lancer: (brain, a) => { const x = lireMission(brain, a.mission); return { ...x, plan: lirePlan(brain, a.mission), budget: budgetMission(brain, x.mission) }; },
   },
   {
     name: 'lister_tableau',
@@ -243,6 +244,20 @@ export const OUTILS = [
       return apercu(r);
     },
     cible: (r) => `${r.id} ${r.action}${r.cible ? ` → ${r.cible}` : ''}`,
+  },
+  {
+    name: 'lire_budget',
+    title: 'Le budget d\'un agent ou d\'une mission',
+    description: 'Ce qu\'un agent a dépensé ce mois-ci sur son budget du mois, ou ce qu\'une mission a coûté sur son budget (en euros). À 100 %, la mission ne démarre plus d\'étape et l\'agent n\'ouvre plus de mission ; seul le dirigeant relève un budget.',
+    inputSchema: { type: 'object', properties: { agent: texte('Le nom de l\'agent.', 80), mission: texte('Le dossier de la mission.', 300) }, additionalProperties: false },
+    annotations: lecture,
+    lancer: (brain, a) => {
+      if (a.mission) return budgetMission(brain, lireMission(brain, a.mission).mission);
+      if (!a.agent) erreur('Donne un agent ou une mission.');
+      const ag = listerAgents(brain).find((x) => x.nom === String(a.agent));
+      if (!ag || estSensible(ag.chemin)) erreur(`Agent introuvable : ${a.agent}.`);
+      return budgetAgent(brain, ag.nom);
+    },
   },
   {
     name: 'lister_accords',

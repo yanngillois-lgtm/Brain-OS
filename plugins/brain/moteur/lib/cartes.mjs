@@ -57,6 +57,7 @@ export function carteAgent(brain, agent) {
       peut_agir_dehors: agit,
       accord_requis: 'Envoyer, publier, payer ou supprimer demande toujours l\'accord du dirigeant.',
       budget_par_mission_eur: Number.isFinite(budget) && budget > 0 ? budget : null,
+      budget_par_mois_eur: (() => { const n = Number(String(donnees.budget_mois || '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : null; })(),
       missions: agent.missions || 0,
       exemples_reussis: agent.exemples || 0,
       joindre: 'Sur cet ordinateur, par le serveur MCP du Brain : outil « creer_mission » avec cet agent. Aucun accès réseau.',

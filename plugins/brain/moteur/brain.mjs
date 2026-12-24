@@ -14,9 +14,11 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   projet creer --nom "…" [--domaine …] [--modele lancer-offre]
   agent creer --nom … --casquette … --role "…" [--declencheurs "a, b"] [--modele recherche] [--temporaire] [--agit --accord]
   agent lister | agent modeles | agent archiver --nom … | agent carte <nom>   (la carte d'agent au format A2A, refaite à chaque registre dans 05_registre/cartes/)
+  agent budget [<nom>] [--mission 0.50] [--mois 10]   (ce que chaque agent a dépensé ce mois-ci ; régler : par mission, par mois, 0 = pas de plafond)
   mission creer --agent … --titre "…" [--demande "…"] [--livrable "…"] [--avec a,b]
   mission plan --mission … --etapes @etapes.json [--critere "réussi quand…"] | etape-ajouter --mission … --titre "…" [--outil … --verification "…"]
   mission etape --mission … --etape e1 --statut en-cours|fait|echec|saute [--resultat "…"] [--cout 0.05] | verifier --mission … [--etape e1] --ok oui|non --preuve "…"
+  mission budget --mission … [--montant 1.50]   (voir ou relever le budget d'une mission ouverte)
   mission rapport --mission … | mission terminer --mission … [--resultat "…"] [--decisions "a|b"] [--cout 0.12] [--abandonnee]   (terminée = étapes finies + résultat vérifié)
   exemple garder --mission … --pourquoi "…"
   consentement <partie> <oui|non|plus-tard> [--parler librement|sur-demande]
@@ -166,7 +168,15 @@ async function principal() {
         if (!carte) erreur('Cet agent est dans une partie sensible du Brain : il n\'a pas de carte, il ne sort pas du Brain.');
         return dire(carte);
       }
-      erreur('Commandes : agent creer | lister | modeles | archiver | carte <nom>');
+      if (sous === 'budget') {
+        const bu = await import('./lib/budgets.mjs');
+        const nom = String(opt.nom || reste[0] || '');
+        if (!nom) return dire(bu.budgetsAgents(brain));
+        const val = (v) => (v === undefined || v === true ? undefined : v);
+        if (val(opt.mission) === undefined && val(opt.mois) === undefined) return dire(bu.budgetAgent(brain, nom));
+        return dire(bu.reglerBudgetAgent(brain, nom, { parMission: val(opt.mission), mois: val(opt.mois) }));
+      }
+      erreur('Commandes : agent creer | lister | modeles | archiver | carte <nom> | budget [<nom> --mission 0.50 --mois 10]');
       break;
     }
     case 'mission': {
@@ -185,8 +195,13 @@ async function principal() {
       if (sous === 'etape') return dire(mi.avancerEtape(brain, m, opt.etape, { statut: opt.statut, resultat: texteOpt(opt.resultat), cout: opt.cout === true ? undefined : opt.cout }));
       if (sous === 'verifier') return dire(mi.verifier(brain, m, { etape: opt.etape === true ? undefined : opt.etape, ok: ouiNon(opt.ok), preuve: texteOpt(opt.preuve) }));
       if (sous === 'rapport') return dire(mi.rapport(brain, m));
+      if (sous === 'budget') {
+        const bu = await import('./lib/budgets.mjs');
+        const dossier = a.missionVisible(brain, m);
+        return dire(opt.montant === undefined || opt.montant === true ? bu.budgetMission(brain, dossier) : bu.reglerBudgetMission(brain, dossier, opt.montant));
+      }
       if (sous === 'terminer') return dire(mi.cloturer(brain, m, { resultat: texteOpt(opt.resultat), decisions: texteOpt(opt.decisions), cout: opt.cout === true ? undefined : opt.cout, abandonnee: Boolean(opt.abandonnee) }));
-      erreur('Commandes : mission creer | plan | etape-ajouter | etape | verifier | rapport | terminer');
+      erreur('Commandes : mission creer | plan | etape-ajouter | etape | verifier | rapport | budget | terminer');
       break;
     }
     case 'exemple': {

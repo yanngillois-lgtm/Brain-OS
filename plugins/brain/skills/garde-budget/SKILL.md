@@ -13,6 +13,18 @@ description: Suit ce que coûtent les routines et les agents en IA, alerte à 80
 
 Ce compteur ne voit que ce que le moteur lance (routines, téléphone, interface). Les conversations qu'elle a directement avec son assistant dépendent de son abonnement ou de son compte : dis-le pour ne pas la laisser croire que tout est compté.
 
+## Le budget de chaque agent
+
+À côté du budget IA du mois (en dollars), chaque agent a son propre garde-fou, **en euros**, sur les coûts que ses missions déclarent :
+
+- **par mission** : le `budget` de sa fiche, recopié dans chaque mission à sa création (changer la fiche ne change pas une mission ouverte) ;
+- **par mois** : `budget_mois` dans sa fiche, vide par défaut (pas de plafond).
+
+À 80 %, une notification la prévient. À 100 %, la mission ne démarre plus d'étape (finir celle en cours et clore restent possibles) et l'agent n'ouvre plus de mission ce mois-ci.
+
+- Voir : `brain agent budget` (tous), `brain agent budget <nom>`, `brain mission budget --mission …` ; ou la page **Équipe** de l'interface.
+- Régler : `brain agent budget <nom> --mission 0.50 --mois 10` (0 = pas de plafond du mois), `brain mission budget --mission … --montant 1.50` ; ou « Régler » dans la page Équipe. C'est à elle de décider : tu proposes, le contrôle des actions lui demande, une routine ne peut pas.
+
 ## Régler
 
 - Le plafond du mois : `budget_mensuel` dans `00_systeme/brain.json`, **en dollars** (c'est la monnaie dans laquelle l'usage de l'IA est compté). `0` = pas de plafond (déconseillé).

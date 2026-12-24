@@ -2555,6 +2555,24 @@
   // ---------- Équipe ----------
   async function pageEquipe() {
     const r = await appel('/api/registre'); etat.registre = r;
+    const eur = (n) => `${String(Number(n || 0).toFixed(2)).replace('.', ',')} €`;
+    // Le budget de chaque agent : ce mois-ci, et ce qu'une mission peut coûter. Régler se fait ici, par toi.
+    const ligneBudget = (a) => {
+      const b = (r.budgets || []).find((x) => x.agent === a.nom);
+      if (!b) return null;
+      const zone = h('div', { class: 'petit' });
+      const texte = b.budget ? `Ce mois : ${eur(b.depense)} sur ${eur(b.budget)}` : `Ce mois : ${eur(b.depense)} (pas de plafond)`;
+      const etiq = b.atteint ? h('span', { class: 'etiquette danger' }, 'Budget atteint') : b.alerte ? h('span', { class: 'etiquette retard' }, `${b.pourcent} %`) : null;
+      const regler = h('button', { class: 'relire', type: 'button', onclick: () => {
+        const mois = h('input', { type: 'number', min: '0', step: '0.5', value: b.budget || '', placeholder: 'par mois (vide = aucun)', 'aria-label': 'Budget du mois en euros' });
+        const mission = h('input', { type: 'number', min: '0', step: '0.1', value: b.par_mission || '', placeholder: 'par mission', 'aria-label': 'Budget par mission en euros' });
+        zone.replaceChildren(h('label', { class: 'petit' }, 'Par mois (€, vide = aucun plafond)', mois), h('label', { class: 'petit' }, 'Par mission (€)', mission), h('div', { class: 'bas' }, h('button', { class: 'bouton plein', type: 'button', onclick: async () => {
+          try { await appel('/api/budgets/agent', { agent: a.nom, mois: mois.value === '' ? 0 : mois.value, mission: mission.value }); bulle('Budget enregistré.'); await pageEquipe(); } catch (x) { bulle(x.message, true); }
+        } }, 'Enregistrer')));
+      } }, 'Régler');
+      zone.append(`${texte}${b.par_mission ? ` · ${eur(b.par_mission)} par mission` : ''} `, etiq || '', ' ', regler);
+      return zone;
+    };
     if (!r.domaines.length) { scene().replaceChildren(entete('Ton équipe'), h('div', { class: 'carte' }, h('p', { class: 'vide' }, 'Aucun domaine pour l\'instant. Dis à ton assistant : « crée mon entreprise ».'))); return; }
     scene().replaceChildren(entete('Ton équipe', `${r.casquettes.length} casquettes · ${r.agents.length} agents · ${r.projets.length} projets`),
       h('div', { class: 'pile' }, r.domaines.map((d) => {
@@ -2564,7 +2582,7 @@
           casq.length ? h('div', { class: 'grille g-3' }, casq.map((c) => {
             const agents = r.agents.filter((a) => a.domaine === d.dossier && a.casquette === c.id && a.statut !== 'archive');
             return h('div', { class: 'casquette' }, h('h4', null, c.nom), c.resume ? h('p', { class: 'petit' }, c.resume) : null,
-              agents.map((a) => h('div', { class: 'agent' }, h('span', { class: 'rond' }), h('div', null, h('div', { class: 'titre' }, a.nom), h('div', { class: 'petit' }, a.role), h('div', { class: 'petit' }, `${a.missions || 0} mission(s) · ${a.exemples || 0} exemple(s) réussi(s)`)))));
+              agents.map((a) => h('div', { class: 'agent' }, h('span', { class: 'rond' }), h('div', null, h('div', { class: 'titre' }, a.nom), h('div', { class: 'petit' }, a.role), h('div', { class: 'petit' }, `${a.missions || 0} mission(s) · ${a.exemples || 0} exemple(s) réussi(s)`), ligneBudget(a)))));
           })) : h('p', { class: 'vide' }, 'Pas encore de casquette.'),
           proj.length ? h('p', { class: 'petit' }, `Projets : ${proj.map((p) => p.nom || p.dossier).join(' · ')}`) : null);
       })));

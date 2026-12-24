@@ -7,6 +7,7 @@ import {
 } from './base.mjs';
 import { resoudreDomaine, cheminSensible } from './squelette.mjs';
 import { regenererRegistre, trouverAgent, listerAgents } from './registre.mjs';
+import { exigerBudgetAgent, fixerBudgetMission } from './budgets.mjs';
 
 const MAX_EXEMPLES = 10;
 
@@ -81,6 +82,7 @@ function exigerAgent(brain, nom) {
 export function creerMission(brain, o) {
   if (!o.titre) erreur('Il faut un titre de mission (--titre).');
   const agent = exigerAgent(brain, o.agent);
+  exigerBudgetAgent(brain, agent.nom);
   const date = dateLocale();
   let dossier = `${agent.chemin}/missions/${date}-${slug(o.titre)}`;
   for (let i = 2; existe(path.join(brain, dossier)); i++) dossier = `${agent.chemin}/missions/${date}-${slug(o.titre)}-${i}`;
@@ -90,11 +92,12 @@ export function creerMission(brain, o) {
     date, titre: o.titre, agent: agent.nom, avec: avec.join(', '), demande: o.demande || 'À remplir : la demande du dirigeant, dans ses mots.',
     livrable: o.livrable || 'À remplir',
   }));
+  const budget = fixerBudgetMission(brain, dossier);
   const suivi = path.join(brain, '04_espace-de-travail/missions-en-cours.md');
   const entete = '# Missions en cours\n\nUne ligne par mission ouverte. Le moteur ajoute et retire les lignes.\n\n';
   const ligne = `- ${date} · **${o.titre}** · agent ${agent.nom}${avec.length ? ` (avec ${avec.join(', ')})` : ''} · \`${dossier}\`\n`;
   ecrire(suivi, (existe(suivi) ? lire(suivi) : entete) + ligne, { ecraser: true });
-  return { mission: dossier, agent: agent.nom, avec };
+  return { mission: dossier, agent: agent.nom, avec, budget: budget || null };
 }
 
 function resoudreMission(brain, m) {
