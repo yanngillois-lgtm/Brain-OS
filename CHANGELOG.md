@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 1.54.0 — 25 décembre 2026
+
+Interface : une navigation plus fluide, sur la logique d'un modèle d'appli de gestion de projet (menu-panneau, repère qui glisse, contenu en cascade).
+
+- **Le repère glisse** : quand on change d'espace, la pastille claire sous l'espace ouvert glisse de l'ancienne place à la nouvelle (menu de gauche, univers du haut, barre du bas sur téléphone) au lieu de sauter. Un simple rafraîchissement du menu (pastilles) ne la fait pas bouger.
+- **La page arrive en cascade** : le titre d'abord, puis chaque bloc 50 ms après le précédent ; les blocs posés côte à côte (grilles de chiffres) arrivent eux aussi un par un.
+- **Le menu flotte** : sur ordinateur, la barre de gauche devient un panneau aux coins arrondis, détaché du bord, avec une ombre douce ; en mode clair, le repère est une pastille blanche en relief.
+- **Le fond dérive** lentement derrière la page, et le panneau des messages (la cloche) s'ouvre depuis son bouton.
+- **Moins d'animations** : si le système le demande (`prefers-reduced-motion`), aucun mouvement : ni glisse, ni cascade, ni fond qui bouge.
+- Rien de nouveau à charger : tout est dans `app.js` et `style.css`, sans bibliothèque externe.
+
 ## 1.53.0 — 24 décembre 2026
 
 Agents IA autonomes, cinquième lot : le journal par agent et par mission.

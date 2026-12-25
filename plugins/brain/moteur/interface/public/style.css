@@ -1172,3 +1172,67 @@ button.plan-case[aria-pressed="true"] { outline: 2px solid var(--texte); outline
 .reunions-fraicheur { margin: 8px 0 0; }
 .reunions-fraicheur.souci { padding: 8px 10px; border-radius: 10px; color: var(--texte); background: color-mix(in srgb, var(--alerte) 22%, transparent); border: 1px solid color-mix(in srgb, var(--alerte) 55%, transparent); }
 .reunions-fraicheur .relire { margin-left: 4px; }
+
+/* ---------- La navigation fluide ----------
+   Un menu qui flotte comme un panneau posé à côté de la page, un repère clair qui glisse d'un espace à l'autre,
+   une page qui arrive en cascade (le titre d'abord, puis chaque bloc), un fond qui dérive lentement, des panneaux qui s'ouvrent en douceur.
+   « Moins d'animations » (réglage du système) : tout reste à sa place, sans mouvement. */
+:root { --doux-sortie: cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Le repère de l'espace ouvert est une couche sous le bouton : c'est elle qui glisse (app.js, glisser). */
+.onglet, .haut-onglet { isolation: isolate; }
+.onglet[aria-current="page"], .haut-onglet[aria-current="true"] { background: transparent; box-shadow: none; }
+.onglet[aria-current="page"]::before, .haut-onglet[aria-current="true"]::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; transform-origin: 0 0; pointer-events: none;
+  background: var(--carte-haut);
+  box-shadow: inset 0 0 0 1px var(--trait), inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 24px -14px var(--ombre);
+}
+:root[data-mode="clair"] .onglet[aria-current="page"]::before, :root[data-mode="clair"] .haut-onglet[aria-current="true"]::before {
+  background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 10px 22px -10px rgba(15, 23, 42, 0.22), inset 0 0 0 1px rgba(15, 23, 42, 0.05);
+}
+.onglet svg, .haut-onglet svg { transition: transform 0.2s var(--doux-sortie), color 0.15s; }
+.onglet:hover:not([aria-current]) svg { transform: translateX(2px); }
+.haut-onglet:hover:not([aria-current]) svg { transform: translateY(-1px); }
+.onglet:active, .haut-onglet:active { scale: 0.985; }
+
+/* Le menu flotte : un panneau aux coins arrondis, détaché du bord de la fenêtre. */
+@media (min-width: 921px) {
+  .app { --large-barre: 244px; }
+  .app.etroit { --large-barre: 88px; }
+  .barre {
+    top: 12px; height: calc(100vh - 24px); margin: 12px 0 12px 12px;
+    border: 1px solid var(--trait); border-radius: 24px;
+    box-shadow: 0 30px 70px -40px var(--ombre), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+  :root[data-mode="clair"] .barre { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 24px 60px -30px rgba(15, 23, 42, 0.2); }
+  .barre .menu { padding-inline: 12px; }
+}
+
+/* La page arrive en cascade : chaque bloc 50 ms après le précédent (son rang est posé par app.js). */
+@keyframes arrive { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.scene.arrive > * { animation: arrive 0.42s var(--doux-sortie) both; animation-delay: calc(var(--rang, 0) * 50ms); }
+.scene.arrive > .entete { animation-duration: 0.26s; }
+.scene.arrive > :is(.grille, .g-2, .g-3, .g-4) { animation: none; }
+.scene.arrive > :is(.grille, .g-2, .g-3, .g-4) > * { animation: arrive 0.42s var(--doux-sortie) both; animation-delay: calc(var(--rang, 0) * 50ms); }
+
+/* Le fond dérive lentement derrière la page, comme une lumière douce qui bouge. */
+@keyframes aura-derive { 0% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(5vmax, -3vmax, 0) scale(1.06); } 100% { transform: translate3d(-4vmax, 3vmax, 0) scale(0.98); } }
+body::before {
+  content: ""; position: fixed; inset: -15vmax; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(34vmax 26vmax at 32% 30%, color-mix(in srgb, var(--fin) 13%, transparent), transparent 70%),
+    radial-gradient(30vmax 24vmax at 74% 70%, color-mix(in srgb, var(--milieu) 9%, transparent), transparent 70%);
+  animation: aura-derive 40s ease-in-out infinite alternate;
+}
+:root[data-mode="clair"] body::before { opacity: 0.8; }
+
+/* Les panneaux (la cloche) s'ouvrent depuis leur bouton. */
+@keyframes panneau-ouvre { from { opacity: 0; transform: translateY(-6px) scale(0.97); } to { opacity: 1; transform: none; } }
+.haut-panneau:not([hidden]) { transform-origin: top right; animation: panneau-ouvre 0.22s var(--doux-sortie) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  .scene.arrive > *, .scene.arrive > :is(.grille, .g-2, .g-3, .g-4) > *, .haut-panneau:not([hidden]) { animation: none; }
+  .onglet:hover svg, .haut-onglet:hover svg { transform: none; }
+  .onglet:active, .haut-onglet:active { scale: none; }
+}

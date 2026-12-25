@@ -272,6 +272,33 @@
     }, delai);
   }
 
+  // ---------- La navigation fluide ----------
+  // Quand on change d'espace, le repère (la pastille claire sous l'espace ouvert) glisse de l'ancien au nouveau au lieu de sauter,
+  // et la page arrive en cascade : le titre d'abord, puis chaque bloc l'un après l'autre. « Moins d'animations » coupe tout.
+  const calme = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Où était le repère avant de redessiner, seulement s'il va changer de place (un simple rafraîchissement ne bouge rien).
+  function repereAvant(el, ici) { return el && el.dataset.id !== ici ? el.getBoundingClientRect() : null; }
+  function glisser(el, avant) {
+    if (!el || !avant || calme() || typeof el.animate !== 'function') return;
+    const apres = el.getBoundingClientRect();
+    if (!apres.width || !apres.height || !avant.width || !avant.height) return;
+    const dx = avant.left - apres.left; const dy = avant.top - apres.top;
+    if ((!dx && !dy) || Math.abs(dx) > 900 || Math.abs(dy) > 700) return;
+    const depart = `translate(${dx}px, ${dy}px) scale(${avant.width / apres.width}, ${avant.height / apres.height})`;
+    try { el.animate([{ transform: depart }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::before' }); } catch { /* navigateur ancien : le repère apparaît sans glisser */ }
+  }
+  // Le rang de chaque bloc dans la cascade ; les blocs posés côte à côte (les grilles) arrivent un par un, eux aussi.
+  const GRILLES = ['grille', 'g-2', 'g-3', 'g-4'];
+  function rangerArrivee(s) {
+    let rang = 0;
+    for (const bloc of s.children) {
+      bloc.style.setProperty('--rang', String(Math.min(rang, 10)));
+      if (GRILLES.some((c) => bloc.classList.contains(c))) { let i = 0; for (const x of bloc.children) x.style.setProperty('--rang', String(Math.min(rang + 0.7 * i++, 12))); }
+      rang++;
+    }
+    return Math.min(rang, 12);
+  }
+
   // ---------- Le menu ----------
   const etroit = () => Boolean(garde.lire('menu-etroit', false));
   function plierMenu(v) { garde.ecrire('menu-etroit', Boolean(v)); dessinerBarre(); }
@@ -283,8 +310,9 @@
     document.getElementById('app').classList.toggle('etroit', reduit);
     const barre = document.getElementById('barre');
     const ancien = barre.querySelector('.menu'); const hauteur = ancien ? ancien.scrollTop : 0;
+    const avantMenu = repereAvant(barre.querySelector('.onglet[aria-current="page"]'), etat.onglet);
     const fermes = replies();
-    const bouton = ([id, , ic]) => { const nom = nomEspace(id); const p = comptes[id]; return h('button', { class: 'onglet', type: 'button', title: p ? `${nom} · ${p.texte}` : reduit ? nom : null, 'aria-label': p ? `${nom}, ${p.texte}` : null, 'aria-current': etat.onglet === id ? 'page' : null, onclick: () => aller(id) }, icone(ic), h('span', { class: 'nom-onglet' }, nom), p ? pastille(p.n) : null); };
+    const bouton = ([id, , ic]) => { const nom = nomEspace(id); const p = comptes[id]; return h('button', { class: 'onglet', type: 'button', title: p ? `${nom} · ${p.texte}` : reduit ? nom : null, 'aria-label': p ? `${nom}, ${p.texte}` : null, 'aria-current': etat.onglet === id ? 'page' : null, 'data-id': id, onclick: () => aller(id) }, icone(ic), h('span', { class: 'nom-onglet' }, nom), p ? pastille(p.n) : null); };
     // Sous l'espace ouvert, ses entrées propres (pour les idées : la boîte, puis chaque catégorie).
     const sousMenu = (id) => {
       const m = SOUS_MENUS[id];
@@ -316,6 +344,7 @@
         h('div', { class: 'verrou' }, icone('verrou'), h('span', null, 'Visible depuis cet ordinateur seulement.')), g ? h('div', { class: 'version' }, `Version ${g.version}`) : null),
     );
     menu.scrollTop = hauteur;
+    glisser(barre.querySelector('.onglet[aria-current="page"]'), avantMenu);
     dessinerHaut(comptes, masques);
   }
   // ---------- Le menu du haut : les espaces de tous les jours, et ce qui appelle (parler, messages de l'assistant, réglages) ----------
@@ -327,13 +356,14 @@
     const g = etat.general;
     const ici = (axeDe(etat.onglet) || [''])[0];
     const ancien = haut.querySelector('.haut-onglets'); const glisse = ancien ? ancien.scrollLeft : 0;
+    const avantHaut = repereAvant(haut.querySelector('.haut-onglet[aria-current="true"]'), ici);
     const onglets = h('nav', { class: 'haut-onglets', 'aria-label': 'Univers' }, GROUPES.filter(([cle]) => ICONE_AXE[cle]).map(([cle, , tous]) => {
       // Un univers dont tous les espaces sont masqués disparaît du menu, sauf si on est dedans.
       const ids = tous.filter((id) => !masques.includes(id));
       if (!ids.length && cle !== ici) return null;
       // Pas de pastille sur les univers du haut : la barre reste calme, les chiffres vivent dans le menu de gauche. Seule la cloche en garde une.
       const vers = ids.includes(dernierEspace[cle]) ? dernierEspace[cle] : (ids[0] || tous[0]);
-      return h('button', { class: 'haut-onglet', type: 'button', 'aria-current': cle === ici ? 'true' : null, onclick: () => aller(vers) }, icone(ICONE_AXE[cle]), h('span', null, nomAxe(cle)));
+      return h('button', { class: 'haut-onglet', type: 'button', 'aria-current': cle === ici ? 'true' : null, 'data-id': cle, onclick: () => aller(vers) }, icone(ICONE_AXE[cle]), h('span', null, nomAxe(cle)));
     }));
     // La cloche : les derniers messages de l'assistant, sans quitter la page.
     const notes = (g && g.notifications) || [];
@@ -365,6 +395,7 @@
       panneau));
     onglets.scrollLeft = glisse;
     const courant = onglets.querySelector('[aria-current]'); if (courant && courant.scrollIntoView) courant.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    glisser(courant, avantHaut);
   }
   // Le « + » et Ctrl + K ouvrent le portail des raccourcis (portail.js) : tout l'écran, une recherche en haut, une affiche par espace.
   function ouvrirPalette() { if (portail) portail.ouvrir(); }
@@ -410,7 +441,7 @@
     clearTimeout(finArrivee); scene().classList.add('arrive');
     scene().replaceChildren(h('p', { class: 'attente' }, 'Un instant…'));
     try { await PAGES[id](); } catch (e) { scene().replaceChildren(h('div', { class: 'carte' }, h('h2', null, 'Un souci'), h('p', null, e.message))); }
-    if (etat.onglet === id) { window.scrollTo(0, 0); finArrivee = setTimeout(() => scene().classList.remove('arrive'), 400); }
+    if (etat.onglet === id) { window.scrollTo(0, 0); const rangs = rangerArrivee(scene()); finArrivee = setTimeout(() => scene().classList.remove('arrive'), 560 + rangs * 50); }
     scene().focus({ preventScroll: true });
   }
   window.addEventListener('popstate', () => { const id = location.hash.slice(1); if (PAGES[id] && id !== etat.onglet && code) aller(id, true); });

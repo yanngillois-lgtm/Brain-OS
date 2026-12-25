@@ -1,5 +1,30 @@
 [
   {
+    "version": "1.54.0",
+    "date": "2026-12-25",
+    "resume": "Une navigation plus douce dans l'interface : le menu flotte, le repère de l'espace ouvert glisse d'un espace à l'autre et chaque page arrive en cascade.",
+    "elements": [
+      {
+        "id": "navigation-repere-glisse",
+        "type": "amelioration",
+        "pack": "essentiel",
+        "titre": "Quand tu changes d'espace, la pastille claire sous l'espace ouvert glisse de l'ancien au nouveau, dans le menu de gauche comme dans les univers du haut."
+      },
+      {
+        "id": "navigation-cascade",
+        "type": "amelioration",
+        "pack": "essentiel",
+        "titre": "Chaque page arrive en cascade : le titre d'abord, puis chaque bloc l'un après l'autre. Le menu de gauche flotte comme un panneau aux coins arrondis, le fond bouge lentement et le panneau des messages s'ouvre en douceur."
+      },
+      {
+        "id": "navigation-moins-animations",
+        "type": "amelioration",
+        "pack": "essentiel",
+        "titre": "Si ton ordinateur demande « moins d'animations », rien ne bouge : les pages et le repère s'affichent directement."
+      }
+    ]
+  },
+  {
     "version": "1.53.0",
     "date": "2026-12-24",
     "resume": "Qui a fait quoi : chaque action notée dans le journal porte l'agent et la mission qui l'ont faite, et chaque agent a son journal.",
