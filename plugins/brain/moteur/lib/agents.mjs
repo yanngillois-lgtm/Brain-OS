@@ -160,11 +160,23 @@ export function archiverAgent(brain, o) {
   const agent = exigerAgent(brain, o.nom);
   const cible = `archives/agents/${dateLocale()}-${agent.nom}`;
   fs.mkdirSync(path.join(brain, 'archives/agents'), { recursive: true });
-  fs.renameSync(path.join(brain, agent.chemin), path.join(brain, cible));
+  deplacer(path.join(brain, agent.chemin), path.join(brain, cible));
   const lanceur = path.join(brain, '.claude/agents', `${agent.nom}.md`);
   if (existe(lanceur)) fs.rmSync(lanceur);
   regenererRegistre(brain);
   return { nom: agent.nom, archive: cible };
+}
+
+// Sous Windows, un dossier tout juste écrit peut être tenu un instant (antivirus, indexation) : on réessaie, puis on copie.
+function deplacer(source, cible) {
+  for (let i = 0; i < 5; i += 1) {
+    try { fs.renameSync(source, cible); return; } catch (e) {
+      if (!['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e;
+      const fin = Date.now() + 100 * (i + 1); while (Date.now() < fin) { /* courte attente */ }
+    }
+  }
+  fs.cpSync(source, cible, { recursive: true });
+  fs.rmSync(source, { recursive: true, force: true, maxRetries: 5 });
 }
 
 export function modelesAgents() {

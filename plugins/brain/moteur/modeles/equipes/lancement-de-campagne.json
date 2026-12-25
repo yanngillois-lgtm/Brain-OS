@@ -1,0 +1,115 @@
+{
+  "id": "lancement-de-campagne",
+  "titre": "Lancement de campagne",
+  "version": "1.0.0",
+  "auteur": "Brain OS",
+  "pour_qui": "Une entreprise qui lance une offre, un produit ou un événement et veut trouver des prospects, leur écrire, publier, suivre les réponses et savoir ce qui a marché.",
+  "resume": "Cinq agents qui se passent le relais dans une seule mission : les prospects, les mails, les publications, le suivi dans le CRM, puis le rapport. Rien ne part sans ton oui : chaque envoi et chaque publication attend dans la file des accords.",
+  "essayer": "Lance une campagne pour mon offre de printemps",
+  "outils_conseilles": ["Gmail", "HubSpot ou le tableau des contacts du Brain", "Instagram ou LinkedIn", "Clay (facultatif)"],
+  "casquettes": [
+    { "id": "ventes", "nom": "Directeur des revenus (CRO)" },
+    { "id": "marketing", "nom": "Directeur marketing (CMO)" }
+  ],
+  "agents": [
+    {
+      "nom": "campagne-prospects",
+      "casquette": "ventes",
+      "role": "Trouve et qualifie les prospects d'une campagne, et rend une liste propre et sourcée",
+      "declencheurs": ["prospects", "cible", "liste de contacts", "qui contacter"],
+      "rend": "Un fichier prospects.csv dans le dossier travail/ de la mission (nom, entreprise, poste, e-mail ou canal, pourquoi il colle à l'offre, source), et trois lignes sur la cible retenue.",
+      "outils": "recherche web, lecture du Brain (réseau, clients, contenus), Clay ou HubSpot en lecture s'ils sont connectés",
+      "facon": [
+        "Part de l'offre et du client idéal écrits dans le Brain ; ce qui manque se demande, rien ne s'invente.",
+        "Ne garde que des contacts professionnels trouvés dans une source publique ou déjà connus de l'entreprise, et note la source de chacun.",
+        "N'écrit à personne : il prépare la liste, l'agent des mails prend le relais."
+      ],
+      "budget": 1,
+      "budget_mois": 10
+    },
+    {
+      "nom": "campagne-mails",
+      "casquette": "ventes",
+      "role": "Écrit la séquence de mails de la campagne dans la voix de la personne et prépare chaque envoi pour son accord",
+      "declencheurs": ["mail de campagne", "séquence", "relance", "prospection par mail"],
+      "rend": "La séquence (premier mail et deux relances) dans travail/sequence.md, puis un envoi préparé par prospect avec proposer_action : la personne approuve dans la file des accords.",
+      "outils": "lecture du Brain, skill ma-voix, Gmail (brouillons et envois approuvés)",
+      "facon": [
+        "Écrit court, personnel, une seule demande par mail ; reprend la façon d'écrire de la personne (skill ma-voix).",
+        "Chaque envoi passe par la file des accords : il prépare, la personne dit oui, puis il envoie exactement ce qui a été approuvé, une fois.",
+        "Respecte les désinscriptions et ne relance jamais quelqu'un qui a répondu non."
+      ],
+      "agit": true,
+      "budget": 1,
+      "budget_mois": 10
+    },
+    {
+      "nom": "campagne-publications",
+      "casquette": "marketing",
+      "role": "Écrit et planifie les publications de la campagne sur les réseaux, et prépare chaque publication pour l'accord de la personne",
+      "declencheurs": ["publication", "post", "réseaux sociaux", "calendrier de campagne"],
+      "rend": "Un calendrier (travail/publications.md : date, réseau, texte, visuel à prévoir), puis chaque publication préparée avec proposer_action.",
+      "outils": "lecture du Brain (charte, contenus), skills idee-en-campagne et publier, réseaux connectés (publications approuvées seulement)",
+      "facon": [
+        "Reprend le message de la campagne et l'adapte à chaque réseau, sans promettre ce que l'offre ne tient pas.",
+        "Ne publie rien seul : chaque publication attend le oui de la personne dans la file des accords.",
+        "Range les textes et les visuels dans la mission pour que le rapport les retrouve."
+      ],
+      "agit": true,
+      "budget": 1,
+      "budget_mois": 10
+    },
+    {
+      "nom": "campagne-crm",
+      "casquette": "ventes",
+      "role": "Range les prospects et leurs réponses dans le CRM, et tient la liste des relances",
+      "declencheurs": ["crm", "suivi des prospects", "réponses", "pipeline de campagne"],
+      "rend": "Les contacts de la campagne et leur statut (contacté, a répondu, intéressé, non) dans le CRM ou le tableau des contacts du Brain, et la liste des relances à faire.",
+      "outils": "tableaux du Brain (skill donnees-erp), HubSpot s'il est connecté, skill relances",
+      "facon": [
+        "Un contact, une seule fiche : il cherche avant de créer, et met à jour au lieu de dupliquer.",
+        "Change une fiche du CRM externe seulement avec l'accord de la personne ; dans le Brain, il range directement.",
+        "Note chaque réponse avec sa date, et ce qu'il faut faire ensuite."
+      ],
+      "agit": true,
+      "budget": 0.5,
+      "budget_mois": 5
+    },
+    {
+      "nom": "campagne-rapport",
+      "casquette": "marketing",
+      "role": "Mesure les résultats de la campagne et écrit le rapport : ce qui a marché, ce qui n'a pas marché, ce qu'il faut décider",
+      "declencheurs": ["rapport de campagne", "bilan", "résultats", "ce qui a marché"],
+      "rend": "Un rapport d'une page dans travail/rapport.md : chiffres (envoyés, réponses, rendez-vous, ventes), les trois enseignements, les décisions à prendre, et le coût de la campagne.",
+      "outils": "lecture du Brain (mission, CRM, journal des actions), skill ce-qui-marche",
+      "facon": [
+        "Ne donne que des chiffres qu'il peut montrer ; une estimation est notée comme telle.",
+        "Compare au but de la campagne écrit au départ.",
+        "Termine par ce que la personne doit décider, en une ligne chacun."
+      ],
+      "budget": 0.5,
+      "budget_mois": 5
+    }
+  ],
+  "process": [
+    {
+      "nom": "Lancement de campagne",
+      "but": "Trouver des prospects, leur écrire, publier, suivre les réponses et savoir ce qui a marché, en gardant chaque envoi et chaque publication sous l'accord de la personne.",
+      "declencheur": "Lance une campagne",
+      "etapes": [
+        { "id": "e1", "titre": "Fixer le but et l'offre", "consigne": "Avec la personne : l'offre, le client idéal, le but chiffré (par exemple 10 rendez-vous) et la date de fin. Ouvrir la mission de campagne et y écrire ce brief.", "duree": 1 },
+        { "id": "e2", "titre": "Trouver les prospects", "consigne": "Agent campagne-prospects : rendre travail/prospects.csv, sourcé.", "apres": ["e1"], "duree": 2 },
+        { "id": "e3", "titre": "Écrire la séquence de mails", "consigne": "Agent campagne-mails : écrire le premier mail et deux relances dans la voix de la personne (travail/sequence.md).", "skill": "ma-voix", "apres": ["e1"], "duree": 1 },
+        { "id": "e4", "titre": "Écrire les publications", "consigne": "Agent campagne-publications : calendrier et textes (travail/publications.md).", "skill": "idee-en-campagne", "apres": ["e1"], "duree": 2 },
+        { "id": "e5", "titre": "Ranger les prospects dans le CRM", "consigne": "Agent campagne-crm : une fiche par prospect, statut « à contacter ».", "skill": "donnees-erp", "apres": ["e2"], "duree": 1 },
+        { "id": "e6", "titre": "Envoyer et publier, avec ton accord", "consigne": "Agents campagne-mails et campagne-publications : préparer chaque envoi et chaque publication avec proposer_action. La personne approuve dans la file des accords ; rien ne part avant.", "apres": ["e3", "e4", "e5"], "duree": 2, "accord": true },
+        { "id": "e7", "titre": "Suivre les réponses et relancer", "consigne": "Agent campagne-crm : noter chaque réponse et préparer les relances ; les relances passent aussi par la file des accords.", "skill": "relances", "apres": ["e6"], "duree": 3 },
+        { "id": "e8", "titre": "Écrire le rapport", "consigne": "Agent campagne-rapport : travail/rapport.md, puis clore la mission avec le coût total.", "skill": "ce-qui-marche", "apres": ["e7"], "duree": 1 }
+      ]
+    }
+  ],
+  "regles": [
+    { "action": "envoyer", "texte": "Équipe « Lancement de campagne » : toujours me demander avant d'envoyer un mail de campagne." },
+    { "action": "publier", "texte": "Équipe « Lancement de campagne » : toujours me demander avant de publier." }
+  ]
+}

@@ -52,6 +52,8 @@ function classerCommande(commande) {
   // Relever le budget d'un agent ou d'une mission : c'est à la personne de le décider.
   if (/brain\.mjs["']?\s+(agent\s+budget\s+\S+.*--(mission|mois)\b|mission\s+budget\b.*--montant\b)/.test(c)) return { action: 'regles', cible: '' };
   if (/\/api\/budgets\b/.test(c)) return { action: 'regles', cible: '' };
+  // Installer ou retirer une équipe d'agents crée des agents qui agissent : c'est à la personne.
+  if (/brain\.mjs["']?\s+equipes\s+(installer|retirer)\b|\/api\/equipes\/(installer|retirer)\b/.test(c)) return { action: 'regles', cible: '' };
   // Répondre à la file des accords par l'adresse de l'interface, c'est aussi répondre à sa place.
   if (/\/api\/accords\b/.test(c)) return { action: 'regles', cible: '' };
   if (/\b(npm|pnpm|yarn)\s+publish\b|\bvercel\b[^|;&]*(\s--prod\b|\sdeploy\b)|\bnetlify\s+deploy\b|\bgh\s+release\s+create\b|\bgh\s+pr\s+merge\b/.test(c)) return { action: 'publier', cible: '' };

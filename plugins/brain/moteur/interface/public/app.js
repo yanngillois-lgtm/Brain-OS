@@ -2598,6 +2598,7 @@
   // ---------- Équipe ----------
   async function pageEquipe() {
     const r = await appel('/api/registre'); etat.registre = r;
+    let equipes = []; try { equipes = await appel('/api/equipes'); } catch { /* ancienne version du serveur */ }
     const eur = (n) => `${String(Number(n || 0).toFixed(2)).replace('.', ',')} €`;
     // Le budget de chaque agent : ce mois-ci, et ce qu'une mission peut coûter. Régler se fait ici, par toi.
     const ligneBudget = (a) => {
@@ -2634,6 +2635,26 @@
       } }, 'Journal');
       return h('span', null, b, zone);
     };
+    // Les équipes d'agents prêtes : un écosystème entier (casquettes, agents, process, règles) en un clic.
+    const carteEquipes = () => {
+      if (!equipes.length) return null;
+      return h('section', { class: 'carte' }, h('h3', null, 'Équipes d\'agents prêtes à l\'emploi'),
+        h('p', { class: 'petit' }, 'Une équipe installe d\'un coup ses casquettes, ses agents, leur process et leurs règles de prudence. Rien ne part sans ton oui.'),
+        h('div', { class: 'pile' }, equipes.map((e) => h('div', { class: 'casquette' },
+          h('h4', null, e.titre, e.installee ? h('span', { class: 'etiquette' }, 'installée') : null),
+          e.resume ? h('p', { class: 'petit' }, e.resume) : null,
+          (e.agents || []).length ? h('ul', { class: 'liste' }, e.agents.map((a) => h('li', { class: 'petit' }, `${a.nom} : ${a.role}${a.agit ? ' (prépare des envois, avec ton accord)' : ''}`))) : null,
+          (e.outils_conseilles || []).length ? h('p', { class: 'petit' }, `Outils conseillés : ${e.outils_conseilles.join(', ')}`) : null,
+          e.installee
+            ? h('div', null, h('p', { class: 'petit' }, `Installée le ${e.installee.le}${e.essayer ? ` · essaie : « ${e.essayer} »` : ''}`), h('button', { class: 'relire', type: 'button', onclick: async () => {
+              if (!window.confirm(`Retirer l'équipe « ${e.titre} » ?\n\nSes agents partent dans les archives avec leurs missions, son process aussi, et ses règles de prudence sont retirées. Rien n'est effacé.`)) return;
+              try { await appel('/api/equipes/retirer', { id: e.id }); bulle('Équipe retirée.'); pageEquipe(); } catch (x) { bulle(x.message, true); }
+            } }, 'Retirer'))
+            : h('button', { class: 'principal', type: 'button', onclick: async () => {
+              if (!window.confirm(`Installer l'équipe « ${e.titre} » ?\n\n${(e.agents || []).length} agents, ${(e.process || []).length} process et ${(e.regles || []).length} règle(s) de prudence seront ajoutés à ton Brain. Un agent qui existe déjà est gardé tel quel.`)) return;
+              try { const x = await appel('/api/equipes/installer', { id: e.id }); bulle(`Équipe installée : ${x.installe.agents.length} agent(s).`); pageEquipe(); } catch (x) { bulle(x.message, true); }
+            } }, 'Installer')))));
+    };
     if (!r.domaines.length) { scene().replaceChildren(entete('Ton équipe'), h('div', { class: 'carte' }, h('p', { class: 'vide' }, 'Aucun domaine pour l\'instant. Dis à ton assistant : « crée mon entreprise ».'))); return; }
     scene().replaceChildren(entete('Ton équipe', `${r.casquettes.length} casquettes · ${r.agents.length} agents · ${r.projets.length} projets`),
       h('div', { class: 'pile' }, r.domaines.map((d) => {
@@ -2646,7 +2667,7 @@
               agents.map((a) => h('div', { class: 'agent' }, h('span', { class: 'rond' }), h('div', null, h('div', { class: 'titre' }, a.nom), h('div', { class: 'petit' }, a.role), h('div', { class: 'petit' }, `${a.missions || 0} mission(s) · ${a.exemples || 0} exemple(s) réussi(s)`), ligneBudget(a)))));
           })) : h('p', { class: 'vide' }, 'Pas encore de casquette.'),
           proj.length ? h('p', { class: 'petit' }, `Projets : ${proj.map((p) => p.nom || p.dossier).join(' · ')}`) : null);
-      })));
+      }), carteEquipes()));
   }
 
   // ---------- Routines ----------

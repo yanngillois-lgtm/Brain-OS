@@ -49,6 +49,7 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   telegram jeton @fichier | associer | envoyer --texte "…" | ecouter
   maj verifier | etat | nouveautes | appliquer [--elements a,b] [--jamais c] [--refuses d] | ajouter <élément> | plugins | revenir | reporter [--jours 7] [--ignorer X.Y.Z]
   packs lister | installer <entreprise|erp|24h|studio|croissance|vie> | retirer <pack>
+  equipes lister | voir <équipe> | installer <équipe> [--domaine …] [--fichier equipe.json] | retirer <équipe>   (équipes d'agents prêtes : casquettes, agents, process, règles)
   competences [lister] [--rayon … --type outil|connaissance|process --q …] | voir <nom>   (la bibliothèque des skills, rangée par rayon)
   process lister | voir <id> | enregistrer @plan.json | archiver <id>   (les missions : des skills enchaînés, dessinés en Gantt dans l'interface)
   apparence [voir] | regler --json '{"mode":"clair","palette":"ocean","noms":{"espaces":{"taches":"À faire"}}}' | remettre   (l'habillage de l'interface)
@@ -430,6 +431,16 @@ async function principal() {
       if (sous === 'plugins') return dire(m.mettreAJourPlugins(brain));
       if (sous === 'ajouter') return dire(m.ajouterElement(brain, String(reste[0] ?? opt.element ?? '')));
       erreur('Commandes : maj verifier | etat | nouveautes | appliquer | ajouter <élément> | plugins | revenir | reporter');
+      break;
+    }
+    case 'equipes': {
+      const q = await import('./lib/equipes.mjs');
+      const id = reste[0] || opt.equipe;
+      if (!sous || sous === 'lister') return dire(q.listerEquipes(brain));
+      if (sous === 'voir') return dire(q.voirEquipe(brain, { id, fichier: opt.fichier }));
+      if (sous === 'installer') return dire(q.installerEquipe(brain, { id, fichier: opt.fichier, domaine: opt.domaine }));
+      if (sous === 'retirer') return dire(q.retirerEquipe(brain, { id }));
+      erreur('Commandes : equipes lister | voir <équipe> | installer <équipe> [--domaine …] [--fichier equipe.json] | retirer <équipe>');
       break;
     }
     case 'packs': {

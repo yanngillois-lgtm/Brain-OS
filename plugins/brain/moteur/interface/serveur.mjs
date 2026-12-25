@@ -35,6 +35,7 @@ import { lireActions, lireRegles } from '../lib/garde.mjs';
 import { listerAccords, repondreAccord, apercu as apercuAccord } from '../lib/accords.mjs';
 import { budgetsAgents, reglerBudgetAgent } from '../lib/budgets.mjs';
 import { journalAgent, quiAFaitQuoi } from '../lib/attribution.mjs';
+import { listerEquipes, installerEquipe, retirerEquipe } from '../lib/equipes.mjs';
 import { listerMissions } from '../lib/agents.mjs';
 import { comptesPastilles } from '../lib/pastilles.mjs';
 import { prochainesReunions } from '../lib/reunions.mjs';
@@ -565,6 +566,7 @@ async function api(req, res, url) {
     if (chemin === '/api/tri') return repondre(res, 200, { comptes: etatTri({ recherche: url.searchParams.get('recherche') || '', max: Number(url.searchParams.get('max')) || 300 }), erreurs: triErreurs });
     if (chemin === '/api/courrier/message') return repondre(res, 200, await lireMessage(url.searchParams.get('compte') || '', url.searchParams.get('id') || ''));
     if (chemin === '/api/relance') return repondre(res, 200, repondreRelance(brain, url.searchParams.get('id') || '', 'montrer'));
+    if (chemin === '/api/equipes') return repondre(res, 200, listerEquipes(brain));
     if (chemin === '/api/agents/journal') {
       const nom = String(url.searchParams.get('agent') || '');
       if (!nom) return repondre(res, 200, quiAFaitQuoi(brain, { jours: 30, lireActions }));
@@ -638,6 +640,9 @@ async function api(req, res, url) {
     return repondre(res, 200, { ...fait, plugins, relancer: true });
   }
   if (chemin === '/api/maj/revenir') { const r = revenirMaj(brain); relancerBientot(); return repondre(res, 200, { ...r, relancer: true }); }
+  // Une équipe d'agents ne s'installe que d'un clic de la personne (jamais depuis une routine).
+  if (chemin === '/api/equipes/installer') return repondre(res, 200, installerEquipe(brain, { id: String(corps.id || ''), parLaPersonne: true }));
+  if (chemin === '/api/equipes/retirer') return repondre(res, 200, retirerEquipe(brain, { id: String(corps.id || ''), parLaPersonne: true }));
   if (chemin === '/api/packs/installer') {
     return repondre(res, 200, installerPack(brain, String(corps.pack || '')));
   }

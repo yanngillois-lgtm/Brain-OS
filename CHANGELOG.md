@@ -1,5 +1,18 @@
 # Journal des versions
 
+## 1.55.0 — 25 décembre 2026
+
+Agents IA autonomes, sixième et dernier lot : les équipes d'agents, vendables et installables en une commande.
+
+- **Une équipe d'agents** (`modeles/equipes/<id>.json`) décrit ses casquettes, ses agents (rôle, déclencheurs, ce qu'ils rendent, outils, façon de travailler, budget par mission et par mois, s'ils préparent des envois), son process et ses règles de prudence. `brain equipes installer <id> [--domaine …]` crée tout : les casquettes qui manquent, les agents avec leur fiche et leur lanceur `.claude/agents/`, le process, les règles. Un agent qui existe déjà est gardé tel quel.
+- **Première équipe : Lancement de campagne.** `campagne-prospects`, `campagne-mails`, `campagne-publications`, `campagne-crm`, `campagne-rapport`, et le process « Lancement de campagne » en 8 étapes (l'étape d'envoi et de publication est marquée « accord »). Deux règles « toujours me demander avant d'envoyer / de publier ».
+- **Vendable** : une équipe reçue ou achetée s'installe avec `--fichier`. Le moteur la vérifie : il refuse une règle qui autoriserait une action d'avance, un agent rangé hors des casquettes de l'équipe, un fichier de plus de 200 Ko.
+- **Retirer** (`brain equipes retirer <id>`) archive les agents de l'équipe avec leurs missions et son process, retire ses règles ; les casquettes et les agents qui étaient là avant restent.
+- Seule la personne installe ou retire une équipe : refusé en routine, et le contrôle des actions traite `equipes installer|retirer` et `/api/equipes/…` comme un changement de règles.
+- **Interface** : carte « Équipes d'agents prêtes à l'emploi » dans la page Équipe (Installer, Retirer).
+- Sous Windows, archiver un agent tout juste créé réessaie quand le dossier est tenu un instant.
+- Skill `packs` : la section « Les équipes d'agents ».
+
 ## 1.54.0 — 25 décembre 2026
 
 Interface : une navigation plus fluide, sur la logique d'un modèle d'appli de gestion de projet (menu-panneau, repère qui glisse, contenu en cascade).

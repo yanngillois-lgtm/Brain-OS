@@ -452,7 +452,7 @@
       "categorie": "assistant",
       "type": "outil",
       "resume": "Présente les packs d'options de Brain OS, aide à choisir, installe ou retire un pack avec l'accord de la personne, et donne la première phrase à essayer.",
-      "quand": "À utiliser pour « quels packs existent ? », « installe le pack ERP », « j'ai besoin de suivre mes clients », « retire le pack studio », « c'est quoi le pack patrimoine ? ».",
+      "quand": "À utiliser pour « quels packs existent ? », « installe le pack ERP », « j'ai besoin de suivre mes clients », « retire le pack studio », « c'est quoi le pack patrimoine ? », « installe l'équipe lancement de campagne », « quelles équipes d'agents existent ? ».",
       "essayer": "quels packs existent ?"
     },
     {

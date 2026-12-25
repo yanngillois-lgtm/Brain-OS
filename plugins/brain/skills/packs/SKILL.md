@@ -1,6 +1,6 @@
 ---
 name: packs
-description: Présente les packs d'options de Brain OS, aide à choisir, installe ou retire un pack avec l'accord de la personne, et donne la première phrase à essayer. À utiliser pour « quels packs existent ? », « installe le pack ERP », « j'ai besoin de suivre mes clients », « retire le pack studio », « c'est quoi le pack patrimoine ? ».
+description: Présente les packs d'options de Brain OS, aide à choisir, installe ou retire un pack avec l'accord de la personne, et donne la première phrase à essayer. À utiliser pour « quels packs existent ? », « installe le pack ERP », « j'ai besoin de suivre mes clients », « retire le pack studio », « c'est quoi le pack patrimoine ? », « installe l'équipe lancement de campagne », « quelles équipes d'agents existent ? ».
 ---
 
 # Les packs
@@ -32,8 +32,20 @@ Le pack « Patrimoine & Vie » touche à des parties sensibles : après l'instal
 
 `brain packs retirer <pack>`, après son accord. Seuls les savoir-faire du pack partent : ce qu'elle a rangé dans son Brain avec ce pack reste en place. Puis : ferme et rouvre Claude Code.
 
+## Les équipes d'agents
+
+Une équipe d'agents est autre chose qu'un pack : elle s'installe **dans le Brain**. D'un coup, elle crée ses casquettes (celles qui manquent), ses agents avec leur fiche et leur budget, le process qui les fait travailler ensemble, et des règles de prudence (« toujours me demander avant… »). Elle ne peut jamais autoriser une action d'avance.
+
+- `brain equipes lister` : les équipes du kit, et celles déjà installées. `brain equipes voir <équipe>` : le détail.
+- `brain equipes installer <équipe> [--domaine <dossier>]`, après son accord. Un agent qui existe déjà est gardé tel quel (`deja_la`). Puis dis-lui la phrase à `essayer` et les `outils_conseilles` à connecter (skill `connecter-outil`).
+- Une équipe achetée ou reçue : `brain equipes voir --fichier <chemin>`, montre-lui ce qu'elle ajoute, puis `installer --fichier <chemin>` avec son accord. Le moteur refuse un fichier qui voudrait autoriser une action.
+- `brain equipes retirer <équipe>` : ses agents (avec leurs missions) et son process partent dans les archives, ses règles de prudence sont retirées. Les casquettes restent.
+- Dans l'interface : page **Équipe**, carte « Équipes d'agents prêtes à l'emploi ».
+
+La première équipe, **Lancement de campagne**, a cinq agents qui se passent le relais dans une mission : `campagne-prospects` (la liste), `campagne-mails` (la séquence, chaque envoi attend son oui), `campagne-publications` (le calendrier, chaque publication attend son oui), `campagne-crm` (le suivi des réponses), `campagne-rapport` (ce qui a marché, le coût). Pour la lancer : ouvre une mission, suis le process « Lancement de campagne » (skill `missions`).
+
 ## Règles
 
-- Un pack ne s'installe et ne se retire que lorsqu'elle est là : jamais depuis une routine ni depuis le téléphone. Le moteur le refuse de lui-même.
+- Un pack ou une équipe ne s'installe et ne se retire que lorsqu'elle est là : jamais depuis une routine ni depuis le téléphone. Le moteur le refuse de lui-même.
 - N'installe pas plusieurs packs « au cas où » : un pack à la fois, quand le besoin est là.
 - Ne promets pas ce qu'un pack ne contient pas : tiens-t'en aux skills listés par `brain packs lister`.

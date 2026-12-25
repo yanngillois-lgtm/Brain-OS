@@ -1,5 +1,24 @@
 [
   {
+    "version": "1.55.0",
+    "date": "2026-12-25",
+    "resume": "Les équipes d'agents : un écosystème entier (casquettes, agents, process, règles) qui s'installe en un clic. La première : Lancement de campagne.",
+    "elements": [
+      {
+        "id": "equipe-lancement-campagne",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "L'équipe « Lancement de campagne » : cinq agents (prospects, mails, publications, CRM, rapport) et leur process en 8 étapes. Chaque envoi et chaque publication attend ton oui. Page Équipe, bouton « Installer »."
+      },
+      {
+        "id": "equipes-fichier",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Une équipe achetée ou reçue s'installe depuis son fichier ; le moteur refuse celle qui voudrait autoriser une action d'avance."
+      }
+    ]
+  },
+  {
     "version": "1.54.0",
     "date": "2026-12-25",
     "resume": "Une navigation plus douce dans l'interface : le menu flotte, le repère de l'espace ouvert glisse d'un espace à l'autre et chaque page arrive en cascade.",
