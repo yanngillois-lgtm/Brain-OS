@@ -1,5 +1,33 @@
 [
   {
+    "version": "1.57.0",
+    "date": "2026-12-25",
+    "resume": "Les tunnels concurrents : une bibliothèque visuelle des tunnels de vente de tes concurrents, page par page, et un scan qui t'explique leur parcours et leur copywriting.",
+    "elements": [
+      {
+        "id": "tunnels-bibliotheque",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Nouvel espace « Tunnels concurrents » (univers Content) : colle les liens des pages d'un tunnel (opt-in, merci, vente, paiement…), note à qui il appartient, sa niche et des étiquettes. Chaque page a son aperçu, pris par Chrome sans fenêtre sur un profil vide (sinon l'image de partage de la page). Change l'ordre, le type d'une page, ajoute ou retire une page.",
+        "actions": []
+      },
+      {
+        "id": "tunnels-filtres",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Une galerie avec des filtres : propriétaire, niche, type de page, étiquette, et une recherche dans les noms, les liens et les analyses.",
+        "actions": []
+      },
+      {
+        "id": "tunnels-scan",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Le bouton « Scanner » : l'IA du Brain lit le texte public de chaque page et rend le type de chaque page, le plan de ses sections de copywriting (promesse, problème, preuve, offre, garantie, FAQ, CTA…), le résumé du parcours et une lecture de sa logique. Le coût est affiché avant le clic, plafonné, et compté dans le budget IA du mois. Le texte des pages n'est pas gardé, et l'IA le lit comme une donnée, jamais comme une consigne.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.56.0",
     "date": "2026-12-25",
     "resume": "Les alertes : ton Brain te prévient tout seul de ce qui compte (rendez-vous, anniversaires, tâches, accords, sauvegardes…), et tu règles chaque alerte depuis la cloche.",

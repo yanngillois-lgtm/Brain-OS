@@ -29,6 +29,7 @@ import { RACINE_ANNEE, ecrireAnnee, lireAnnee } from './routes/mon-annee.mjs';
 import { DEPOT_PIECE, TAILLE_DEPOT, deposerPiece, RACINE_IDEES, ecrireIdees, lireIdees, resumeIdees } from './routes/idees.mjs';
 import { RACINE_CERVEAU, ecrireCerveau, lireCerveau } from './routes/cerveau.mjs';
 import { RACINE_COMPETENCES, ecrireCompetences, lireCompetences } from './routes/competences.mjs';
+import { APERCU_TUNNEL, RACINE_TUNNELS, apercuAEnvoyer, ecrireTunnels, lireTunnels } from './routes/tunnels.mjs';
 import { DEPOT_MEDIA, FICHIER_MEDIA, MINIATURE_MEDIA, RACINE_MEDIATHEQUE, TAILLE_MINIATURE, deposerMedia, deposerMiniature, ecrireMediatheque, fichierAEnvoyer, lireMediatheque } from './routes/mediatheque.mjs';
 import { listerAgents, listerCasquettes, listerDomaines, listerOutils, listerProjets } from '../lib/registre.mjs';
 import { lancerClaudeAsync, listerRoutines } from '../lib/routines.mjs';
@@ -81,7 +82,7 @@ import { MODELES as MODELES_MINIATURE, creerMiniature, variantes as variantesMin
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ICI, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
-const FICHIERS = new Set(['/index.html', '/style.css', '/cerveau.css', '/portail.css', '/competences.css', '/medias.css', '/idees.js', '/medias.js', '/planning.js', '/reunions.js', '/anniversaires.js', '/alertes.js', '/alertes.css', '/mon-annee.js', '/mon-annee.css', '/cerveau.js', '/cerveau-scene.js', '/portail.js', '/competences.js', '/vendor/three.min.js', '/app.js', '/icone.svg', '/polices/plus-jakarta-sans.woff2']);
+const FICHIERS = new Set(['/index.html', '/style.css', '/cerveau.css', '/portail.css', '/competences.css', '/medias.css', '/idees.js', '/medias.js', '/planning.js', '/reunions.js', '/anniversaires.js', '/alertes.js', '/alertes.css', '/mon-annee.js', '/mon-annee.css', '/cerveau.js', '/cerveau-scene.js', '/portail.js', '/competences.js', '/tunnels.js', '/tunnels.css', '/vendor/three.min.js', '/app.js', '/icone.svg', '/polices/plus-jakarta-sans.woff2']);
 const COULEUR = /^#[0-9a-fA-F]{6}$/;
 
 const { opt } = lireArgs(process.argv.slice(2));
@@ -453,6 +454,12 @@ async function api(req, res, url) {
         ...(f.telecharger ? { 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(f.nom)}` } : {}),
       });
     }
+    // L'aperçu d'une page de tunnel : une image, envoyée comme un fichier, jamais comme une page.
+    if (chemin === APERCU_TUNNEL) {
+      const f = apercuAEnvoyer(brain, url.searchParams);
+      return envoyerFichier(req, res, f.fichier, f.type, { 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox", 'Cache-Control': 'private, max-age=31536000, immutable' });
+    }
+    if (chemin.startsWith(RACINE_TUNNELS)) { const r = lireTunnels(brain, chemin, url.searchParams); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
     if (chemin.startsWith(RACINE_MEDIATHEQUE)) { const r = lireMediatheque(brain, chemin, url.searchParams); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
     if (chemin === '/api/tables') return repondre(res, 200, tables(brain));
     if (chemin === '/api/table') {
@@ -614,6 +621,7 @@ async function api(req, res, url) {
   if (chemin.startsWith(RACINE_PLANNING)) { const r = await ecrirePlannings(brain, chemin, corps); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
   if (chemin.startsWith(RACINE_CERVEAU)) { const r = ecrireCerveau(brain, chemin, corps); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
   if (chemin.startsWith(RACINE_COMPETENCES)) { const r = ecrireCompetences(brain, chemin, corps); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
+  if (chemin.startsWith(RACINE_TUNNELS)) { const r = await ecrireTunnels(brain, chemin, corps); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
   if (chemin.startsWith(RACINE_MEDIATHEQUE)) { const r = await ecrireMediatheque(brain, chemin, corps); return r === undefined ? refuser(res, 404, 'Adresse inconnue.') : repondre(res, 200, r); }
   if (chemin === '/api/demande') {
     const texte = String(corps.texte || '').trim();
@@ -840,7 +848,7 @@ const serveur = http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/api/local/')) return local(req, res, url.pathname);
     if (url.pathname.startsWith('/api/')) {
       if (req.headers.origin && !origines.has(req.headers.origin)) return refuser(res, 403, 'Origine refusée.');
-      const lecture = req.method === 'GET' && ['/api/croissance/media', '/api/stack/facture', FICHIER_MEDIA, MINIATURE_MEDIA].includes(url.pathname) && memeCode(url.searchParams.get('code'));
+      const lecture = req.method === 'GET' && ['/api/croissance/media', '/api/stack/facture', FICHIER_MEDIA, MINIATURE_MEDIA, APERCU_TUNNEL].includes(url.pathname) && memeCode(url.searchParams.get('code'));
       if (!lecture && !memeCode(req.headers['x-brain-code'])) return refuser(res, 401, 'Code d\'accès manquant ou périmé. Rouvre le lien affiché au lancement de l\'interface.');
       return await api(req, res, url);
     }

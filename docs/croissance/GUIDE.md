@@ -4,7 +4,7 @@ Croissance est la partie de Brain OS qui t'aide à publier régulièrement pour 
 
 ## Ce qu'il te faut
 
-- Brain OS installé (voir `INSTALLATION.md`), en version 1.56.0 ou plus récente.
+- Brain OS installé (voir `INSTALLATION.md`), en version 1.57.0 ou plus récente.
 - Le pack « Croissance » : dans l'interface, **Mon Brain → Packs → Croissance**.
 - Pour la vidéo : `ffmpeg`. La page **Croissance → Démarrer** te dit s'il manque et donne la commande.
 - Rien d'autre n'est obligatoire. Tout le reste se branche quand tu en as besoin.
@@ -33,6 +33,12 @@ Chaque personne a son propre Brain, sur son ordinateur. Rien n'est partagé avec
 | Serveur (publier ordinateur éteint) | Un petit serveur loué | Quelques euros par mois |
 
 Tes jetons et tes clés se collent dans l'interface. Ils restent dans le dossier privé de ton ordinateur (`~/.brain-os`), hors du Brain : ils ne partent ni dans ta sauvegarde ni sur GitHub. Ton assistant ne te les demande jamais dans la conversation.
+
+## Étudier les tunnels de tes concurrents
+
+L'espace **Content → Tunnels concurrents** garde les tunnels de vente de tes concurrents, page par page. Colle les liens des pages dans l'ordre (opt-in, merci, vente, paiement…) et note à qui le tunnel appartient : chaque page a son aperçu, et des filtres (propriétaire, niche, type de page, étiquette) les retrouvent. Le bouton **Scanner** fait analyser le parcours par l'IA de ton Brain : le type de chaque page, le plan de ses sections (promesse, problème, preuve, offre, garantie, FAQ, CTA…) et la logique du copywriting. Son coût s'affiche avant le clic (quelques centimes par page, plafonné) et compte dans ton budget IA du mois.
+
+Seules les pages publiques sont lues : rien ne se connecte, aucun formulaire n'est rempli, et le texte des pages n'est pas gardé. La bibliothèque sert à comprendre la logique, pas à recopier : adapte les mécanismes à ta façon.
 
 ## Ce que ton ordinateur doit pouvoir faire
 

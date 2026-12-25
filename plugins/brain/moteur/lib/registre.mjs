@@ -163,6 +163,7 @@ const ROLES = [
   [/^02_partage\/reseau$/, 'Les personnes et les organisations qui comptent. Une fiche chacune.', '`personnes/` et `organisations/`', 'des données sensibles sur les personnes'],
   [/^02_partage\/connaissances$/, 'Les connaissances valables pour tous les domaines.', 'notes, études, méthodes', 'les faits d\'une seule entreprise'],
   [/^02_partage\/mediatheque$/, 'Les images, vidéos, sons et documents, rangés par entreprise (page Médiathèque de l\'interface). Les fichiers restent sur l\'ordinateur ; seules leurs fiches (catalogue.jsonl) vont dans git.', 'un dossier par entreprise, une fiche par média', 'les fichiers lourds dans git ou dans le coffre (ils ont leur copie : brain mediatheque copier)'],
+  [/^02_partage\/tunnels-concurrents$/, 'Les tunnels de vente des concurrents (page Tunnels de l\'interface) : un dossier par tunnel, sa fiche et l\'aperçu de ses pages. Les aperçus restent sur l\'ordinateur.', 'un dossier par tunnel, avec `fiche.json`', 'le texte recopié des pages concurrentes'],
   [/^02_partage\/automatisations$/, 'Les workflows réutilisables, dont les exports n8n.', 'un fichier par workflow', 'les routines (→ `00_systeme/routines/`)'],
   [/^02_partage\/applis$/, 'Le registre des applications créées avec un outil de vibe coding.', 'une fiche `app.md` par appli', 'le code des applis'],
   [/^02_partage\/ecosysteme$/, 'L\'écosystème général : les liens entre les entreprises et son historique.', '`general.md` et `historique/`', 'l\'écosystème d\'une seule entreprise (→ son domaine)'],
@@ -186,6 +187,7 @@ function racinesAIndexer(brain) {
     if (/^01_domaines\/[^/]+$/.test(e.rel)) continue; // un domaine se décrit par domaine.md
     if (/^03_skills\/.+/.test(e.rel)) continue;
     if (/^02_partage\/mediatheque\/.+/.test(e.rel)) continue; // les dossiers de médias se décrivent par leur catalogue
+    if (/^02_partage\/tunnels-concurrents\/.+/.test(e.rel)) continue; // un tunnel se décrit par sa fiche
     liste.push(e);
   }
   return liste;

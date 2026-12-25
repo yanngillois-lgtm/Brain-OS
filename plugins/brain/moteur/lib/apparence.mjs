@@ -8,7 +8,7 @@ import { ecrireJson, erreur, lireJson } from './base.mjs';
 
 /** Les espaces du menu, dans l'ordre, avec leur nom d'origine. La même liste vit dans l'interface (app.js). */
 export const ESPACES = [
-  ['aujourdhui', 'Aujourd\'hui'], ['agenda', 'Agenda'], ['reunions', 'Réunions'], ['anniversaires', 'Anniversaires'], ['strategie', 'Planning stratégique'], ['annee', 'Mon année'], ['objectif', 'Mon objectif'], ['planner', 'Planner'], ['vision', 'Tableau de vision'], ['contacts', 'Contacts'], ['webinaires', 'Webinaires'], ['mails', 'Mails'], ['dirigeant', 'Dirigeant'], ['parler', 'Parler'], ['idees', 'Idées'], ['taches', 'Tâches'], ['croissance', 'Croissance'], ['mediatheque', 'Médiathèque'], ['vues', 'Vues'],
+  ['aujourdhui', 'Aujourd\'hui'], ['agenda', 'Agenda'], ['reunions', 'Réunions'], ['anniversaires', 'Anniversaires'], ['strategie', 'Planning stratégique'], ['annee', 'Mon année'], ['objectif', 'Mon objectif'], ['planner', 'Planner'], ['vision', 'Tableau de vision'], ['contacts', 'Contacts'], ['webinaires', 'Webinaires'], ['mails', 'Mails'], ['dirigeant', 'Dirigeant'], ['parler', 'Parler'], ['idees', 'Idées'], ['taches', 'Tâches'], ['croissance', 'Croissance'], ['mediatheque', 'Médiathèque'], ['tunnels', 'Tunnels concurrents'], ['vues', 'Vues'],
   ['alertes', 'Alertes'], ['equipe', 'Équipe'], ['routines', 'Routines'], ['outils', 'Outils'], ['confiance', 'Confiance'],
   ['packs', 'Packs'], ['h24', '24 h sur 24'], ['maj', 'Mises à jour'], ['reglages', 'Réglages'],
   ['projets', 'Projets'], ['life', 'Life'], ['skools', 'Skools'], ['coaching', 'Coaching'],

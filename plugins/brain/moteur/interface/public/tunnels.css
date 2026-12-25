@@ -1,0 +1,91 @@
+/* Brain OS — Tunnels concurrents. Reprend les couleurs, les rayons et les composants de style.css et de medias.css. */
+.tun > * + * { margin-top: 16px; }
+
+/* ---------- Les filtres ---------- */
+.tun-filtres { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tun-recherche { position: relative; flex: 1 1 260px; min-width: 200px; }
+.tun-recherche svg { position: absolute; left: 12px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); color: var(--doux); pointer-events: none; }
+.tun-recherche .champ { padding-left: 36px; }
+.tun-compte { margin: 0 0 8px; }
+
+/* ---------- La galerie ---------- */
+.tun-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+.tun-carte { display: grid; grid-template-rows: auto 1fr; padding: 0; border: 1px solid var(--trait); border-radius: 16px; background: var(--carte); color: var(--texte); font: inherit; text-align: left; overflow: hidden; cursor: pointer; transition: transform 0.15s ease, border-color 0.15s, box-shadow 0.15s; }
+.tun-carte:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--milieu) 45%, var(--trait)); box-shadow: 0 12px 28px var(--ombre); }
+.tun-carte:focus-visible { outline: 2px solid var(--milieu); outline-offset: 2px; }
+.tun-vue { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; width: 100%; padding: 0; border: 0; background: var(--carte-haut); overflow: hidden; color: var(--doux); font: inherit; }
+button.tun-vue { cursor: zoom-in; }
+.tun-vue img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+.tun-vue.attente { animation: tun-pulse 1.4s ease-in-out infinite; }
+.tun-vue.vide span { padding: 0 14px; text-align: center; }
+.tun-picto { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: var(--carte); color: var(--doux); }
+.tun-picto svg { width: 26px; height: 26px; }
+.tun-picto.grand { width: 64px; height: 64px; }
+.tun-marque { position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 99px; background: rgba(2, 6, 23, 0.72); color: #fff; font-size: 11.5px; font-weight: 700; }
+.tun-marque.ia { left: auto; right: 8px; bottom: auto; top: 8px; background: var(--degrade); }
+.tun-marque svg { width: 11px; height: 11px; }
+.tun-carte-bas { display: grid; gap: 6px; align-content: start; padding: 12px 14px 14px; min-width: 0; }
+.tun-carte-bas strong { font-size: 14.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tun-flux { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.tun-fleche { color: var(--discret); font-weight: 700; }
+.tun-type { display: inline-block; padding: 1px 8px; border-radius: 99px; background: var(--carte-haut); color: var(--doux); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.tun-type.t-optin, .tun-type.t-inscription-webinaire, .tun-type.t-quiz, .tun-type.t-candidature { color: var(--texte); background: color-mix(in srgb, var(--debut) 24%, transparent); }
+.tun-type.t-vente, .tun-type.t-webinaire { color: var(--texte); background: color-mix(in srgb, var(--milieu) 28%, transparent); }
+.tun-type.t-paiement, .tun-type.t-order-bump, .tun-type.t-upsell, .tun-type.t-downsell { color: var(--texte); background: color-mix(in srgb, var(--fin) 28%, transparent); }
+
+/* ---------- La fiche : le parcours en rangée ---------- */
+.tun-parcours-zone { display: grid; gap: 12px; }
+.tun-rangee { display: flex; align-items: stretch; gap: 10px; overflow-x: auto; padding: 4px 2px 12px; scroll-snap-type: x proximity; }
+.tun-entre { align-self: center; flex: none; color: var(--discret); font-size: 20px; font-weight: 800; }
+.tun-page { flex: none; width: 240px; display: grid; grid-template-rows: auto auto 1fr; border: 1px solid var(--trait); border-radius: 16px; background: var(--carte); overflow: hidden; scroll-snap-align: start; }
+.tun-page .tun-vue { aspect-ratio: 3 / 4; }
+.tun-page-haut { display: flex; align-items: center; gap: 8px; padding: 10px; }
+.tun-page-haut select { flex: 1; min-width: 0; }
+.tun-numero { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--degrade); color: #fff; font-size: 12px; font-weight: 800; }
+.tun-page-bas { display: grid; gap: 4px; align-content: start; padding: 10px 12px 12px; min-width: 0; }
+.tun-page-bas strong { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tun-page-bas .lien { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tun-page-bas p { margin: 2px 0 0; }
+.tun-page-outils { display: flex; gap: 6px; margin-top: 6px; }
+.tun-mini { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid var(--trait); border-radius: 9px; background: var(--carte); color: var(--texte); font: inherit; font-weight: 700; cursor: pointer; }
+.tun-mini:hover:not([disabled]) { background: var(--survol); }
+.tun-mini[disabled] { opacity: 0.4; cursor: not-allowed; }
+.tun-mini svg { width: 13px; height: 13px; }
+.tun-ajout { display: flex; gap: 8px; max-width: 720px; }
+.tun-ajout .champ { flex: 1; }
+
+/* ---------- Le scan ---------- */
+.tun-scan-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.tun-scan-tete h2 { margin: 0 0 2px; }
+.tun-jauge i { transition: width 0.4s ease; }
+.tun-souci { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--alerte) 18%, transparent); color: var(--texte); }
+.tun-resultat { margin-top: 14px; }
+.tun-resultat h3 { margin: 20px 0 10px; font-size: 15px; font-weight: 800; }
+.tun-parcours { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--carte-haut); font-weight: 700; }
+.tun-points { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 6px; }
+.tun-plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.tun-plan { padding: 12px 14px; border: 1px solid var(--trait); border-radius: 14px; background: var(--carte); }
+.tun-plan-tete { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.tun-plan ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 13.5px; }
+.tun-section { display: inline-block; padding: 0 7px; border-radius: 6px; background: color-mix(in srgb, var(--milieu) 20%, transparent); font-size: 11.5px; font-weight: 800; }
+.tun-section.s-promesse, .tun-section.s-accroche { background: color-mix(in srgb, var(--debut) 26%, transparent); }
+.tun-section.s-offre, .tun-section.s-prix, .tun-section.s-bonus, .tun-section.s-garantie { background: color-mix(in srgb, var(--fin) 26%, transparent); }
+.tun-section.s-cta, .tun-section.s-formulaire { background: color-mix(in srgb, var(--ok) 28%, transparent); }
+.tun-logique p { margin: 0 0 8px; line-height: 1.6; }
+.tun-pied { margin-top: 14px; }
+
+/* ---------- Les fenêtres ---------- */
+.tun-champ { display: grid; gap: 5px; font-size: 13px; font-weight: 700; }
+.tun-boite-form { width: min(620px, 100%); }
+.tun-boite-form .med-demande { overflow-y: auto; }
+.tun-boite-grande { width: min(1100px, 100%); }
+.tun-grand { overflow: auto; padding: 12px; }
+.tun-grand img { display: block; width: 100%; height: auto; border-radius: 10px; }
+
+@keyframes tun-pulse { 50% { opacity: 0.55; } }
+@media (max-width: 640px) {
+  .tun-page { width: 78vw; }
+  .tun-ajout { flex-direction: column; }
+  .tun-filtres select { flex: 1 1 45%; }
+}
+@media (prefers-reduced-motion: reduce) { .tun-vue.attente { animation: none; } .tun-carte { transition: none; } }

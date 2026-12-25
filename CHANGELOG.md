@@ -1,5 +1,17 @@
 # Journal des versions
 
+## 1.57.0 — 25 décembre 2026
+
+Les tunnels concurrents : une bibliothèque visuelle des tunnels de vente des concurrents, et leur analyse par l'IA du Brain.
+
+- **Pourquoi** : comprendre comment un concurrent vend (l'enchaînement des pages, l'ordre des arguments) demandait de tout relire à la main, page après page, sans garder de trace.
+- **L'espace « Tunnels concurrents »** (univers Content, `interface/public/tunnels.js`) : une galerie de cartes (aperçu de la première page, propriétaire, niche, parcours en pastilles, étiquettes, badge « Scanné ») ; des filtres par propriétaire, niche, type de page et étiquette, et une recherche. La fiche d'un tunnel montre ses pages en rangée, dans l'ordre : aperçu (agrandissable), type (choisi à la main ou trouvé par le scan), lien, déplacer, reprendre l'aperçu, retirer ; on ajoute une page en collant son lien ; des notes ; archiver.
+- **Le rangement** (`lib/tunnels.mjs`) : un dossier par tunnel dans `02_partage/tunnels-concurrents/<id>/`, avec sa fiche `fiche.json` et l'aperçu de chaque page. Les aperçus restent sur l'ordinateur (`.gitignore`) : ils se refont en un clic. 15 pages au plus par tunnel. Archiver déplace le dossier dans `archives/tunnels-concurrents/` ; rien n'est effacé.
+- **L'aperçu** : Chrome (ou Edge, Chromium, Brave) sans fenêtre, sur un profil vide et jetable (aucun compte, aucun cookie, aucune extension), une capture 1280 × 2400 à la fois pour ménager la mémoire. Sans Chrome, l'image de partage de la page (`og:image`). `BRAIN_OS_CHROME` choisit le navigateur (`aucun` le coupe).
+- **Le scan** : lit le texte visible de chaque page (la page telle que Chrome l'affiche, sinon la page brute), sans le code, les menus ni le texte caché, puis le fait analyser par `claude -p` avec les réglages `analyse` (aucun outil). Il rend le type de chaque page (opt-in, remerciement, webinaire, vente, paiement, order bump, upsell, downsell…), le plan de ses sections dans l'ordre (promesse, problème, preuve, offre, garantie, FAQ, CTA…), le parcours en une ligne, des constats, la logique d'architecture du copywriting et des idées à adapter. Il tourne en arrière-plan ; la page suit son avancée.
+- **Le coût** : estimé et affiché avant le clic, avec un plafond (`--max-budget-usd`, de 0,28 $ pour une page à 2 $ au plus) ; refusé si le budget IA du mois est atteint ou risque d'être dépassé ; le coût réel est noté dans le tableau `executions` (`tunnel-scan`) et sur la fiche.
+- **Sécurité** : seuls les liens `http(s)` vers des sites publics sont acceptés (ni l'ordinateur, ni le réseau local, ni identifiant dans l'adresse ; le nom du site est vérifié avant chaque lecture, redirections comprises). On ne se connecte à rien et aucun formulaire n'est rempli. Le texte des pages n'est jamais gardé, seule l'analyse l'est. Dans la demande faite à l'IA, chaque page est enfermée dans une balise qu'elle ne peut pas fermer, avec la règle de ne suivre aucune instruction qui s'y trouve ; les tentatives repérées s'affichent. L'analyse rendue est relue : seuls les types connus et les pages existantes sont gardés. Les aperçus sont servis comme des images isolées (`sandbox`), la page respecte `script-src 'self'`.
+
 ## 1.56.0 — 25 décembre 2026
 
 Les alertes programmables : le Brain prévient tout seul des événements qui comptent, et la cloche devient utile.
