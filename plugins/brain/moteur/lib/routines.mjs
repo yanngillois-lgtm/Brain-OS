@@ -10,6 +10,7 @@ import { ajouter as ajouterLigne, budget } from './donnees.mjs';
 import { envoyerTelegram, telegramConfigure } from './telegram.mjs';
 import { signaler as signalerRelances } from './relances.mjs';
 import { systeme } from './demarrage.mjs';
+import { signaler as signalerAlerte } from './alertes.mjs';
 
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const DOSSIER = '00_systeme/routines';
@@ -93,11 +94,24 @@ export function heuresCalmes(brain, maintenant = new Date()) {
   return debut > fin ? (h >= debut || h < fin) : (h >= debut && h < fin);
 }
 
-export function notifier(brain, titre, texte, canaux = ['fichier']) {
+/** La ligne du journal des messages (04_espace-de-travail/notifications.md), lu par l'accueil et par le pouls. */
+function noterMessage(brain, titre, texte) {
   const f = path.join(brain, '04_espace-de-travail/notifications.md');
   const entete = '# Notifications\n\nLes messages de ton assistant, le plus récent en haut. Tu peux effacer une ligne lue.\n\n';
   const reste = existe(f) ? lire(f).replace(entete, '') : '';
   ecrire(f, `${entete}- ${dateLocale()} ${heureLocale()} · **${titre}** — ${String(texte).replace(/\r?\n+/g, ' ')}\n${reste}`, { ecraser: true });
+}
+
+/** Une alerte donnée par le moteur quand la chose arrive : la ligne du journal, et l'alerte de la cloche (règle `regle`). */
+export function alerter(brain, regle, { titre, texte, cle, lien } = {}) {
+  noterMessage(brain, titre, texte);
+  try { return signalerAlerte(brain, regle, { titre, texte: String(texte), cle, lien }); } catch { return null; }
+}
+
+// Un message de l'assistant : le journal, la cloche (alerte « message de l'assistant ») et, s'il le faut, Telegram.
+export function notifier(brain, titre, texte, canaux = ['fichier']) {
+  noterMessage(brain, titre, texte);
+  try { signalerAlerte(brain, 'message-assistant', { titre, texte: String(texte), telegramDeja: true }); } catch { /* la cloche n'est pas vitale */ }
   const envoyes = ['fichier'];
   if (canaux.includes('telegram') && telegramConfigure() && !heuresCalmes(brain)) {
     envoyerTelegram(`${titre}\n${texte}`).catch(() => {});
@@ -189,7 +203,14 @@ export function lancerRoutine(brain, nom, { force = false } = {}) {
   sauverEtat(brain, e);
   ajouterLigne(brain, 'executions', { routine: r.nom, statut, cout: Number(resultat.cout.toFixed(4)), duree_s: Math.round((Date.now() - debut) / 1000), heure: heureLocale() });
   let prevenu = [];
-  if (resultat.notification && resultat.notification !== 'RIEN') prevenu = notifier(brain, r.nom, resultat.notification, r.prevenir);
+  if (statut === 'echec') {
+    // Un échec devient une alerte (sauvegarde ratée ou routine en échec) : son canal et son niveau se règlent dans les alertes.
+    const texte = resultat.notification && resultat.notification !== 'RIEN' ? resultat.notification : `La routine « ${r.nom} » a échoué.`;
+    noterMessage(brain, r.nom, texte);
+    const sauvegarde = /sauvegarde/.test(r.nom);
+    try { signalerAlerte(brain, sauvegarde ? 'sauvegarde-ratee' : 'routine-echec', { cle: sauvegarde ? `${r.nom}|${dateLocale()}` : `${r.nom}|${e.routines[r.nom].dernier}`, titre: sauvegarde ? 'Sauvegarde ratée' : 'Routine en échec', texte, lien: { page: 'routines' } }); } catch { /* pas vital */ }
+    prevenu = ['fichier'];
+  } else if (resultat.notification && resultat.notification !== 'RIEN') prevenu = notifier(brain, r.nom, resultat.notification, r.prevenir);
   return { routine: r.nom, statut, cout: resultat.cout, notification: resultat.notification, prevenu, erreur: resultat.erreur || '' };
 }
 
@@ -213,7 +234,12 @@ export function tic(brain, { maintenant = new Date(), lancer = lancerRoutine } =
   }
   // Les relances prêtes sont signalées ici, sans IA : une seule fois par affaire, jamais pendant les heures calmes.
   let relances = [];
-  try { relances = signalerRelances(brain, { maintenant, calme: heuresCalmes(brain, maintenant), notifier: (titre, texte) => notifier(brain, titre, texte, ['fichier', 'telegram']) }).signalees; } catch { /* une relance mal formée ne doit pas arrêter les routines */ }
+  try { relances = signalerRelances(brain, { maintenant, calme: heuresCalmes(brain, maintenant), notifier: (titre, texte) => {
+    // Une relance prête : le journal, et l'alerte « relance prête » (son canal se règle ; Telegram part au passage des alertes).
+    noterMessage(brain, titre, texte);
+    const id = (/\[([^\]]+)\]\s*(?:—|$)/.exec(texte) || [])[1] || titre;
+    try { signalerAlerte(brain, 'relance-prete', { cle: `${id}|${dateLocale(maintenant)}`, titre: `Relance prête : ${titre}`, texte, lien: { page: 'aujourdhui' }, maintenant }); } catch { /* pas vital */ }
+  } }).signalees; } catch { /* une relance mal formée ne doit pas arrêter les routines */ }
   // Le battement : la preuve que la planification de l'ordinateur appelle bien le moteur.
   const f = etat(brain); f.tic = maintenant.toISOString(); sauverEtat(brain, f);
   return { heure: heureLocale(maintenant), lancees, relances };

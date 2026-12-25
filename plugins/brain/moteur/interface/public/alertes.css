@@ -1,0 +1,50 @@
+/* Brain OS — la cloche et la page Alertes. */
+.cloche-alertes.urgente::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid var(--danger); opacity: 0.8; pointer-events: none; }
+.cloche-panneau { width: min(420px, 92vw); padding: 14px; background: color-mix(in srgb, var(--fond) 92%, var(--milieu) 8%); z-index: 40; }
+.cloche-tete { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.cloche-tete h2 { margin: 0 auto 0 0; }
+.cloche-filtres { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.cloche-tete .cloche-filtres { margin-bottom: 0; }
+.cloche-filtre { font: inherit; font-size: 12.5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--trait); background: transparent; color: var(--doux); cursor: pointer; }
+.cloche-filtre[aria-pressed="true"] { background: color-mix(in srgb, var(--milieu) 22%, transparent); color: var(--texte); border-color: color-mix(in srgb, var(--milieu) 50%, transparent); }
+.lien-discret { font: inherit; font-size: 12.5px; background: none; border: 0; padding: 4px 6px; color: var(--milieu); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.cloche-pied { display: flex; justify-content: flex-end; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--trait); }
+.cloche-panneau .vide { color: var(--doux); font-size: 13.5px; padding: 10px 4px; }
+
+.alertes-liste { gap: 0; }
+.alerte { display: flex; align-items: flex-start; gap: 10px; padding: 10px 4px; }
+.alerte + .alerte { border-top: 1px solid var(--trait); }
+.alerte-point { flex: none; width: 9px; height: 9px; margin-top: 6px; border-radius: 50%; background: var(--doux); }
+.alerte.niveau-important .alerte-point { background: var(--alerte); }
+.alerte.niveau-urgent .alerte-point { background: var(--danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 25%, transparent); }
+.alerte.lue .alerte-point { background: transparent; border: 1.5px solid var(--trait); }
+.alerte-corps { flex: 1; min-width: 0; display: grid; gap: 2px; text-align: left; font: inherit; color: inherit; background: none; border: 0; padding: 2px 4px; border-radius: 10px; cursor: pointer; }
+.alerte-corps:hover, .alerte-corps:focus-visible { background: color-mix(in srgb, var(--milieu) 10%, transparent); }
+.alerte-titre { font-weight: 650; font-size: 14px; line-height: 1.3; }
+.alerte.lue .alerte-titre { font-weight: 500; color: var(--doux); }
+.alerte-niveau { color: var(--danger); }
+.alerte-texte { font-size: 13px; color: var(--doux); line-height: 1.4; overflow-wrap: anywhere; }
+.alerte-quand { font-size: 12px; color: var(--discret, var(--doux)); }
+.alerte-lu { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--trait); background: transparent; color: var(--doux); cursor: pointer; font-size: 13px; line-height: 1; }
+.alerte-lu:hover, .alerte-lu:focus-visible { color: var(--texte); border-color: var(--milieu); }
+
+.regles-groupe { border-top: 1px solid var(--trait); padding: 10px 0; }
+.regles-groupe > summary { cursor: pointer; font-weight: 650; padding: 4px 0; }
+.regles { margin-top: 6px; }
+.regle { display: grid; gap: 4px; padding: 10px 6px; }
+.regle + .regle { border-top: 1px solid var(--trait); }
+.regle-tete { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.regle .petit { margin: 0 0 0 2px; }
+.regle-reglages { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin-top: 4px; }
+.regle-reglages[hidden] { display: none; }
+.regle-canaux { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.regle-niveau { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.regle-niveau select.champ { width: auto; min-width: 130px; }
+.regle-niveau input[type="number"] { width: 84px; }
+.regle.indisponible { opacity: 0.65; }
+.rappel-formulaire { display: grid; gap: 10px; margin-top: 12px; }
+.rappel-formulaire .formulaire { display: flex; gap: 8px; flex-wrap: wrap; }
+.rappel-formulaire .formulaire .champ { flex: 1 1 140px; }
+.rappel-formulaire .formulaire [hidden] { display: none; }
+.rappel-formulaire .bouton { justify-self: start; }
+@media (max-width: 600px) { .regle-reglages { flex-direction: column; align-items: flex-start; } }

@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { avecEnTete, avecVerrou, dateLocale, ecrire, enTete, erreur, existe, lire, lireJson, slug } from './base.mjs';
 import { listerAgents, trouverAgent } from './registre.mjs';
-import { notifier } from './routines.mjs';
+import { alerter } from './routines.mjs';
 
 const PLAFOND = 10000;
 const SEUIL_ALERTE = 80;
@@ -116,7 +116,7 @@ export function apresCout(brain, dossier, avant) {
   if (seuil(m) > (avant && avant.mission ? avant.mission : 0)) messages.push(seuil(m) === 100 ? `La mission ${path.basename(dossier)} a atteint son budget (${m.depense} € sur ${m.budget} €) : elle ne démarre plus d'étape.` : `La mission ${path.basename(dossier)} a dépensé ${m.pourcent} % de son budget (${m.depense} € sur ${m.budget} €).`);
   if (a && seuil(a) > (avant && avant.agent ? avant.agent : 0)) messages.push(seuil(a) === 100 ? `L'agent ${a.agent} a atteint son budget du mois (${a.depense} € sur ${a.budget} €) : il n'ouvre plus de mission.` : `L'agent ${a.agent} a dépensé ${a.pourcent} % de son budget du mois (${a.depense} € sur ${a.budget} €).`);
   if (messages.length) {
-    for (const t of messages) { try { notifier(brain, 'Budget d\'agent', t); } catch { /* la notification ne bloque jamais */ } }
+    for (const t of messages) { try { alerter(brain, 'budget-agent', { titre: 'Budget d\'agent', texte: t, lien: { page: 'equipe' } }); } catch { /* la notification ne bloque jamais */ } }
   }
   return { mission: m, agent: a, alertes: messages };
 }

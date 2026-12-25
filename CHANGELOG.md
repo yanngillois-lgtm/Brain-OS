@@ -1,5 +1,19 @@
 # Journal des versions
 
+## 1.56.0 — 25 décembre 2026
+
+Les alertes programmables : le Brain prévient tout seul des événements qui comptent, et la cloche devient utile.
+
+- **Pourquoi** : les notifications n'étaient que les phrases libres des routines IA (souvent « accès refusé »), répétées, sans rien sur les rendez-vous, les anniversaires ou les échéances, et sans réglage.
+- **Un moteur d'alertes sans IA** (`lib/alertes.mjs`) : un catalogue de règles par groupe (anniversaires, rendez-vous, tâches, relances, Mon année, contenus, tendances, budget, accords, missions, santé du Brain, messages de l'assistant). Allumées par défaut : anniversaire 7 jours avant, la veille, le jour même ; rendez-vous dans 1 h (cloche) et dans 15 min (cloche et téléphone) ; conflit d'agenda ; visio sans lien ; tâche du jour et en retard ; palier du mois en retard (après le 20, sous 60 %) ; action du planner du jour ; publication partie ou ratée ; budget IA à 80 % et 100 % ; budget d'agent ; arrêt d'urgence de la publicité ; accord en attente ; mission finie ou en échec ; sauvegarde ratée ou absente depuis 48 h ; routine en échec ; mise à jour disponible ; relance prête ; message de l'assistant. Les autres se rallument d'un clic. Tendances, contacts sans nouvelles et mission bloquée sont prévues (« bientôt ») ; les finances perso restent verrouillées.
+- **Les réglages** vivent dans `00_systeme/alertes.json` (seulement ce qui diffère du catalogue) : allumée ou non, canaux (cloche, brief du matin, Telegram), niveau (info, important, urgent), délai. Plus les **rappels** de la personne : une fois, chaque jour, chaque semaine, chaque mois. Une routine ne peut rien régler.
+- **Le passage** : au battement des routines (`routines tic`, toutes les 15 minutes) et quand l'interface est ouverte (au plus toutes les 2 minutes). Il lit seulement les copies locales (agenda, anniversaires, tableaux, accords, missions, budget, routines). Chaque alerte a une clé : donnée une fois, jamais deux. Pendant les heures calmes, rien ne part sur Telegram ; ce qui attendait part ensuite s'il compte encore (moins de 12 h, rendez-vous pas passé). Les alertes sont rangées dans `04_espace-de-travail/alertes.json` (les 300 dernières).
+- **Parties sensibles** : une tâche d'un domaine sensible ne dit jamais son titre sur Telegram ni dans le brief ; les missions des parties sensibles ne sonnent pas. Aucune alerte n'envoie quoi que ce soit à un tiers.
+- **La cloche** (`interface/public/alertes.js`) : non lues, toutes, « tout lire », « marquer lu » ou « remettre en non lue », et un clic ouvre l'élément concerné (tâche, réunion, anniversaire, accord, mission, routine…). Un cercle rouge signale une alerte urgente non lue. Le panneau a maintenant un fond opaque.
+- **La page « Alertes »** (menu Système) : les dernières alertes, les rappels, et chaque règle réglable sur place.
+- **Ligne de commande** : `brain alertes [lister] [--non-lues] | evaluer | lu <id…|tout> | catalogue | regler <id> … | reinitialiser <id> | brief | rappel ajouter … | rappel retirer <id>`.
+- **Branchements** : un échec de routine devient l'alerte « sauvegarde ratée » ou « routine en échec » ; les relances prêtes, les publications, le budget d'agent et l'arrêt de la publicité passent par les alertes (leur ligne reste dans `notifications.md`). Le skill `brief-du-matin` reprend `brain alertes brief` ; le skill `pouls` ne redit plus ce que les alertes disent.
+
 ## 1.55.0 — 25 décembre 2026
 
 Agents IA autonomes, sixième et dernier lot : les équipes d'agents, vendables et installables en une commande.

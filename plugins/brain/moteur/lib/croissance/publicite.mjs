@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { ErreurBrain, dossierPrive, erreur, lireJson } from '../base.mjs';
-import { notifier } from '../routines.mjs';
+import { alerter } from '../routines.mjs';
 import { ajouterLigne, dossierCroissance, ecrireReglage, journaliser, lireLignes, lireReglage, modifierLigne, trouverLigne } from './stockage.mjs';
 import * as meta from './connecteurs/meta-ads.mjs';
 
@@ -228,7 +228,7 @@ export async function arretUrgence(brain, entreprise) {
     if (!(e instanceof ErreurBrain)) throw e;
     bilan.message = `Les modifications sont bloquées, mais Brain OS n'a pas pu joindre Meta (${e.message}) : mets tes campagnes en pause dans le Gestionnaire de publicités.`;
   }
-  try { notifier(brain, 'Arrêt d\'urgence de la publicité', bilan.message); } catch { /* pas vital */ }
+  try { alerter(brain, 'pub-arret', { titre: 'Arrêt d\'urgence de la publicité', texte: bilan.message, cle: new Date().toISOString().slice(0, 16), lien: { page: 'croissance' } }); } catch { /* pas vital */ }
   return bilan;
 }
 /** Lever l'arrêt ne relance rien : les campagnes restent en pause. */

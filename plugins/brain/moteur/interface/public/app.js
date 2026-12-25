@@ -167,7 +167,7 @@
   const etat = { onglet: 'aujourdhui', agendaDu: '', vueMails: '', compteMails: '', rechercheMails: '', mailOuvert: null, packNeuf: '', general: null, session: '', fil: [], sousIdees: 'idees', vue: '', question: '', moisVue: null, registre: null, agendaVue: garde.lire('agenda-vue', 'semaine') === 'mois' ? 'mois' : 'semaine', agendaMois: '', agendaJour: '' };
   const ONGLETS = [
     ['aujourdhui', 'Aujourd\'hui', 'accueil'], ['agenda', 'Agenda', 'agenda'], ['reunions', 'Réunions', 'visio'], ['anniversaires', 'Anniversaires', 'gateau'], ['strategie', 'Planning stratégique', 'strategie'], ['annee', 'Mon année', 'plante'], ['objectif', 'Mon objectif', 'cible'], ['planner', 'Planner', 'agenda'], ['vision', 'Tableau de vision', 'image'], ['contacts', 'Contacts', 'contacts'], ['webinaires', 'Webinaires', 'webinaire'], ['mails', 'Mails', 'mail'], ['dirigeant', 'Dirigeant', 'dirigeant'], ['parler', 'Parler', 'micro'], ['idees', 'Idées', 'idee'], ['taches', 'Tâches', 'tache'], ['croissance', 'Croissance', 'croissance'], ['mediatheque', 'Médiathèque', 'image'],
-    ['vues', 'Vues', 'vues'], ['equipe', 'Équipe', 'equipe'], ['routines', 'Routines', 'routine'], ['outils', 'Outils', 'outil'], ['confiance', 'Confiance', 'bouclier'], ['packs', 'Packs', 'paquet'], ['h24', '24 h sur 24', 'serveur'], ['maj', 'Mises à jour', 'maj'], ['reglages', 'Réglages', 'reglage'],
+    ['vues', 'Vues', 'vues'], ['alertes', 'Alertes', 'cloche'], ['equipe', 'Équipe', 'equipe'], ['routines', 'Routines', 'routine'], ['outils', 'Outils', 'outil'], ['confiance', 'Confiance', 'bouclier'], ['packs', 'Packs', 'paquet'], ['h24', '24 h sur 24', 'serveur'], ['maj', 'Mises à jour', 'maj'], ['reglages', 'Réglages', 'reglage'],
     ['projets', 'Projets', 'dossier'], ['life', 'Life', 'coeur'], ['skools', 'Skools', 'ecole'], ['coaching', 'Coaching', 'boussole'],
     ['competences', 'Compétences', 'livres'], ['missions', 'Missions', 'mission'],
   ];
@@ -188,7 +188,7 @@
     ['annee', 'Mon année', ['annee', 'objectif', 'planner', 'vision']],
     ['coaching', 'Coaching', ['coaching']],
     ['assistant', 'Bras droit', ['competences', 'missions']],
-    ['systeme', 'Système', ['packs', 'h24', 'maj', 'reglages']],
+    ['systeme', 'Système', ['alertes', 'packs', 'h24', 'maj', 'reglages']],
   ];
   const ICONE_AXE = { dashboard: 'accueil', life: 'coeur', work: 'tache', projects: 'dossier', gestion: 'dirigeant', offers: 'webinaire', content: 'croissance', clients: 'contacts', skools: 'ecole', ideas: 'idee', planning: 'agenda', annee: 'plante', coaching: 'boussole', assistant: 'livres' };
   const axeDe = (id) => GROUPES.find((x) => x[2].includes(id));
@@ -203,6 +203,8 @@
   let cerveau = null;
   // Le portail des raccourcis (apporté par portail.js) : ce qu'ouvrent le « + » et Ctrl + K.
   let portail = null;
+  // La cloche des alertes (alertes.js) : si le module est là, elle remplace l'ancienne liste de messages.
+  let clocheAlertes = null;
   const replies = () => { const l = garde.lire('menu-replie', []); return Array.isArray(l) ? l : []; };
   const scene = () => document.getElementById('scene');
 
@@ -253,7 +255,7 @@
   const pastille = (n) => (n > 0 ? h('span', { class: 'pastille-n', 'aria-hidden': 'true' }, n > 99 ? '99+' : String(n)) : null);
   // Après une action, et de temps en temps, les comptes sont relus ; le menu n'est redessiné que si un chiffre a bougé.
   let attentePastilles = null;
-  const empreintePastilles = (g) => JSON.stringify([g && g.pastilles, g && (g.notifications || []).length]);
+  const empreintePastilles = (g) => JSON.stringify([g && g.pastilles, g && (g.notifications || []).length, g && g.alertes && [g.alertes.non_lues, g.alertes.urgentes, (g.alertes.liste[0] || {}).id]]);
   function surveillerPastilles(delai = 700) {
     clearTimeout(attentePastilles);
     attentePastilles = setTimeout(async () => {
@@ -263,7 +265,7 @@
         const r = await fetch('/api/etat', { headers: { 'x-brain-code': code } });
         if (!r.ok) return;
         const g = await r.json();
-        etat.general.pastilles = g.pastilles; etat.general.notifications = g.notifications;
+        etat.general.pastilles = g.pastilles; etat.general.notifications = g.notifications; etat.general.alertes = g.alertes;
         if (empreintePastilles(etat.general) === avant) return;
         // On ne redessine pas sous les doigts : ni panneau ouvert, ni clavier posé dans le menu. Le prochain dessin sera juste.
         const actif = document.activeElement; const dansMenu = actif && actif.closest && actif.closest('#barre, #haut');
@@ -365,14 +367,17 @@
       const vers = ids.includes(dernierEspace[cle]) ? dernierEspace[cle] : (ids[0] || tous[0]);
       return h('button', { class: 'haut-onglet', type: 'button', 'aria-current': cle === ici ? 'true' : null, 'data-id': cle, onclick: () => aller(vers) }, icone(ICONE_AXE[cle]), h('span', null, nomAxe(cle)));
     }));
-    // La cloche : les derniers messages de l'assistant, sans quitter la page.
+    // La cloche : les alertes du moteur (alertes.js) ; sans ce module, les derniers messages de l'assistant.
+    let cloche; let panneau;
+    if (clocheAlertes) ({ bouton: cloche, panneau } = clocheAlertes(g, { ouvert: (f) => { fermerPanneauHaut = f; }, ferme: () => { fermerPanneauHaut = null; } }));
+    else {
     const notes = (g && g.notifications) || [];
     // Sa pastille compte les messages arrivés depuis la dernière fois qu'on l'a ouverte (retenu sur cet ordinateur).
     const moment = (n) => `${n.date} ${n.heure}`;
     const vus = String(garde.lire('cloche-vue', ''));
     const neufs = g && g.pastilles && g.pastilles.actif === false ? 0 : notes.filter((n) => moment(n) > vus).length;
-    const cloche = h('button', { class: 'haut-rond', type: 'button', title: 'Messages de ton assistant', 'aria-label': neufs ? `Messages de ton assistant, ${neufs} nouveau${neufs > 1 ? 'x' : ''}` : `Messages de ton assistant (${notes.length})`, 'aria-expanded': 'false' }, icone('cloche'), neufs ? pastille(neufs) : notes.length ? h('span', { class: 'point' }) : null);
-    const panneau = h('div', { class: 'haut-panneau', hidden: true }, h('h2', null, 'Messages de ton assistant'),
+    cloche = h('button', { class: 'haut-rond', type: 'button', title: 'Messages de ton assistant', 'aria-label': neufs ? `Messages de ton assistant, ${neufs} nouveau${neufs > 1 ? 'x' : ''}` : `Messages de ton assistant (${notes.length})`, 'aria-expanded': 'false' }, icone('cloche'), neufs ? pastille(neufs) : notes.length ? h('span', { class: 'point' }) : null);
+    panneau = h('div', { class: 'haut-panneau', hidden: true }, h('h2', null, 'Messages de ton assistant'),
       notes.length ? h('ul', { class: 'liste' }, notes.slice(0, 6).map((n) => h('li', { class: 'ligne' }, h('div', { class: 'corps' }, h('div', { class: 'titre' }, n.titre), h('div', { class: 'detail' }, n.texte), h('div', { class: 'detail' }, `${jourLisible(n.date)} · ${n.heure}`)))))
         : h('p', { class: 'vide' }, 'Aucun message pour l\'instant.'));
     const dehors = (e) => { if (e.type === 'keydown' ? e.key === 'Escape' : !panneau.contains(e.target) && !cloche.contains(e.target)) fermer(); };
@@ -384,6 +389,7 @@
       if (notes.length) { garde.ecrire('cloche-vue', notes.map(moment).sort().pop()); const p = cloche.querySelector('.pastille-n'); if (p) p.replaceWith(h('span', { class: 'point' })); cloche.setAttribute('aria-label', `Messages de ton assistant (${notes.length})`); }
       document.addEventListener('click', dehors, true); document.addEventListener('keydown', dehors, true);
     });
+    }
     const prenom = g && g.prenom && !/^à remplir$/i.test(g.prenom) ? g.prenom : '';
     haut.replaceChildren(onglets, h('div', { class: 'haut-actions' },
       cerveau ? h('button', { class: 'haut-rond raccourci-cerveau', type: 'button', title: 'Second cerveau : explorer ton Brain en 3D', 'aria-label': 'Ouvrir le second cerveau', onclick: () => cerveau.ouvrir() }, cerveau.icone(true)) : null,
@@ -3525,8 +3531,8 @@
   const PAGES = { projets: pageProjets, life: pageAVenir, skools: pageAVenir, coaching: pageAVenir, aujourdhui: pageAujourdhui, agenda: pageAgenda, contacts: pageContacts, webinaires: pageWebinaires, mails: pageMails, dirigeant: pageDirigeant, parler: pageAujourdhui, taches: pageTaches, croissance: pageCroissance, vues: pageVues, equipe: pageEquipe, routines: pageRoutines, outils: pageOutils, confiance: pageConfiance, packs: pagePacks, h24: page24h, maj: pageMaj, reglages: pageReglages };
   // Les modules chargés avant ce fichier (idees.js) apportent leurs pages et le sous-menu de leur espace.
   for (const module of window.BrainModules || []) {
-    const m = module({ h, appel, bulle, entete, scene, etat, aller, rafraichir, colonnes, jourLisible, icone, prose, garde, envoyer, adresse, espaces: espacesDuPortail, capture: () => capture });
-    Object.assign(PAGES, m.pages || {}); Object.assign(SOUS_MENUS, m.sousMenus || {}); if (m.capture) capture = m.capture; if (m.agendaMois) agendaMois = m.agendaMois; if (m.cerveau) cerveau = m.cerveau; if (m.portail) portail = m.portail;
+    const m = module({ h, appel, bulle, entete, scene, etat, aller, rafraichir, colonnes, jourLisible, icone, prose, garde, envoyer, adresse, espaces: espacesDuPortail, capture: () => capture, pages: () => PAGES });
+    Object.assign(PAGES, m.pages || {}); Object.assign(SOUS_MENUS, m.sousMenus || {}); if (m.capture) capture = m.capture; if (m.agendaMois) agendaMois = m.agendaMois; if (m.cerveau) cerveau = m.cerveau; if (m.portail) portail = m.portail; if (m.cloche) clocheAlertes = m.cloche;
   }
 
   // ---------- Départ ----------

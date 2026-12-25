@@ -44,6 +44,8 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   consignes lister | ajouter --quand "…" --action envoyer|publier|modifier|brouillon --outil … --cible … --texte "ses mots" | regler <id> --actif oui|non | retirer <id>
   actions lister [--jours 7] [--statut incertain] [--agent …] [--mission …] | actions verifier <id> --statut fait|pas-fait
   accords [lister] [--statut en-attente|approuve|refuse|utilise|expire] | voir <id> | proposer --outil … --entree @parametres.json --pourquoi "…" [--mission …] | repondre <id> --oui|--non [--note "…"]   (la file des actions qui attendent ton oui)
+  alertes [lister] [--non-lues] | evaluer | lu <id…|tout> | catalogue | regler <id> [--actif oui|non] [--canaux cloche,brief,telegram] [--niveau info|important|urgent] [--valeur N] | reinitialiser <id> | brief
+  alertes rappel ajouter --texte "…" --quand "2027-01-15 09:00|chaque-jour 08:00|chaque-semaine lundi 08:00|chaque-mois 1 09:00" [--canaux …] [--niveau …] | rappel retirer <id>   (les alertes programmables : 00_systeme/alertes.json)
   relances preparer --cle … --titre "…" --constat "…" [--question "…"] [--brouillon @fichier] [--incertain "…"] [--change "…"]
   relances lister [--toutes] | repondre [id] --reponse montrer|reporter|faite|ecartee|utile|pas-utile [--jusqua ce-soir|demain|semaine|3h] | pause | reprendre
   telegram jeton @fichier | associer | envoyer --texte "…" | ecouter
@@ -340,7 +342,12 @@ async function principal() {
       const t = await T();
       if (!sous || sous === 'lister') return dire(t.listerRoutines(brain).map(({ demande, ...r }) => ({ ...r, demande: demande.slice(0, 120) })));
       if (sous === 'lancer') return dire(t.lancerRoutine(brain, reste[0], { force: Boolean(opt.force) }));
-      if (sous === 'tic') return dire(t.tic(brain));
+      if (sous === 'tic') {
+        const r = t.tic(brain);
+        // Après les routines et les relances : le passage des alertes (sans IA), qui envoie aussi ce que les heures calmes retenaient.
+        try { const x = await (await import('./lib/alertes.mjs')).evaluer(brain); r.alertes = { nouvelles: x.nouvelles.length, envoyees: x.envoyees }; } catch (e) { r.alertes = { erreur: e.message }; }
+        return dire(r);
+      }
       if (sous === 'planifier') return dire(t.planifier(brain, { installer: Boolean(opt.installer) }));
       if (sous === 'retirer') return dire(t.planifier(brain, { retirer: true }));
       if (sous === 'creer') return dire(t.creerRoutine(brain, reste[0], { ...opt, demande: lireValeur(opt.demande) }));
@@ -398,6 +405,21 @@ async function principal() {
         return dire(ac.apercu(ac.repondreAccord(brain, reste[0] || opt.id, { oui: Boolean(opt.oui), note: lireValeur(opt.note) })));
       }
       erreur('Commandes : accords [lister] | voir <id> | proposer | repondre <id> --oui|--non');
+      break;
+    }
+    case 'alertes': {
+      const A = await import('./lib/alertes.mjs');
+      const oui = (v) => (v === undefined ? undefined : v === true || /^(oui|true|1)$/i.test(String(v)));
+      if (!sous || sous === 'lister') return dire(A.listerAlertes(brain, { nonLues: Boolean(opt['non-lues']), max: opt.max }));
+      if (sous === 'evaluer') { const x = await A.evaluer(brain); return dire({ nouvelles: x.nouvelles.map((a) => ({ titre: a.titre, texte: a.texte, niveau: a.niveau })), envoyees: x.envoyees }); }
+      if (sous === 'lu') return dire(A.marquerLues(brain, reste.length ? reste : 'tout'));
+      if (sous === 'catalogue') return dire(A.catalogue(brain));
+      if (sous === 'regler') return dire(A.reglerAlerte(brain, reste[0], { actif: oui(opt.actif), canaux: opt.canaux === undefined ? undefined : liste(opt.canaux), niveau: opt.niveau === undefined ? undefined : String(opt.niveau), valeur: opt.valeur === undefined ? undefined : opt.valeur }));
+      if (sous === 'reinitialiser') return dire(A.reinitialiserAlerte(brain, reste[0]));
+      if (sous === 'brief') return dire(await A.pourBrief(brain));
+      if (sous === 'rappel' && reste[0] === 'ajouter') return dire(A.ajouterRappel(brain, { texte: lireValeur(opt.texte), quand: opt.quand, canaux: liste(opt.canaux).length ? liste(opt.canaux) : undefined, niveau: opt.niveau }));
+      if (sous === 'rappel' && reste[0] === 'retirer') return dire(A.retirerRappel(brain, reste[1]));
+      erreur('Commandes : alertes lister | evaluer | lu | catalogue | regler | reinitialiser | brief | rappel ajouter | rappel retirer');
       break;
     }
     case 'relances': {

@@ -7,6 +7,12 @@ description: Le tour de veille de l'assistant — il regarde ce qui demande l'at
 
 `brain` désigne `node 00_systeme/moteur/brain.mjs`. Le pouls rend l'assistant proactif : il vient vers elle, mais seulement quand ça vaut la peine.
 
+## Ce que le moteur fait déjà sans toi
+
+Les **alertes** (`brain alertes catalogue`, réglées dans `00_systeme/alertes.json` et depuis la cloche de l'interface) préviennent toutes seules, sans IA, à chaque battement des routines : anniversaires, rendez-vous dans 1 h et 15 min, conflits d'agenda, visio sans lien, tâches du jour et en retard, palier de Mon année, accords en attente, missions finies ou en échec, budget, sauvegarde ratée ou absente, routine en échec, mise à jour. Une alerte donnée ne revient pas ; les heures calmes sont tenues. **Ne redis jamais ce qu'elles disent** : ton rôle est ce qui demande de réfléchir (préparer une relance, lire les mails si elle l'a permis, repérer ce qu'aucune règle ne voit).
+
+« Préviens-moi 1 h avant mes rendez-vous », « plus d'alerte pour les anniversaires », « rappelle-moi lundi à 8 h de… » : ce sont des réglages d'alertes, pas du pouls. Ils se font dans la cloche de l'interface, ou par `brain alertes regler <id> …` et `brain alertes rappel ajouter …` quand elle est là (une routine ne peut pas les changer).
+
 ## Ce que tu regardes
 
 D'abord `00_systeme/pouls.md` s'il existe : c'est sa liste à elle. Sinon, par défaut :
@@ -33,7 +39,7 @@ Tu ne dis pas « regarde ça ». Tu fais d'abord le travail, puis tu l'enregistr
 
 Le moteur la signale lui-même, une seule fois, hors des heures calmes. Ta dernière ligne reste donc `NOTIFICATION: RIEN`.
 
-Deux exceptions, où tu préviens directement en une ou deux phrases : une panne de son Brain (routine en échec, sauvegarde bloquée, budget atteint) et une échéance du jour qu'aucun travail ne peut préparer. Ne répète pas une alerte déjà donnée aujourd'hui (regarde `04_espace-de-travail/notifications.md`).
+Les pannes (routine en échec, sauvegarde bloquée, budget atteint) et les échéances du jour sont déjà des alertes du moteur : ne les répète pas. Tu ne préviens directement que pour ce qu'aucune alerte ne couvre, en une ou deux phrases, et jamais deux fois dans la journée (regarde `brain alertes lister` et `04_espace-de-travail/notifications.md`).
 
 Avant de préparer, regarde `brain relances lister` : ce qu'elle a déjà écarté ou jugé inutile ne se refait pas.
 

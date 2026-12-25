@@ -3,7 +3,7 @@
 // tel qu'il a été approuvé : si le fichier a changé depuis, rien ne part. Une reprise ne publie jamais deux fois.
 import path from 'node:path';
 import { ErreurBrain, erreur, existe } from '../base.mjs';
-import { notifier } from '../routines.mjs';
+import { alerter } from '../routines.mjs';
 import { journaliser, lireLignes, listerEntreprises, modifierLigne, trouverLigne } from './stockage.mjs';
 import { empreinteRevue, changerStatut } from './campagnes.mjs';
 import { planifier } from './semaine.mjs';
@@ -80,7 +80,7 @@ function echouer(brain, entreprise, p, d, message) {
   modifierLigne(brain, entreprise, 'publications', p.id, { envoi: 'echec', erreur: message });
   if (d) modifierLigne(brain, entreprise, 'declinaisons', d.id, { statut: 'echec-publication', statut_avant: 'programme' });
   journaliser(brain, entreprise, 'publication-echec', { publication: p.id, raison: message.slice(0, 160) });
-  try { notifier(brain, 'Publication non partie', `« ${d ? d.titre : p.id} » n'a pas été publié : ${message}`); } catch { /* la notification n'est pas vitale */ }
+  try { alerter(brain, 'publication-ratee', { titre: 'Publication non partie', texte: `« ${d ? d.titre : p.id} » n'a pas été publié : ${message}`, cle: `${p.id}|${p.essais || 0}|${message.slice(0, 60)}`, lien: { page: 'croissance' } }); } catch { /* la notification n'est pas vitale */ }
   return { publie: false, echec: true, erreur: message };
 }
 
@@ -106,7 +106,7 @@ export async function publier(brain, entreprise, publicationId, { options = {} }
     modifierLigne(brain, entreprise, 'publications', p.id, { envoi: 'publiee', externe: etapes.media, lien: etapes.lien || '', publie_le: new Date().toISOString(), compte: compte.compte, erreur: '', etapes });
     modifierLigne(brain, entreprise, 'declinaisons', d.id, { statut: 'publie', statut_avant: 'programme' });
     journaliser(brain, entreprise, 'publication-faite', { publication: p.id, declinaison: d.id, plateforme: p.plateforme, compte: compte.compte, externe: etapes.media });
-    try { notifier(brain, 'Contenu publié', `« ${d.titre} » est en ligne sur ${c.NOM} (@${compte.compte}).`); } catch { /* pas vital */ }
+    try { alerter(brain, 'publication-partie', { titre: 'Contenu publié', texte: `« ${d.titre} » est en ligne sur ${c.NOM} (@${compte.compte}).`, cle: p.id, lien: { page: 'croissance' } }); } catch { /* pas vital */ }
     return { publie: true, lien: etapes.lien || '', externe: etapes.media };
   } catch (e) {
     const message = e instanceof ErreurBrain ? e.message : 'Une erreur inattendue a interrompu la publication.';

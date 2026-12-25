@@ -1,5 +1,40 @@
 [
   {
+    "version": "1.56.0",
+    "date": "2026-12-25",
+    "resume": "Les alertes : ton Brain te prévient tout seul de ce qui compte (rendez-vous, anniversaires, tâches, accords, sauvegardes…), et tu règles chaque alerte depuis la cloche.",
+    "elements": [
+      {
+        "id": "alertes-moteur",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Un moteur d'alertes sans IA : rendez-vous dans 1 h et dans 15 min, conflit d'agenda, visio sans lien, anniversaires (7 jours avant, la veille, le jour même), tâches du jour et en retard, palier de Mon année, accords en attente, missions finies ou en échec, budget, sauvegarde ratée, mise à jour. Une alerte ne revient jamais deux fois, et rien ne part sur le téléphone pendant les heures calmes.",
+        "actions": []
+      },
+      {
+        "id": "alertes-cloche",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "La cloche en haut à droite devient utile : les alertes non lues, « marquer lu », « tout lire », et un clic mène à l'élément concerné (la tâche, le rendez-vous, l'accord…).",
+        "actions": []
+      },
+      {
+        "id": "alertes-reglages",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Une page « Alertes » (menu Système) : allume ou coupe chaque alerte, choisis où elle arrive (cloche, brief du matin, téléphone), son niveau et son délai, et ajoute tes propres rappels (une fois, chaque jour, chaque semaine, chaque mois).",
+        "actions": []
+      },
+      {
+        "id": "alertes-brief-pouls",
+        "type": "amelioration",
+        "pack": "essentiel",
+        "titre": "Le brief du matin reprend les alertes du jour ; le pouls ne répète plus ce que les alertes disent déjà.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.55.0",
     "date": "2026-12-25",
     "resume": "Les équipes d'agents : un écosystème entier (casquettes, agents, process, règles) qui s'installe en un clic. La première : Lancement de campagne.",
