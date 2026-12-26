@@ -193,9 +193,12 @@ test('parties sensibles : une tâche perso ne dit pas son titre sur le télépho
   const maintenant = loc('2026-12-26', '10:00');
   const r = await evaluer(maintenant);
   assert.ok(titres(r).includes('tache-retard'));
-  assert.equal(envoyes.length, 1);
-  assert.doesNotMatch(envoyes[0], /cardiologue/);
-  assert.match(envoyes[0], /partie perso/);
+  // Une alerte d'un test précédent peut encore partir (moins de 12 h) : on ne regarde que la tâche,
+  // et aucun message ne doit dire le titre perso.
+  const taches = envoyes.filter((m) => /Tâche en retard/.test(m));
+  assert.equal(taches.length, 1);
+  assert.match(taches[0], /partie perso/);
+  for (const m of envoyes) assert.doesNotMatch(m, /cardiologue/);
   const b = await A.pourBrief(BRAIN, { maintenant });
   assert.ok(b.alertes.length);
   assert.doesNotMatch(JSON.stringify(b), /cardiologue/);
