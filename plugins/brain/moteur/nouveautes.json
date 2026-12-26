@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.61.0",
+    "date": "2026-12-26",
+    "resume": "L'accueil change de rangée de chiffres : cinq cartes vivantes qui disent ce que les pastilles des ronds ne disent pas.",
+    "elements": [
+      {
+        "id": "accueil-instruments",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Sur l'accueil, les 6 chiffres (qui répétaient les pastilles des ronds) laissent la place à 5 cartes : « Et maintenant ? » (ton prochain rendez-vous avec un compte à rebours et le bouton Rejoindre, sinon ta prochaine échéance avec « C'est fait »), « Ta semaine » (les tâches terminées jour par jour, comparées à la semaine d'avant), « Budget IA » (la courbe du mois face à ton plafond et l'estimation de fin de mois), « Mon mois » (l'avancée de ton palier de Mon année et ta prochaine action) et « À décider » (les actions qui attendent ton oui, les alertes urgentes, une sauvegarde trop ancienne). Chaque carte mène à sa page.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.60.0",
     "date": "2026-12-26",
     "resume": "Premier lot du moteur d'emailing : ton Brain peut envoyer à ton espace en ligne un résumé autorisé de chaque entreprise, pour écrire des newsletters fidèles à ce que tu fais.",

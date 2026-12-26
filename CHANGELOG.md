@@ -1,5 +1,19 @@
 # Journal des versions
 
+## 1.61.0 — 26 décembre 2026
+
+L'accueil : des instruments vivants à la place de la rangée de 6 chiffres.
+
+- **Pourquoi** : la rangée « rendez-vous, mails à traiter, tâches ouvertes, idées à trier, budget IA, dernière sauvegarde » était fade, et quatre de ses chiffres répétaient les pastilles des ronds juste au-dessus.
+- **Cinq cartes** (`interface/public/app.js`, `style.css`), chacune avec sa couleur, toute la carte cliquable vers sa page :
+  - **Et maintenant ?** (la grande carte) : la prochaine réunion du jour avec un compte à rebours, l'outil, les participants et le bouton « Rejoindre » ; sinon la prochaine échéance (une tâche en retard passe devant) avec « C'est fait » ; sinon la tâche la plus prioritaire ; sinon « Rien de prévu ».
+  - **Ta semaine** : les tâches terminées chacun des 7 derniers jours, en petites barres, et l'écart avec les 7 jours d'avant. Le jour d'une tâche terminée est celui de sa dernière modification.
+  - **Budget IA du mois** : la dépense cumulée jour après jour, la ligne du rythme du plafond, « dans le rythme », « plus vite que le plafond » ou « plafond atteint », et l'estimation de fin de mois (après 3 jours).
+  - **Mon mois** : l'anneau d'avancée du palier du mois de « Mon année », le thème et la prochaine action ; sans objectif fixé, la carte le dit et mène à « Mon année ».
+  - **À décider** : les actions qui attendent ton oui (envoyer, publier, payer, supprimer), les alertes urgentes non lues, la sauvegarde si elle a plus de 2 jours ; sinon « Rien n'attend ta décision ».
+- **Les données** (`lib/instruments.mjs`, champ `instruments` de `/api/etat`) : un seul passage, sans IA ni réseau, à partir des tableaux `taches` et `executions`, de « Mon année », de la file des accords et des alertes. Un instrument qui échoue ne bloque pas l'accueil ; une donnée absente est dite, jamais inventée. Pas de courbe des mails traités : le Brain n'en garde pas l'historique.
+- **Le dessin** : micro-graphiques en SVG faits par le navigateur, sans bibliothèque ; arrivée en cascade avec la navigation de la 1.54 ; modes clair et sombre ; une colonne sur téléphone ; « moins d'animations » coupe les mouvements. Respecte `script-src 'self'`. Lecteurs d'écran : chaque graphique est résumé en une phrase.
+
 ## 1.60.0 — 26 décembre 2026
 
 Premier lot du moteur d'emailing : le résumé autorisé de chaque entreprise part vers ton espace en ligne.

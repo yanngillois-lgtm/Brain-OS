@@ -678,7 +678,6 @@
     const prioritaires = g.priorites;
     const rdv = (j.rendez_vous || []);
     const prochain = rdv.find((e) => !e.journee && new Date(e.fin) > new Date());
-    const tuile = (valeur, titre, vers, vif) => h('button', { class: `compteur${vif ? ' vif' : ''}`, type: 'button', onclick: () => aller(vers) }, h('span', { class: 'valeur' }, valeur), h('span', { class: 'titre' }, titre));
     const recap = g.brief ? g.brief.texte.split(/\r?\n/).filter((l) => l.trim() && !/^#/.test(l.trim())).slice(0, 4).join('\n') : '';
     const colonneRdv = h('section', { class: 'carte colonne' }, h('div', { class: 'tete' }, h('h2', null, 'Rendez-vous'), h('span', { class: 'petit' }, 'Aujourd\'hui')),
       !j.relie ? h('div', { class: 'pile' }, h('p', { class: 'vide' }, 'Relie ton agenda pour voir tes rendez-vous ici.'), h('button', { class: 'bouton', type: 'button', onclick: () => aller('agenda') }, 'Relier mon agenda'))
@@ -724,7 +723,6 @@
     const webinaire = w ? h('button', { class: 'prochain-webinaire', type: 'button', onclick: () => aller(PAGES.webinaires && !masques.includes('webinaires') ? 'webinaires' : 'agenda') },
       h('span', { class: 'decompte' }, joursAvant <= 0 ? 'Aujourd\'hui' : `J-${joursAvant}`),
       h('span', null, h('span', { class: 'surtitre' }, 'Prochain webinaire'), h('strong', null, w.titre), h('span', { class: 'petit' }, ` · ${new Date(w.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} à ${heureDe(w.debut)}`))) : null;
-    const b = g.budget; const c = g.compteurs;
     const entreprises = g.entreprises || [];
     const carteEntreprises = entreprises.length ? h('section', { class: 'carte' }, h('div', { class: 'tete' }, h('h2', null, entreprises.length > 1 ? 'Mes entreprises' : 'Mon entreprise'),
       PAGES.dirigeant && !masques.includes('dirigeant') ? h('button', { class: 'relire', type: 'button', onclick: () => aller('dirigeant') }, 'Tout voir') : null),
@@ -740,13 +738,7 @@
         webinaire),
       encartReunions(j) || h('div', { hidden: true }),
       uneLigneDeRonds(h('nav', { class: 'ronds', 'aria-label': 'Raccourcis' }, ronds)),
-      h('div', { class: 'compteurs instruments' },
-        tuile(j.relie ? rdv.filter((e) => !e.journee).length : '–', j.conflits ? `rendez-vous · ${j.conflits} chevauchement${j.conflits > 1 ? 's' : ''}` : 'rendez-vous', 'agenda'),
-        tuile(j.relie ? j.courrier.a_traiter : '–', 'mails à traiter', 'mails'),
-        tuile(c.taches, c.en_retard ? `tâches ouvertes · ${c.en_retard} en retard` : 'tâches ouvertes', 'taches', true),
-        tuile(c.idees, 'idées à trier', 'idees'),
-        tuile(b.plafond ? `${Math.round(b.pourcent || 0)} %` : `${fr(b.depense)} $`, 'budget IA du mois', 'confiance'),
-        tuile(g.sauvegarde.derniere ? ilYA(g.sauvegarde.derniere) : 'jamais', 'dernière sauvegarde', 'reglages')),
+      instrumentsAccueil(g, j),
       h('section', { class: 'carte recap' }, h('div', { class: 'icone-ronde' }, icone('routine')),
         h('div', null, h('h2', null, 'Ton récap du matin', g.brief ? h('span', { class: 'petit' }, ` · préparé ${jourLisible(g.brief.date) === jourLisible(g.date) ? 'ce matin' : `le ${jourLisible(g.brief.date)}`}`) : null),
           recap ? prose(recap) : h('p', { class: 'vide' }, `Pas encore de récap. Il arrive chaque matin avec la routine « brief-du-matin », ou demande-le à ${g.assistant}.`),
@@ -762,6 +754,162 @@
         carteEtatBrain(g)),
     );
   }
+  // ---------- Les instruments de l'accueil : ce que les pastilles des ronds ne disent pas ----------
+  // Les pastilles comptent ce qui attend. Ici : le prochain pas, la tendance de la semaine, le rythme du budget,
+  // l'avancée du mois et ce qui demande une décision. Chaque carte mène à sa page ; une carte sans donnée le dit simplement.
+  function trace(balise, attributs = {}, ...enfants) {
+    const e = document.createElementNS(SVG, balise);
+    for (const [k, v] of Object.entries(attributs)) if (v !== null && v !== undefined) e.setAttribute(k, String(v));
+    for (const x of enfants) if (x) e.append(x);
+    return e;
+  }
+  const svgDessin = (largeur, hauteur, ...enfants) => trace('svg', { viewBox: `0 0 ${largeur} ${hauteur}`, preserveAspectRatio: 'none', 'aria-hidden': 'true', focusable: 'false' }, ...enfants);
+  const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+  const versPage = (id, repli) => (PAGES[id] ? id : repli);
+  function instrument({ ton, icon, surtitre, vers, nomAction, classe = '' }, ...corps) {
+    // Toute la carte est cliquable : le bouton du bas s'étire par-dessus elle ; les autres boutons restent au-dessus.
+    return h('section', { class: `instrument i-${ton}${classe ? ` ${classe}` : ''}` },
+      h('div', { class: 'i-tete' }, h('span', { class: 'i-pastille' }, icone(icon)), h('span', { class: 'i-surtitre' }, surtitre)),
+      ...corps,
+      h('button', { class: 'i-aller', type: 'button', onclick: () => aller(vers) }, nomAction, h('span', { 'aria-hidden': 'true' }, ' →')));
+  }
+  function joursAvantTexte(n) {
+    if (n < -1) return `En retard de ${n * -1} jours`;
+    if (n === -1) return 'En retard d\'un jour';
+    if (n === 0) return 'Aujourd\'hui';
+    if (n === 1) return 'Demain';
+    return `Dans ${n} jours`;
+  }
+
+  // 1. Et maintenant ? Le prochain rendez-vous (avec la visio), sinon la prochaine échéance, sinon la tâche la plus prioritaire.
+  function instrumentMaintenant(g, j) {
+    const ins = g.instruments || {};
+    const r = j.relie ? (j.reunions || [])[0] : null;
+    const e = ins.echeance;
+    const coche = (t) => h('button', { class: 'bouton i-devant', type: 'button', onclick: () => marquerFaite(t).catch((x) => bulle(x.message, true)) }, icone('coche'), 'C\'est fait');
+    if (r) {
+      const d = decompteReunion(r);
+      const visio = r.visio && lienSur(r.visio.lien) ? r.visio : null;
+      const p = r.participants || { noms: [], total: 0 };
+      return instrument({ ton: 'maintenant', icon: 'visio', surtitre: 'Prochain rendez-vous', vers: 'agenda', nomAction: 'Tout l\'agenda', classe: `i-grand${d.vif ? ' i-vif' : ''}` },
+        h('p', { class: 'i-decompte' }, d.texte),
+        h('p', { class: 'i-titre' }, r.titre),
+        h('p', { class: 'i-detail' }, [`${heureDe(r.debut)} – ${heureDe(r.fin)}`, visio ? visio.outil : r.lieu || '', p.total ? `avec ${p.noms.slice(0, 2).join(', ')}${p.total > 2 ? ` et ${p.total - 2} autre${p.total > 3 ? 's' : ''}` : ''}` : ''].filter(Boolean).join(' · ')),
+        h('div', { class: 'i-actions' },
+          visio ? h('a', { class: 'bouton plein i-devant', href: visio.lien, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `Rejoindre « ${r.titre} » sur ${visio.outil} (s'ouvre dans un nouvel onglet)` }, icone('visio'), 'Rejoindre') : null),
+        e ? h('p', { class: 'i-ensuite' }, h('span', null, 'Échéance · '), `${e.titre} (${joursAvantTexte(e.jours).toLowerCase()})`) : null);
+    }
+    if (e) {
+      return instrument({ ton: 'maintenant', icon: 'tache', surtitre: 'Prochaine échéance', vers: 'taches', nomAction: 'Toutes mes tâches', classe: `i-grand${e.jours <= 0 ? ' i-vif' : ''}` },
+        h('p', { class: 'i-decompte' }, joursAvantTexte(e.jours)),
+        h('p', { class: 'i-titre' }, e.titre),
+        h('p', { class: 'i-detail' }, [new Date(`${e.echeance}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }), e.priorite === 'haute' ? 'priorité haute' : ''].filter(Boolean).join(' · ')),
+        h('div', { class: 'i-actions' }, coche(e)));
+    }
+    const t = (g.priorites || [])[0];
+    if (t) {
+      return instrument({ ton: 'maintenant', icon: 'tache', surtitre: 'À faire en premier', vers: 'taches', nomAction: 'Toutes mes tâches', classe: 'i-grand' },
+        h('p', { class: 'i-decompte' }, t.priorite === 'haute' ? 'Priorité haute' : 'Sans échéance'),
+        h('p', { class: 'i-titre' }, t.titre),
+        h('p', { class: 'i-detail' }, j.relie ? 'Aucun autre rendez-vous aujourd\'hui, et aucune tâche n\'a d\'échéance.' : 'Aucune tâche n\'a d\'échéance. Relie ton agenda pour voir aussi tes rendez-vous ici.'),
+        h('div', { class: 'i-actions' }, coche(t)));
+    }
+    return instrument({ ton: 'maintenant', icon: 'coche', surtitre: 'Et maintenant ?', vers: 'taches', nomAction: 'Ajouter une tâche', classe: 'i-grand i-calme' },
+      h('p', { class: 'i-decompte' }, 'Rien de prévu'),
+      h('p', { class: 'i-detail' }, j.relie ? 'Plus de rendez-vous aujourd\'hui et aucune tâche ouverte.' : 'Aucune tâche ouverte. Relie ton agenda pour voir aussi tes rendez-vous ici.'));
+  }
+
+  // 2. Ta semaine : les tâches terminées chaque jour, et l'écart avec les 7 jours d'avant.
+  function instrumentSemaine(s) {
+    if (!s) return instrument({ ton: 'semaine', icon: 'tache', surtitre: 'Ta semaine', vers: 'taches', nomAction: 'Mes tâches' }, h('p', { class: 'i-vide' }, 'Je n\'arrive pas à relire tes tâches pour l\'instant.'));
+    const max = Math.max(1, ...s.jours.map((x) => x.faites));
+    const L = 140; const H = 46; const pas = L / 7; const large = pas * 0.56;
+    const barres = s.jours.map((x, i) => {
+      const hb = x.faites ? Math.max(4, (x.faites / max) * (H - 4)) : 2;
+      return trace('rect', { x: (i * pas + (pas - large) / 2).toFixed(1), y: (H - hb).toFixed(1), width: large.toFixed(1), height: hb.toFixed(1), rx: 3, class: `${x.faites ? 'plein' : 'creux'}${i === 6 ? ' ajd' : ''}` });
+    });
+    const initiales = s.jours.map((x, i) => h('span', { class: i === 6 ? 'ajd' : null }, new Date(`${x.jour}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'narrow' })));
+    const ecart = s.ecart > 0 ? h('span', { class: 'i-ecart monte' }, `+${s.ecart} vs 7 jours d'avant`) : s.ecart < 0 ? h('span', { class: 'i-ecart baisse' }, `${s.ecart} vs 7 jours d'avant`) : s.total ? h('span', { class: 'i-ecart' }, 'autant que les 7 jours d\'avant') : null;
+    const resume = `${pluriel(s.total, 'tâche')} terminée${s.total > 1 ? 's' : ''} ces 7 derniers jours : ${s.jours.map((x) => `${new Date(`${x.jour}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long' })} ${x.faites}`).join(', ')}.`;
+    return instrument({ ton: 'semaine', icon: 'tache', surtitre: 'Ta semaine', vers: 'taches', nomAction: 'Mes tâches' },
+      h('p', { class: 'i-valeur' }, String(s.total), h('small', null, ` tâche${s.total > 1 ? 's' : ''} terminée${s.total > 1 ? 's' : ''}`)),
+      ecart,
+      h('figure', { class: 'i-graphe', role: 'img', 'aria-label': resume }, svgDessin(L, H, ...barres), h('div', { class: 'i-jours', 'aria-hidden': 'true' }, initiales)),
+      s.total ? null : h('p', { class: 'i-vide' }, s.avant ? `Aucune cette semaine, ${s.avant} la semaine d'avant.` : 'Aucune tâche terminée ces 14 derniers jours.'));
+  }
+
+  // 3. Budget IA : la dépense cumulée du mois face au rythme du plafond, et l'estimation de fin de mois.
+  function instrumentBudget(b) {
+    const vers = 'confiance';
+    if (!b) return instrument({ ton: 'budget', icon: 'bouclier', surtitre: 'Budget IA du mois', vers, nomAction: 'Le détail' }, h('p', { class: 'i-vide' }, 'Je n\'arrive pas à relire tes dépenses pour l\'instant.'));
+    const L = 140; const H = 46;
+    const haut = Math.max(b.plafond || 0, b.estimation || 0, b.depense, 0.01);
+    const x = (jour) => (jour / b.jours_du_mois) * L; const y = (v) => H - 2 - (v / haut) * (H - 6);
+    const points = [[0, y(0)], ...b.cumuls.map((v, i) => [x(i + 1), y(v)])];
+    const ligne = points.map(([px, py], i) => `${i ? 'L' : 'M'}${px.toFixed(1)} ${py.toFixed(1)}`).join(' ');
+    const dessin = svgDessin(L, H,
+      b.plafond ? trace('line', { x1: 0, y1: y(0).toFixed(1), x2: L, y2: y(b.plafond).toFixed(1), class: 'rythme' }) : null,
+      b.plafond ? trace('line', { x1: 0, y1: y(b.plafond).toFixed(1), x2: L, y2: y(b.plafond).toFixed(1), class: 'plafond' }) : null,
+      trace('path', { d: `${ligne} L${x(b.jour).toFixed(1)} ${H} L0 ${H} Z`, class: 'aire' }),
+      trace('path', { d: ligne, class: 'courbe' }));
+    // Le point d'aujourd'hui est un rond HTML posé par-dessus : dans le dessin étiré, il deviendrait une ellipse.
+    const point = h('span', { class: 'i-point' });
+    point.style.left = `${((x(b.jour) / L) * 100).toFixed(1)}%`; point.style.top = `${((y(b.depense) / H) * 100).toFixed(1)}%`;
+    const allure = { 'dans-le-rythme': ['Dans le rythme', 'monte'], 'en-avance': ['Plus vite que le plafond', 'attention'], 'plafond-atteint': ['Plafond atteint', 'baisse'] }[b.allure];
+    const resume = `${fr(b.depense)} $ dépensés depuis le 1er${b.plafond ? ` sur un plafond de ${fr(b.plafond)} $` : ''}${b.estimation !== null ? `, environ ${fr(b.estimation)} $ attendus à la fin du mois` : ''}.`;
+    return instrument({ ton: 'budget', icon: 'bouclier', surtitre: 'Budget IA du mois', vers, nomAction: 'Le détail' },
+      h('p', { class: 'i-valeur' }, `${fr(b.depense)} $`, h('small', null, b.plafond ? ` sur ${fr(b.plafond)} $` : ' ce mois-ci')),
+      allure ? h('span', { class: `i-ecart ${allure[1]}` }, allure[0]) : h('span', { class: 'i-ecart' }, 'Pas de plafond fixé'),
+      b.executions ? h('figure', { class: 'i-graphe', role: 'img', 'aria-label': resume }, h('div', { class: 'i-trace' }, dessin, point)) : h('p', { class: 'i-vide' }, 'Aucune dépense ce mois-ci.'),
+      b.estimation !== null ? h('p', { class: 'i-detail' }, `Fin du mois : vers ${fr(b.estimation)} $`) : b.executions ? h('p', { class: 'i-detail' }, 'L\'estimation de fin de mois arrive après 3 jours.') : null);
+  }
+
+  // 4. Mon mois : l'avancée du palier de « Mon année », avec la plante, et la prochaine action.
+  function instrumentMois(m) {
+    const vers = versPage('objectif', versPage('annee', 'dirigeant'));
+    if (!m || !m.defini) {
+      return instrument({ ton: 'mois', icon: 'plante', surtitre: 'Mon mois', vers: versPage('annee', vers), nomAction: 'Fixer mon objectif', classe: 'i-calme' },
+        h('p', { class: 'i-vide' }, m ? `Aucun objectif fixé pour ${m.annee}. Fixe-le dans « Mon année » : je suivrai ton palier de chaque mois ici.` : 'Je n\'arrive pas à relire « Mon année » pour l\'instant.'));
+    }
+    const pc = Math.max(0, Math.min(100, Math.round((m.ratio || 0) * 100)));
+    const R = 26; const C = 2 * Math.PI * R;
+    const anneau = trace('svg', { viewBox: '0 0 64 64', class: 'i-anneau', 'aria-hidden': 'true', focusable: 'false' },
+      trace('circle', { cx: 32, cy: 32, r: R, class: 'fond' }),
+      trace('circle', { cx: 32, cy: 32, r: R, class: 'plein', 'stroke-dasharray': `${((C * pc) / 100).toFixed(1)} ${C.toFixed(1)}`, transform: 'rotate(-90 32 32)' }));
+    const nomMois = m.nom ? m.nom.charAt(0).toUpperCase() + m.nom.slice(1) : '';
+    return instrument({ ton: 'mois', icon: 'plante', surtitre: `Mon mois · ${nomMois}`, vers, nomAction: 'Mon objectif', classe: m.fleurit ? 'i-fleur' : '' },
+      h('div', { class: 'i-rang' },
+        h('div', { class: 'i-cercle', role: 'img', 'aria-label': `Palier du mois avancé à ${pc} %` }, anneau, h('span', { class: 'i-pc' }, `${pc} %`)),
+        h('div', null,
+          h('p', { class: 'i-titre petit-titre' }, m.objectif.titre),
+          h('p', { class: 'i-detail' }, m.fleurit ? 'Palier atteint : la plante fleurit.' : m.theme ? `Thème : ${m.theme}` : `Palier : ${fr(m.objectif.montant)}${m.objectif.unite ? ` ${m.objectif.unite}` : ''}`))),
+      h('p', { class: 'i-ensuite' }, h('span', null, 'Prochaine action · '), m.prochaine_action || 'pas encore choisie'));
+  }
+
+  // 5. À décider : les accords en attente, les alertes urgentes, la sauvegarde trop ancienne.
+  function instrumentDecider(d) {
+    if (!d) return instrument({ ton: 'decider', icon: 'cloche', surtitre: 'À décider', vers: 'confiance', nomAction: 'Voir' }, h('p', { class: 'i-vide' }, 'Je n\'arrive pas à relire ce qui t\'attend pour l\'instant.'));
+    const actions = { envoyer: 'envoyer', publier: 'publier', payer: 'payer', supprimer: 'supprimer' };
+    const lignes = [];
+    if (d.accords) lignes.push(h('li', null, h('strong', null, pluriel(d.accords, 'action')), ` attend${d.accords > 1 ? 'ent' : ''} ton oui`, d.premier_accord ? h('span', { class: 'i-detail' }, ` · ${actions[d.premier_accord.action] || d.premier_accord.action}${d.premier_accord.cible ? ` ${d.premier_accord.cible}` : ''}`) : null));
+    if (d.urgentes) lignes.push(h('li', null, h('strong', null, `${d.urgentes} alerte${d.urgentes > 1 ? 's' : ''} urgente${d.urgentes > 1 ? 's' : ''}`), d.premiere_alerte ? h('span', { class: 'i-detail' }, ` · ${d.premiere_alerte.titre}`) : null));
+    if (d.sauvegarde_ancienne) lignes.push(h('li', null, h('strong', null, 'Sauvegarde'), h('span', { class: 'i-detail' }, d.sauvegarde ? ` · faite ${ilYA(d.sauvegarde)}` : ' · jamais faite')));
+    const vers = d.accords ? 'confiance' : d.urgentes ? versPage('alertes', 'confiance') : d.sauvegarde_ancienne ? 'reglages' : 'confiance';
+    if (!lignes.length) {
+      return instrument({ ton: 'decider', icon: 'coche', surtitre: 'À décider', vers, nomAction: 'Mes accords', classe: 'i-calme' },
+        h('p', { class: 'i-valeur' }, 'Rien', h('small', null, ' n\'attend ta décision')),
+        h('p', { class: 'i-detail' }, 'Aucun accord en attente, aucune alerte urgente, sauvegarde à jour.'));
+    }
+    return instrument({ ton: 'decider', icon: 'cloche', surtitre: 'À décider', vers, nomAction: d.accords ? 'Répondre' : 'Voir', classe: 'i-vif' },
+      h('ul', { class: 'i-liste' }, lignes));
+  }
+
+  function instrumentsAccueil(g, j) {
+    const ins = g.instruments || {};
+    return h('div', { class: 'grille instruments', role: 'region', 'aria-label': 'Tes instruments du jour' },
+      instrumentMaintenant(g, j), instrumentSemaine(ins.semaine), instrumentBudget(ins.budget), instrumentMois(ins.mois), instrumentDecider(ins.decider));
+  }
+
   function carteEtatBrain(g) {
     const b = g.budget; const c = g.compteurs;
     const jauge = h('div', { class: 'jauge' }, h('i')); jauge.firstChild.style.width = `${Math.min(100, b.pourcent || 0)}%`;

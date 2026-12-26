@@ -41,6 +41,7 @@ import { journalAgent, quiAFaitQuoi } from '../lib/attribution.mjs';
 import { listerEquipes, installerEquipe, retirerEquipe } from '../lib/equipes.mjs';
 import { listerMissions } from '../lib/agents.mjs';
 import { comptesPastilles } from '../lib/pastilles.mjs';
+import { instruments } from '../lib/instruments.mjs';
 import { prochainesReunions } from '../lib/reunions.mjs';
 import { ajouterElement, appliquer as appliquerMaj, etatMaj, mettreAJourPlugins, reporter as reporterMaj, revenir as revenirMaj, verifier as verifierMaj } from '../lib/maj.mjs';
 import { catalogue, claudeDisponible, commandesPlugins, installerPack, listerPacks } from '../lib/kit.mjs';
@@ -228,6 +229,8 @@ function etatGeneral() {
     mise_a_jour: maj,
     // Les pastilles du menu : un chiffre par espace qui a quelque chose à traiter, calculé ici, sans IA ni réseau.
     pastilles: comptesPastilles(brain, { journee: jour, miseAJour: maj, aujourdhui }),
+    // Les instruments de l'accueil : le prochain pas, la semaine, le rythme du budget, le mois, ce qui demande une décision.
+    instruments: instruments(brain, { sauvegarde: (e.sauvegarde && e.sauvegarde.derniere) || '', aujourdhui }),
     telegram: { jeton: telegramExiste(), associe: telegramConfigure() },
     // La cloche : les alertes du moteur (non lues d'abord comptées), relues à chaque passage de l'interface.
     alertes: (() => { try { const a = listerAlertes(brain, { max: 40 }); return { non_lues: a.non_lues, urgentes: a.urgentes, liste: a.alertes }; } catch { return { non_lues: 0, urgentes: 0, liste: [] }; } })(),
