@@ -1,5 +1,26 @@
 [
   {
+    "version": "1.59.0",
+    "date": "2026-12-26",
+    "resume": "Un bouton « Synchroniser », toujours là au-dessus de la bascule clair / sombre : il remet tout le Brain à jour d'un geste et dit l'état de chaque élément.",
+    "elements": [
+      {
+        "id": "synchro-bouton",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Nouveau bouton « Synchroniser » dans le menu, juste au-dessus de la bascule clair / sombre (sur téléphone, dans la barre du bas). Un clic relit tes connexions, tes cockpits, ton agenda Google, tes mails, les résultats de la Croissance et l'état de tes outils, regarde s'il y a une mise à jour, recalcule les alertes, refait le registre et sauvegarde le Brain sur GitHub. L'icône tourne pendant ce temps, et un petit panneau dit pour chaque élément : fait, en échec (avec la raison) ou ignoré.",
+        "actions": []
+      },
+      {
+        "id": "synchro-commande",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "La même chose en une commande : « brain synchro » (avec --seulement, --sauf, --sans-pousser). Chaque élément tourne à part : si l'un échoue, les autres continuent. Rien n'est publié ni envoyé, aucune clé n'apparaît, et le tri des mails par l'IA (payant) ne part que si tu le demandes, sous ton budget.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.58.0",
     "date": "2026-12-26",
     "resume": "Le test du micro revient dans la fenêtre vocale : il avait été préparé mais jamais publié.",

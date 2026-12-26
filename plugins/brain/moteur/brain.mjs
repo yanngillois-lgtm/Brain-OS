@@ -37,6 +37,7 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   coffre cle | coffre sceller | coffre ouvrir
   sauvegarde creer [--vers <dossier>] | sauvegarde tester | sauvegarde restaurer --depuis … --vers …
   synchroniser [--message "…"] | secrets
+  synchro [lancer] [--seulement agenda,mails] [--sauf sauvegarde] [--avec-ia] [--sans-pousser] | synchro etat | synchro elements   (toutes les synchros du Brain d'un coup : connexions, cockpits, agenda, mails, Croissance, outils, mises à jour, alertes, registre, sauvegarde ; un état par élément)
   routines lister | lancer <nom> | tic | planifier [--installer] | retirer | creer <nom> --demande "…" --quand "…" | regler <nom> --quand "…"
   notifier --titre "…" --texte "…"
   regles lister | ajouter --effet demander|autoriser --action envoyer|publier|payer|supprimer|modifier|lire|tout [--outil …] [--cible …] --texte "ses mots" | retirer <id>
@@ -335,6 +336,16 @@ async function principal() {
     case 'synchroniser': {
       const r = (await C()).synchroniser(brain, { message: opt.message !== true ? opt.message : undefined, sansPousser: Boolean(opt['sans-pousser']) });
       if (routine) return notification(r.secrets ? `La sauvegarde GitHub est bloquée : ${r.secrets.length} secret(s) trouvé(s) dans tes fichiers.` : 'RIEN');
+      return dire(r);
+    }
+    case 'synchro': {
+      // Tout le Brain d'un geste (le bouton de l'interface fait la même chose). Lire et sauvegarder : rien n'est publié ni envoyé.
+      const y = await import('./lib/synchro.mjs');
+      if (sous === 'etat') return dire(y.derniereSynchro(brain));
+      if (sous === 'elements') return dire(y.ELEMENTS);
+      if (sous && sous !== 'lancer') erreur('Commandes : synchro [lancer] [--seulement a,b] [--sauf a,b] [--avec-ia] [--sans-pousser] | synchro etat | synchro elements');
+      const r = await y.synchroniserBrain(brain, { seulement: liste(opt.seulement), sauf: liste(opt.sauf), avecIa: Boolean(opt['avec-ia']) && !routine, pousser: !opt['sans-pousser'] });
+      if (routine) return notification(r.deja ? 'RIEN' : r.bilan.echec ? `Synchro du Brain : ${r.elements.filter((x) => x.statut === 'echec').map((x) => `${x.nom} (${x.raison})`).join(' ; ')}` : 'RIEN');
       return dire(r);
     }
     case 'secrets': return dire((await C()).chercherSecrets(brain));

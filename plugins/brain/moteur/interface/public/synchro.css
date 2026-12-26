@@ -1,0 +1,65 @@
+/* Brain OS — le bouton « Synchroniser » (synchro.js) : au-dessus de la bascule clair / sombre, et son panneau de résultat. */
+.synchro { flex: none; padding: 10px 14px 0; border-top: 1px solid var(--trait); }
+.barre .synchro + .pied { border-top: 0; padding-top: 10px; }
+.synchro-ligne { display: flex; align-items: stretch; gap: 4px; }
+.synchro-bouton { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--trait); border-radius: 12px; background: var(--carte); color: var(--texte); font: inherit; text-align: left; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.synchro-bouton:hover:not(:disabled) { border-color: color-mix(in srgb, var(--milieu) 45%, var(--trait)); background: var(--carte-haut); }
+.synchro-bouton:disabled { cursor: progress; }
+.synchro-bouton:focus-visible, .synchro-details:focus-visible { outline: 2px solid var(--milieu); outline-offset: 2px; }
+.synchro-bouton svg { width: 18px; height: 18px; flex: none; color: var(--milieu); }
+.synchro-mots { display: grid; min-width: 0; line-height: 1.25; }
+.synchro-texte { font-weight: 700; font-size: 13.5px; }
+.synchro-quand { font-size: 11.5px; color: var(--discret); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.synchro-quand.souci { color: var(--danger); }
+.synchro-details { flex: none; display: grid; place-items: center; width: 30px; border: 1px solid var(--trait); border-radius: 10px; background: transparent; color: var(--doux); cursor: pointer; }
+.synchro-details:hover { background: var(--survol); color: var(--texte); }
+.synchro-details svg { width: 15px; height: 15px; transform: rotate(180deg); transition: transform 0.2s; }
+.synchro-details[aria-expanded="true"] svg { transform: none; }
+
+/* L'icône tourne pendant la synchro. Avec « moins d'animations », elle reste immobile : le texte « Synchro en cours… » suffit. */
+@keyframes synchro-tourne { to { transform: rotate(360deg); } }
+.synchro.tourne .synchro-bouton svg { animation: synchro-tourne 1.1s linear infinite; }
+
+/* Le panneau : au-dessus du bouton sur grand écran (placé par synchro.js), en feuille du bas sur téléphone. */
+.synchro-panneau { box-sizing: border-box; position: fixed; z-index: 45; width: min(380px, 92vw); max-height: min(70vh, 560px); overflow: auto; padding: 14px; border: 1px solid var(--trait); border-radius: 16px; background: color-mix(in srgb, var(--fond) 92%, var(--milieu) 8%); color: var(--texte); box-shadow: 0 18px 48px var(--ombre); }
+.synchro-panneau[hidden] { display: none; }
+.synchro-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.synchro-tete h2 { font-size: 16px; margin: 0; }
+.synchro-resume { margin: 6px 0 10px; font-size: 13px; color: var(--doux); }
+.synchro-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.synchro-element { display: flex; gap: 10px; align-items: flex-start; padding: 5px 6px; border-radius: 10px; }
+.synchro-element:hover { background: var(--carte); }
+.synchro-etat { flex: none; display: grid; place-items: center; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; font-size: 12px; font-weight: 800; color: var(--discret); border: 1.5px solid var(--trait); }
+.synchro-element.ok .synchro-etat { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 60%, transparent); }
+.synchro-element.echec .synchro-etat { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 70%, transparent); }
+.synchro-element.en-cours .synchro-etat { border-color: var(--milieu); border-top-color: transparent; animation: synchro-tourne 0.9s linear infinite; }
+.synchro-corps { display: grid; gap: 1px; min-width: 0; }
+.synchro-nom { font-weight: 650; font-size: 13.5px; }
+.synchro-element.ignore .synchro-nom, .synchro-element.attente .synchro-nom { color: var(--doux); }
+.synchro-detail { font-size: 12px; color: var(--discret); overflow-wrap: anywhere; }
+.synchro-element.echec .synchro-detail { color: color-mix(in srgb, var(--danger) 80%, var(--texte)); }
+.synchro-note { margin: 10px 2px 0; font-size: 11.5px; color: var(--discret); }
+.synchro-lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Menu réduit : l'icône seule. */
+@media (min-width: 921px) {
+  .app.etroit .synchro { padding: 10px 0 0; display: grid; justify-items: center; }
+  .app.etroit .synchro-mots, .app.etroit .synchro-details { display: none; }
+  .app.etroit .synchro-bouton { flex: none; padding: 9px; justify-content: center; }
+}
+
+/* Téléphone : le pied du menu est caché ; le bouton devient la première case de la barre du bas, le panneau une feuille au-dessus. */
+@media (max-width: 920px) {
+  .barre .synchro { order: -1; padding: 0; border-top: 0; display: flex; }
+  .synchro-ligne { display: contents; }
+  .synchro-details { display: none; }
+  .synchro-bouton { flex-direction: column; gap: 3px; justify-content: center; min-width: 64px; padding: 7px 10px; border: 0; background: transparent; font-size: 10.5px; text-align: center; }
+  .synchro-mots { display: block; }
+  .synchro-texte { font-size: 10.5px; font-weight: 600; }
+  .synchro-quand { display: none; }
+  .synchro-panneau { left: 8px !important; right: 8px; bottom: calc(100px + env(safe-area-inset-bottom, 0px)) !important; width: auto; max-height: 60vh; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .synchro.tourne .synchro-bouton svg, .synchro-element.en-cours .synchro-etat { animation: none; }
+}

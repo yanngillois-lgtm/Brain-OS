@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 1.59.0 — 26 décembre 2026
+
+Un bouton « Synchroniser », toujours là : tout le Brain remis à jour d'un geste.
+
+- **Pourquoi** : les synchros étaient éparpillées (l'agenda et les mails toutes les 10 minutes dans l'interface, les résultats de la Croissance dans leur page, les mises à jour dans la leur, la sauvegarde GitHub à la fin des sessions). Il n'y avait aucun moyen de tout relancer d'un coup ni de voir ce qui coinçait.
+- **Le bouton** (`interface/public/synchro.js`, `synchro.css`) : dans le menu, juste au-dessus de la bascule clair / sombre ; icône seule quand le menu est réduit ; première case de la barre du bas sur téléphone. Il montre l'heure de la dernière synchro (et le nombre de soucis). Pendant la synchro, l'icône tourne (immobile avec « moins d'animations ») et le bouton est éteint. Un petit panneau suit l'avancement, puis donne l'état de chaque élément : fait, en échec avec la raison, ou ignoré ; les échecs d'abord. Respecte `script-src 'self'`, les modes clair et sombre.
+- **Un seul point d'entrée** (`lib/synchro.mjs`), utilisé par la commande `brain synchro [--seulement a,b] [--sauf a,b] [--avec-ia] [--sans-pousser] | synchro etat | synchro elements` et par la route `/api/synchro-brain` (POST lance en fond et répond tout de suite, GET donne l'avancement et le dernier résultat). Dans l'ordre : connexions (comptes Google, Telegram, Treg, jetons des réseaux sociaux prolongés), cockpits (état, agenda, contacts), Google Agenda (chaque agenda relu à part), mails (copie Gmail, sans rien toucher dans Gmail), tri des mails par l'IA, résultats Croissance (mesures des contenus, relevé des publicités), outils (connectés, expirés, introuvables sur l'ordinateur), mises à jour (vérifier seulement), alertes, registre, sauvegarde git et GitHub.
+- **Chaque élément est isolé** : une erreur ou une lenteur (coupée au bout de quelques minutes) n'arrête pas les suivants. Une seule synchro à la fois, qu'elle vienne du bouton ou de la commande (verrou hors du Brain, dans le dossier temporaire) ; dans l'interface, elle attend la synchro des 10 minutes et la retient pendant qu'elle travaille. Le résultat est gardé dans `00_systeme/etat.json` (`synchro_brain`).
+- **Sécurité** : synchroniser, c'est lire et sauvegarder. Rien n'est publié, rien n'est envoyé à personne ; les alertes calculées pendant la synchro attendent le passage habituel pour partir sur Telegram (`evaluer(…, { sansEnvoi: true })`). Aucune clé, aucun jeton dans les réponses : tout ce qui y ressemble est masqué. Le tri des mails par l'IA (0,30 $ au plus par passage) est ignoré par défaut ; avec `--avec-ia` il passe par le garde-budget, et jamais depuis une routine.
+
 ## 1.58.0 — 26 décembre 2026
 
 - **« Tester mon micro »** dans la fenêtre vocale : le test ouvre ton micro quelques secondes, montre le niveau du son en direct et dit en clair ce qui coince (micro refusé, coupé, trop faible, pris par une autre application, navigateur qui ne dicte pas) et comment le régler. Préparé en décembre (1.27.3) mais resté sur une branche : il revient ici.

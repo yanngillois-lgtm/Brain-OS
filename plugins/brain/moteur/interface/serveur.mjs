@@ -78,11 +78,12 @@ import { apparence, reglerApparence, remettreApparence } from '../lib/apparence.
 import { effacerPresence, noterDemarrage, noterPresence } from '../lib/demarrage.mjs';
 import { activer as activerTreg, delier as delierTreg, diagnostic as diagnosticTreg, etat as etatTreg, reglerPlafonds, relier as relierTreg } from '../lib/croissance/passerelle.mjs';
 import { MODELES as MODELES_MINIATURE, creerMiniature, variantes as variantesMiniature } from '../lib/croissance/miniatures.mjs';
+import { derniereSynchro, synchroniserBrain } from '../lib/synchro.mjs';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ICI, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
-const FICHIERS = new Set(['/index.html', '/style.css', '/cerveau.css', '/portail.css', '/competences.css', '/medias.css', '/idees.js', '/medias.js', '/planning.js', '/reunions.js', '/anniversaires.js', '/alertes.js', '/alertes.css', '/mon-annee.js', '/mon-annee.css', '/cerveau.js', '/cerveau-scene.js', '/portail.js', '/competences.js', '/tunnels.js', '/tunnels.css', '/vendor/three.min.js', '/app.js', '/icone.svg', '/polices/plus-jakarta-sans.woff2']);
+const FICHIERS = new Set(['/index.html', '/style.css', '/cerveau.css', '/portail.css', '/competences.css', '/medias.css', '/idees.js', '/medias.js', '/planning.js', '/reunions.js', '/anniversaires.js', '/alertes.js', '/alertes.css', '/synchro.js', '/synchro.css', '/mon-annee.js', '/mon-annee.css', '/cerveau.js', '/cerveau-scene.js', '/portail.js', '/competences.js', '/tunnels.js', '/tunnels.css', '/vendor/three.min.js', '/app.js', '/icone.svg', '/polices/plus-jakarta-sans.woff2']);
 const COULEUR = /^#[0-9a-fA-F]{6}$/;
 
 const { opt } = lireArgs(process.argv.slice(2));
@@ -296,6 +297,41 @@ function synchroniserTout({ analyser = true } = {}) {
   })();
   return synchro.enCours;
 }
+// Le bouton « Synchroniser » : tout le Brain d'un geste (lib/synchro.mjs). Il tourne en fond ; la page relit son avancement.
+// Il attend la synchro des 10 minutes si elle tourne, et la bloque pendant qu'il travaille : jamais deux lectures de Google en même temps.
+const manuelle = { enCours: null, debut: '', elements: [], resultat: null };
+function etatSynchroBrain() {
+  const d = derniereSynchro(brain);
+  return { ...d, en_cours: Boolean(manuelle.enCours) || d.en_cours, debut: manuelle.enCours ? manuelle.debut : '', avancement: manuelle.enCours ? manuelle.elements : [], derniere: manuelle.resultat || d.derniere };
+}
+function lancerSynchroBrain() {
+  if (manuelle.enCours) return manuelle.enCours;
+  manuelle.debut = new Date().toISOString(); manuelle.elements = [];
+  manuelle.enCours = (async () => {
+    if (synchro.enCours) { try { await synchro.enCours; } catch { /* elle a fini, bien ou mal */ } }
+    let liberer = () => {};
+    synchro.enCours = new Promise((ok) => { liberer = ok; });
+    try {
+      const r = await synchroniserBrain(brain, {
+        depuisInterface: true,
+        surEtape: (x) => { const i = manuelle.elements.findIndex((y) => y.id === x.id); if (i >= 0) manuelle.elements[i] = x; else manuelle.elements.push(x); },
+      });
+      if (!r.deja) {
+        manuelle.resultat = r;
+        // L'accueil garde son « synchronisé à … » : il suit la partie Google et cockpits de cette synchro.
+        const lus = r.elements.filter((x) => ['cockpits', 'agenda', 'mails'].includes(x.id));
+        const erreurs = lus.filter((x) => x.statut === 'echec').map((x) => ({ email: x.nom, erreur: x.raison }));
+        if (lus.some((x) => x.statut === 'ok')) synchro.etat = { derniere: erreurs.length ? synchro.etat.derniere : r.fin, tentative: r.fin, erreurs };
+      }
+      return r;
+    } finally {
+      synchro.enCours = null; liberer(synchro.etat);
+      manuelle.enCours = null;
+    }
+  })();
+  manuelle.enCours.catch(() => {});
+  return manuelle.enCours;
+}
 // Une connexion Google en attente du « oui » de la personne sur la page de Google.
 const connexion = { etat: 'aucune', email: '', erreur: '' };
 
@@ -492,6 +528,7 @@ async function api(req, res, url) {
     if (chemin === '/api/stack/facture') { const f = fichierFacture(brain, url.searchParams.get('id') || ''); return envoyerFichier(req, res, f.chemin, f.type); }
     if (chemin === '/api/applis') return repondre(res, 200, lireApplis());
     if (chemin === '/api/maj') return repondre(res, 200, pageMaj());
+    if (chemin === '/api/synchro-brain') return repondre(res, 200, etatSynchroBrain());
     if (chemin === '/api/packs') return repondre(res, 200, listerPacks(brain));
     // La vue dirigeant : le dernier relevé de chaque cockpit, sans appel réseau ; jamais une clé.
     // La base de contacts générale : les contacts des cockpits (copie locale) et les contacts directs du Brain.
@@ -690,6 +727,8 @@ async function api(req, res, url) {
   if (chemin === '/api/google/compte') return repondre(res, 200, reglerCompte(String(corps.email || ''), { domaine: typeof corps.domaine === 'string' ? corps.domaine : undefined, services: Array.isArray(corps.services) ? corps.services : undefined }));
   if (chemin === '/api/google/deconnecter') return repondre(res, 200, await deconnecterGoogle(String(corps.email || '')));
   if (chemin === '/api/synchroniser') return repondre(res, 200, await synchroniserTout({ analyser: corps.analyser !== false }));
+  // Lance la synchro de tout le Brain et répond tout de suite ; un deuxième clic rejoint celle qui tourne.
+  if (chemin === '/api/synchro-brain') { lancerSynchroBrain(); return repondre(res, 200, etatSynchroBrain()); }
   if (chemin.startsWith('/api/webinaires/')) {
     const s = String(corps.slug || ''); const { slug: _s, ...reste } = corps;
     switch (chemin.slice(16)) {

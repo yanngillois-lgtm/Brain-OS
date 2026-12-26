@@ -55,6 +55,7 @@
     'chevron-gauche': 'M15 5l-7 7 7 7',
     'chevron-droite': 'M9 5l7 7-7 7',
     croix: 'M6 6l12 12 M18 6L6 18',
+    synchro: 'M20 11a8 8 0 0 0-14.3-4.9L4 8 M4 4v4h4 M4 13a8 8 0 0 0 14.3 4.9L20 16 M20 20v-4h-4',
     ronds: 'M7 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M17 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M7 20a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M17 20a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
     vignettes: 'M3 5h7v6H3z M14 5h7v6h-7z M3 15h7v4H3z M14 15h7v4h-7z',
     orbite: 'M12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M3 12c0-2.2 4-4 9-4s9 1.8 9 4-4 4-9 4-9-1.8-9-4z M19 6.5l2-1.5 M5 17.5L3 19',
@@ -206,6 +207,7 @@
   let portail = null;
   // La cloche des alertes (alertes.js) : si le module est là, elle remplace l'ancienne liste de messages.
   let clocheAlertes = null;
+  let boutonSynchro = null;
   const replies = () => { const l = garde.lire('menu-replie', []); return Array.isArray(l) ? l : []; };
   const scene = () => document.getElementById('scene');
 
@@ -343,6 +345,8 @@
         h('button', { class: 'plier', type: 'button', 'aria-expanded': String(!reduit), 'aria-controls': 'barre', title: `${reduit ? 'Ouvrir' : 'Réduire'} le menu (${touche} + B)`, 'aria-label': reduit ? 'Ouvrir le menu' : 'Réduire le menu', onclick: () => plierMenu(!reduit) }, icone(reduit ? 'ouvrir' : 'panneau'))),
       h('button', { class: 'chercher', type: 'button', title: `Aller à… (${touche} + K)`, 'aria-label': 'Aller à un espace', onclick: ouvrirPalette }, icone('loupe'), h('span', null, 'Aller à…'), h('kbd', null, `${touche} K`)),
       menu,
+      // Le bouton « Synchroniser », toujours là, juste au-dessus de la bascule clair / sombre (synchro.js).
+      boutonSynchro ? boutonSynchro() : null,
       h('div', { class: 'pied' }, h('div', { class: 'pied-mode' }, basculeJourNuit(), h('span', { class: 'nom-mode' }, document.documentElement.dataset.mode === 'clair' ? 'Mode clair' : 'Mode sombre')),
         h('div', { class: 'verrou' }, icone('verrou'), h('span', null, 'Visible depuis cet ordinateur seulement.')), g ? h('div', { class: 'version' }, `Version ${g.version}`) : null),
     );
@@ -3575,7 +3579,7 @@
   // Les modules chargés avant ce fichier (idees.js) apportent leurs pages et le sous-menu de leur espace.
   for (const module of window.BrainModules || []) {
     const m = module({ h, appel, bulle, entete, scene, etat, aller, rafraichir, colonnes, jourLisible, icone, prose, garde, envoyer, adresse, espaces: espacesDuPortail, capture: () => capture, pages: () => PAGES });
-    Object.assign(PAGES, m.pages || {}); Object.assign(SOUS_MENUS, m.sousMenus || {}); if (m.capture) capture = m.capture; if (m.agendaMois) agendaMois = m.agendaMois; if (m.cerveau) cerveau = m.cerveau; if (m.portail) portail = m.portail; if (m.cloche) clocheAlertes = m.cloche;
+    Object.assign(PAGES, m.pages || {}); Object.assign(SOUS_MENUS, m.sousMenus || {}); if (m.capture) capture = m.capture; if (m.agendaMois) agendaMois = m.agendaMois; if (m.cerveau) cerveau = m.cerveau; if (m.portail) portail = m.portail; if (m.cloche) clocheAlertes = m.cloche; if (m.synchro) boutonSynchro = m.synchro;
   }
 
   // ---------- Départ ----------

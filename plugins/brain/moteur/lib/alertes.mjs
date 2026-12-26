@@ -425,13 +425,14 @@ async function envoyer(brain, x, envoyerTelegram) {
 /**
  * Le passage : calcule les candidates, garde celles qui sont dues et pas encore données, les range dans la cloche,
  * envoie sur Telegram (hors heures calmes), puis envoie ce que les heures calmes avaient retenu.
- * `envoyerTelegram` : remplaçable dans les essais. Rend { nouvelles, envoyees }.
+ * `envoyerTelegram` : remplaçable dans les essais. `sansEnvoi` (la synchro du Brain) : rien ne part ; ce qui irait sur Telegram
+ * attend le prochain passage habituel, comme pendant les heures calmes. Rend { nouvelles, envoyees }.
  */
-export async function evaluer(brain, { maintenant = new Date(), interface: depuisInterface = false, envoyerTelegram } = {}) {
+export async function evaluer(brain, { maintenant = new Date(), interface: depuisInterface = false, envoyerTelegram, sansEnvoi = false } = {}) {
   if (!existe(path.join(brain, '00_systeme'))) return { nouvelles: [], envoyees: 0 };
   const liste = await candidates(brain, { maintenant, interface: depuisInterface });
   const t = maintenant.getTime();
-  const calme = heuresCalmesA(brain, maintenant);
+  const calme = sansEnvoi || heuresCalmesA(brain, maintenant);
   const jour = dateLocale(maintenant);
   const aEnvoyer = [];
   const nouvelles = avecVerrou(fichierAlertes(brain), () => {
