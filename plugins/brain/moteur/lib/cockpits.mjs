@@ -86,6 +86,9 @@ async function appeler(url, cle, corps) {
   return { ok: false, statut, code, message };
 }
 
+/** Un appel à un pont cockpit-bridge/1 quelconque (adresse et clé données). Sert aussi au pont de l'emailing. */
+export { appeler as appelerPont };
+
 /** Les cockpits reliés (sans leur clé). */
 export function cockpitsRelies(brain) { return lireLiens(brain); }
 /** Un appel au pont d'un cockpit relié, avec la clé gardée sur cet ordinateur. Rend { ok, statut, code, message, corps }. */

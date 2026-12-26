@@ -61,6 +61,7 @@ const AIDE = `Brain OS ${versionMoteur()} — le moteur
   identite [<domaine>] [--couleur #7c5cff --sigle … --phrase … --site …]   (le logo, la couleur et la phrase de chaque entreprise ; le logo se pose dans la page Dirigeant)
   contacts [liste] [--q … --domaine … --accord oui|non] | etat | synchroniser | ajouter --nom … --email … [--domaine …] | modifier --id … | retirer --id …   (la base de contacts générale)
   cockpits lister | ajouter --domaine … --url … --cle @fichier | cle <id> --cle @fichier | retirer <id>
+  emailing etat | relier --url … --cle @fichier | partager --domaine … | ne-plus-partager --domaine … | apercu --domaine … | envoyer [--domaine …] | delier   (le résumé autorisé de chaque entreprise vers ton espace en ligne, pour le moteur d'emailing)
   cockpits etat [<id>] [--periode 7j|30j|90j] | vue | tache <id> --titre "…" [--pole …] [--priorite …] [--echeance AAAA-MM-JJ] [--ref …]
   google client --fichier @client.json | connecter [--domaine …] | comptes | compte <email> [--domaine …] [--services agenda,mails] | deconnecter <email>
   agenda synchroniser | jour [--date AAAA-MM-JJ] | semaine [--date …] | conflits [--du … --au …] | creneaux [--date …] [--duree 30] [--de 09:00 --a 18:00]
@@ -570,6 +571,19 @@ async function principal() {
       if (sous === 'vue') return dire(k.vueDirigeant(brain));
       if (sous === 'tache') return dire(await k.deposerTache(brain, reste[0] || opt.id, { titre: lireValeur(opt.titre), description: lireValeur(opt.description), pole: opt.pole, priorite: opt.priorite, echeance: opt.echeance, ref: opt.ref }));
       erreur('Commandes : cockpits lister | ajouter | cle | retirer | etat | vue | tache');
+      break;
+    }
+    case 'emailing': {
+      // Le pont vers le moteur d'emailing : un résumé autorisé par entreprise, jamais de contact ni de partie sensible.
+      const e = await import('./lib/emailing.mjs');
+      if (!sous || sous === 'etat') return dire(e.etatEmailing(brain));
+      if (sous === 'relier') { if (typeof opt.cle !== 'string' || !opt.cle.startsWith('@')) erreur('Donne la clé dans un fichier : --cle @chemin. Jamais dans la conversation.'); return dire(await e.relier(brain, { url: opt.url, cle: lireValeur(opt.cle) })); }
+      if (sous === 'partager') return dire(e.partager(brain, opt.domaine, true));
+      if (sous === 'ne-plus-partager') return dire(e.partager(brain, opt.domaine, false));
+      if (sous === 'apercu') return dire(e.apercu(brain, opt.domaine));
+      if (sous === 'envoyer') return dire(await e.envoyer(brain, { domaine: opt.domaine !== true ? opt.domaine : undefined }));
+      if (sous === 'delier') return dire(e.delier(brain));
+      erreur('Commandes : emailing etat | relier | partager | ne-plus-partager | apercu | envoyer | delier');
       break;
     }
     case 'desinstaller': {

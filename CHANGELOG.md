@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 1.60.0 — 26 décembre 2026
+
+Premier lot du moteur d'emailing : le résumé autorisé de chaque entreprise part vers ton espace en ligne.
+
+- **Pourquoi** : le moteur d'emailing (dans l'incubateur) doit écrire des newsletters à partir de ce que le Brain sait de chaque entreprise, sans recopier le Brain ni ouvrir l'ordinateur sur Internet.
+- **La commande** (`lib/emailing.mjs`) : `brain emailing etat | relier --url … --cle @fichier | partager --domaine … | ne-plus-partager --domaine … | apercu --domaine … | envoyer [--domaine …] | delier`. Le pont parle `cockpit-bridge/1` (actions `bridge.hello` et `bridge.contexte`, format `brain-contexte/1`) ; `appeler` de `lib/cockpits.mjs` est réutilisé (`appelerPont`).
+- **Ce qui part** : objectifs (`departements/direction/objectifs.md`), offres du tableau `produits` de l'entreprise (rien si elle a son cockpit : il fait foi), projets en cours, décisions actives marquées `- partage: oui` (sans leur « pourquoi »), et la liste des fichiers lus avec leur empreinte. Adresses mail, téléphones, clés et commentaires HTML sont retirés. Une empreinte du contenu évite de recopier un résumé inchangé.
+- **Ce qui ne part jamais** : les contacts, les tâches, les mails, et toute partie sensible (`estSensible`). Seules les entreprises se partagent, une par une.
+- **Accord** : relier, accorder ou retirer le partage se fait seulement en présence du dirigeant (jamais depuis une routine). L'envoi, lui, peut partir de la synchro, mais seulement pour les entreprises accordées. Nouvel élément `emailing` dans `brain synchro`.
+- **Où sont les choses** : l'adresse et les entreprises accordées dans `00_systeme/emailing.json` ; la clé dans le dossier privé (`emailing/cle.json`) ; le journal sans contenu dans `04_espace-de-travail/emailing-envois.jsonl`.
+
 ## 1.59.0 — 26 décembre 2026
 
 Un bouton « Synchroniser », toujours là : tout le Brain remis à jour d'un geste.

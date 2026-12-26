@@ -1,5 +1,26 @@
 [
   {
+    "version": "1.60.0",
+    "date": "2026-12-26",
+    "resume": "Premier lot du moteur d'emailing : ton Brain peut envoyer à ton espace en ligne un résumé autorisé de chaque entreprise, pour écrire des newsletters fidèles à ce que tu fais.",
+    "elements": [
+      {
+        "id": "emailing-pont",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Nouvelle commande « brain emailing » : relie ton Brain à ton espace en ligne (relier), accorde le partage entreprise par entreprise (partager), regarde exactement ce qui partirait (apercu), puis envoie (envoyer). Le résumé contient les objectifs, les offres, les projets en cours et les décisions que tu as marquées « partage: oui ». Jamais de contact, jamais ta vie perso, tes finances, ta santé ni ton patrimoine ; les adresses, téléphones et clés sont masqués.",
+        "actions": []
+      },
+      {
+        "id": "emailing-synchro",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Le bouton « Synchroniser » envoie aussi ces résumés, seulement pour les entreprises dont tu as accordé le partage. Un résumé inchangé n'est pas recopié. Le journal des envois ne garde ni le contenu ni la clé.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.59.0",
     "date": "2026-12-26",
     "resume": "Un bouton « Synchroniser », toujours là au-dessus de la bascule clair / sombre : il remet tout le Brain à jour d'un geste et dit l'état de chaque élément.",

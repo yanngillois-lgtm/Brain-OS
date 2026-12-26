@@ -14,6 +14,7 @@ import { DOSSIER_MOTEUR, config, etat, existe, sauverEtat } from './base.mjs';
 export const ELEMENTS = [
   { id: 'connexions', nom: 'Connexions', fait: 'Vérifie les comptes Google, Telegram et Treg, et prolonge les jetons des réseaux sociaux qui vieillissent.', cout: 'gratuit' },
   { id: 'cockpits', nom: 'Cockpits', fait: 'Relit l\'état, l\'agenda et les contacts de chaque cockpit d\'entreprise.', cout: 'gratuit' },
+  { id: 'emailing', nom: 'Résumés pour l\'emailing', fait: 'Envoie à ton espace en ligne le résumé de chaque entreprise dont tu as accordé le partage (objectifs, offres, projets). Jamais de contact.', cout: 'gratuit' },
   { id: 'agenda', nom: 'Google Agenda', fait: 'Relit chaque agenda suivi, un par un.', cout: 'gratuit' },
   { id: 'mails', nom: 'Mails', fait: 'Recopie les nouveaux mails de chaque boîte Gmail. Ne touche à rien dans Gmail.', cout: 'gratuit' },
   { id: 'analyse', nom: 'Tri des mails par l\'IA', fait: 'Fait lire par l\'IA les mails pas encore triés.', cout: 'payant : 0,30 $ au plus par passage, sous le garde-budget', ia: true },
@@ -102,6 +103,16 @@ const ETAPES = {
     try { await (await import('./contacts.mjs')).synchroniserContactsCockpits(brain); } catch (x) { soucis.push(`contacts : ${x.message}`); }
     const detail = `${pluriel(e.cockpits.length, 'cockpit')}, ${pluriel(a.faits.reduce((s, x) => s + x.evenements, 0), 'rendez-vous')}`;
     return soucis.length ? echec(soucis.join(' ; '), detail) : ok(detail);
+  },
+
+  async emailing(brain) {
+    const e = await import('./emailing.mjs');
+    const etat = e.etatEmailing(brain);
+    if (!etat.relie) return ignore('Aucun espace d\'emailing relié.');
+    if (!etat.entreprises.length) return ignore('Aucune entreprise partagée avec l\'espace d\'emailing.');
+    const r = await e.envoyer(brain);
+    const detail = pluriel(r.envoyes, 'résumé envoyé', 'résumés envoyés');
+    return r.erreurs.length ? echec(r.erreurs.map((x) => `${x.entreprise} : ${x.erreur}`).join(' ; '), detail) : ok(detail);
   },
 
   async agenda() {
