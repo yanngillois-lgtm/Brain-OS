@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.58.0",
+    "date": "2026-12-26",
+    "resume": "Le test du micro revient dans la fenêtre vocale : il avait été préparé mais jamais publié.",
+    "elements": [
+      {
+        "id": "voix-test-micro",
+        "type": "nouveau",
+        "pack": "essentiel",
+        "titre": "Ton assistant ne t'entend pas ? Dans la fenêtre vocale, « Tester mon micro » montre le son en direct et te dit quoi régler.",
+        "actions": []
+      }
+    ]
+  },
+  {
     "version": "1.57.0",
     "date": "2026-12-25",
     "resume": "Les tunnels concurrents : une bibliothèque visuelle des tunnels de vente de tes concurrents, page par page, et un scan qui t'explique leur parcours et leur copywriting.",

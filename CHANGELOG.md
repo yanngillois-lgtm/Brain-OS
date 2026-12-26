@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 1.58.0 — 26 décembre 2026
+
+- **« Tester mon micro »** dans la fenêtre vocale : le test ouvre ton micro quelques secondes, montre le niveau du son en direct et dit en clair ce qui coince (micro refusé, coupé, trop faible, pris par une autre application, navigateur qui ne dicte pas) et comment le régler. Préparé en décembre (1.27.3) mais resté sur une branche : il revient ici.
+
 ## 1.57.0 — 25 décembre 2026
 
 Les tunnels concurrents : une bibliothèque visuelle des tunnels de vente des concurrents, et leur analyse par l'IA du Brain.

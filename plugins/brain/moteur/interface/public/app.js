@@ -1668,12 +1668,54 @@
       try { r.start(); voix.ecoute = true; mode(); veiller(); } catch { bulle('La dictée n\'a pas pu démarrer.', true); }
     }
 
+    // Le test du micro : il ouvre le micro 6 secondes, montre le niveau du son et dit ce qui ne va pas, en clair.
+    const diag = h('div', { class: 'holo-diag', hidden: true, 'aria-live': 'polite' });
+    let testEnCours = false; let arreterTest = null;
+    async function testerMicro() {
+      if (testEnCours) return; testEnCours = true;
+      saluer = false; clearTimeout(apresSalut); arreterLecture();
+      if (voix.ecoute) { if (arreterLocal) { voix.ecoute = false; arreterLocal(); arreterLocal = null; finMesure(); } else if (voix.reco) { try { voix.reco.abort(); } catch { /* rien */ } } }
+      const Reco = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const lignes = []; const barre = h('span', { class: 'holo-niveau' }, h('i')); const verdict = h('p', { class: 'holo-verdict' }, 'J\'ouvre ton micro…');
+      const ligne = (nom, valeur, bon) => lignes.push(h('li', { class: bon === false ? 'non' : bon ? 'oui' : '' }, h('b', null, nom), ' ', valeur));
+      const poser = () => diag.replaceChildren(h('strong', null, 'Test du micro'), h('ul', null, lignes), barre, verdict, h('button', { class: 'relire', type: 'button', onclick: () => { if (arreterTest) arreterTest(); diag.hidden = true; } }, 'Fermer le test'));
+      diag.hidden = false;
+      ligne('Façon d\'écouter :', g.voix.ecoute_locale ? 'écoute locale, sur ton ordinateur' : Reco ? 'dictée du navigateur (elle passe par Internet)' : 'ce navigateur ne sait pas dicter : utilise Chrome', g.voix.ecoute_locale || Reco ? null : false);
+      if (!g.voix.ecoute_locale) ligne('Internet :', navigator.onLine ? 'connecté' : 'pas de connexion : la dictée du navigateur ne peut pas marcher', navigator.onLine);
+      try { const p = await navigator.permissions.query({ name: 'microphone' }); ligne('Autorisation du navigateur :', { granted: 'accordée', denied: 'refusée', prompt: 'pas encore demandée' }[p.state] || p.state, p.state === 'denied' ? false : p.state === 'granted'); } catch { /* ce navigateur ne le dit pas */ }
+      poser();
+      let flux;
+      try { flux = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) {
+        verdict.textContent = { NotAllowedError: 'Le micro est refusé. Dans Chrome : clique sur l\'icône à gauche de l\'adresse (cadenas ou réglages), mets « Micro » sur Autoriser, puis recharge la page. Si c\'est déjà autorisé : Windows → Paramètres → Confidentialité et sécurité → Microphone, et active « Autoriser les applications de bureau à accéder au micro ».', NotFoundError: 'Aucun micro trouvé. Windows → Paramètres → Système → Son → Entrée : vérifie qu\'un micro est listé et activé.', NotReadableError: 'Le micro est pris par une autre application (visio, enregistreur…) ou bloqué par Windows. Ferme-la, puis réessaie.' }[e.name] || `Le micro ne s'ouvre pas (${e.name}).`;
+        verdict.classList.add('non'); testEnCours = false; return;
+      }
+      const piste = flux.getAudioTracks()[0];
+      ligne('Micro utilisé :', piste.label || 'micro par défaut', true); poser();
+      const ctx = new AudioContext(); const analyseur = ctx.createAnalyser(); analyseur.fftSize = 512; ctx.createMediaStreamSource(flux).connect(analyseur);
+      const donnees = new Uint8Array(analyseur.fftSize); let max = 0; const debut = Date.now();
+      verdict.textContent = 'Parle maintenant, pendant quelques secondes : la barre doit bouger.';
+      const finir = () => {
+        clearInterval(tic); arreterTest = null; flux.getTracks().forEach((p) => p.stop()); ctx.close().catch(() => {}); testEnCours = false;
+        if (!diag.isConnected) return;
+        if (max > 0.03) { verdict.textContent = g.voix.ecoute_locale || Reco ? 'Ton micro capte bien ta voix. Ferme ce test et touche l\'hologramme pour parler.' : 'Ton micro capte bien ta voix, mais ce navigateur ne sait pas dicter : ouvre Jarvis dans Chrome.'; verdict.classList.add('oui'); }
+        else if (piste.muted || max < 0.004) { verdict.textContent = 'Ton micro est ouvert mais n\'envoie aucun son. Il est sûrement coupé : appuie sur la touche micro du clavier (souvent F4 ou une touche avec un micro barré), ou va dans Windows → Paramètres → Système → Son → Entrée, choisis ton micro et monte le volume.'; verdict.classList.add('non'); }
+        else { verdict.textContent = 'Ton micro capte un son très faible. Windows → Paramètres → Système → Son → Entrée : monte le volume du micro, et parle plus près.'; verdict.classList.add('non'); }
+      };
+      const tic = setInterval(() => {
+        analyseur.getByteTimeDomainData(donnees); let somme = 0; for (const x of donnees) somme += ((x - 128) / 128) ** 2;
+        const v = Math.sqrt(somme / donnees.length); max = Math.max(max, v); barre.firstChild.style.width = `${Math.min(100, Math.round(v * 400))}%`;
+        if (Date.now() - debut > 6000) finir();
+      }, 80);
+      arreterTest = finir;
+    }
+    const testB = h('button', { class: 'relire', type: 'button', onclick: () => { testerMicro().catch((e) => { testEnCours = false; bulle(e.message, true); }); } }, 'Tester mon micro');
+
     const avant = document.activeElement;
     const fermer = () => {
       if (!ouverte) return; ouverte = false; saluer = false; clearTimeout(apresSalut);
       cancelAnimationFrame(image); document.removeEventListener('keydown', clavier, true); window.removeEventListener('pointermove', regarder);
       if (voix.ecoute) { voix.ecoute = false; if (voix.reco) { try { voix.reco.abort(); } catch { /* rien */ } } if (arreterLocal) { arreterLocal(); arreterLocal = null; } }
-      finMesure(); arreterLecture(); voix.surParole = null;
+      if (arreterTest) arreterTest(); finMesure(); arreterLecture(); voix.surParole = null;
       voile.classList.add('part'); setTimeout(() => voile.remove(), calme ? 0 : 220);
       if (avant && avant.focus && document.contains(avant)) avant.focus({ preventScroll: true });
     };
@@ -1694,9 +1736,9 @@
     const boite = h('div', { class: 'holo-boite', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Parler à ${g.assistant}` },
       h('button', { class: 'holo-fermer', type: 'button', title: 'Fermer (Échap)', 'aria-label': 'Fermer', onclick: fermer }, '×'),
       h('div', { class: 'holo-nom' }, g.assistant),
-      holo, gros, fin, avis, dit, reponse, fil,
+      holo, gros, fin, avis, diag, dit, reponse, fil,
       h('div', { class: 'saisie' }, champ, envoyerB),
-      h('div', { class: 'holo-pied' }, h('label', { class: 'case' }, auto, 'Lire les réponses à voix haute'), taire, voirFil));
+      h('div', { class: 'holo-pied' }, h('label', { class: 'case' }, auto, 'Lire les réponses à voix haute'), taire, voirFil, testB));
     const voile = h('div', { class: 'holo-voile' }, boite);
     voile.addEventListener('mousedown', (e) => { if (e.target === voile) fermer(); });
     document.body.append(voile);
